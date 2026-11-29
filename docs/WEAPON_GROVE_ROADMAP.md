@@ -1,5 +1,11 @@
 # Weapon + Grove Progression — Implementation Roadmap
 
+## Visual direction and next work checkpoint — 2026-11-30
+
+**Read [ART_DIRECTION_GUIDE.md](ART_DIRECTION_GUIDE.md) before any visual work.** The user approved moving from strict brick-only terrain to cohesive, colourful stylized low-poly fantasy with chunky toy-like forms and species-specific geometric trees. Cohesion overrides shape uniformity; the old World 1 cubic-only foliage constraint is superseded. Introduce playful/brainrot-lite identity early (Candybark is a strong candidate); avoid realistic assets in the cartoon world and reserve extreme themes/scale for later worlds.
+
+**Agreed next work order: building blocks → forests → trees.** Develop and review reusable terrain/prop meshes first (Blender-first or programmatic mesh generation), then compose forest environments in Dev Gallery, then finalize tree designs in context. Only after visual approval proceed with production forest content, gameplay integration, remaining Guardians/World Boss, quest extensions and integrated economy calibration. Existing layout/mesa boundaries/dressing are not a finished interior terrain architecture. Preserve existing production world and Forest A/B comparisons during visual development. No new economy decisions, production changes or Studio validation in this checkpoint.
+
 ## Current economy and progression checkpoint — 2026-11-28
 
 **This checkpoint supersedes conflicting historical values below.** Detailed numerical working and implementation history remain in CORE_ECONOMY_BALANCE.md. Source implementation is not runtime validation.
@@ -69,7 +75,7 @@ Daily targets now **150 wild chops + 6 Grove harvests**, both concurrent; estima
 ### Next work — ordered
 
 1. **Main Quest and recurring tasks — agreed direction below.** One permanent sequential, non-narrative Main Quest line from onboarding through forest/world progression; daily tasks target ~30 minutes total, weekly tasks overlap daily activity and span multiple sessions. Future achievements/titles use persistent lifetime counters. Lifetime counters, weekly distinct-day logic and initial 18 Main Quest stages implemented; daily targets provisional. Extend later chapters with forest content and calibrate through playtest.
-2. Forests 4–10: species, layouts, materials, Steel, growth profiles; reuse existing architecture. Complete remaining Guardians and World Boss.
+2. **Visual development first (2026-11-30):** follow [ART_DIRECTION_GUIDE.md](ART_DIRECTION_GUIDE.md): reusable terrain/prop building blocks → forest environments → finalized tree species. After approval, populate Forests 4–10, integrate materials, Steel, growth profiles and remaining Guardians/World Boss using existing gameplay architecture.
 3. Integrated 10h economy balancing: coin income/sinks, Forge/rarity, weapon and Grove power, selection of exceptional saplings, Giant quality and actual harvest cadence, Guardian thresholds. Prior future forest numbers remain provisional. Do not treat theoretical affordability as measured playtime.
 4. UI/UX, sound/animation feedback, integrated fresh-profile Studio playtesting, persistence/multiplayer/exploit checks. User deferred runtime validation; retain existing test backlog, avoid new smoke suites for every balance edit.
 
