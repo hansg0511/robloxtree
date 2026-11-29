@@ -1,0 +1,88 @@
+# Roblox Tree — Art Direction Guide
+
+Status: **Agreed visual direction, 2026-11-30.** Read this before designing any environment, tree, prop, or asset. Intended primarily for LLMs and development agents. This supersedes earlier strict brick-only and World 1 cubic-foliage rules; it does not authorize changes to existing production assets or gameplay.
+
+## 1. North star
+
+**A colourful stylized low-poly fantasy world with chunky, toy-like terrain, simple geometric trees, curated colours and intentional playful/brainrot-lite elements.**
+
+The highest priority is cohesion: everything should look as though it belongs to the same game. Shape uniformity is not required. Cubic foliage, faceted cliffs, spherical leaf clusters and twisted trunks can coexist when their visual abstraction, proportions, edge treatment, materials, palette and lighting agree. Never introduce an asset that looks like a realistic object transplanted into a cartoon.
+
+The game is a satisfying chopping/forging progression game, not a realistic lumber simulator or a pure meme game. Keep it inviting to children, readable in motion, expressive and visually rewarding.
+
+## 2. Visual grammar
+
+| Aspect | Prefer | Avoid |
+|---|---|---|
+| Geometry | Chunky, exaggerated, simple shapes; cubes, cuboids, rounded clusters, tapered or angular forms, low-poly sculpted meshes | Enforced brick-only construction, realistic anatomy, intricate silhouettes, excessive tiny details |
+| Edges | Deliberate facets and restrained bevels where appropriate; compatible edge treatment across assets | A jarring mixture of harsh primitives, photoreal sculpting and glossy smooth assets |
+| Materials | Clean flat or lightly shaded colours, stylized material separation, restrained texture detail, matte/toy-like finish | Photogrammetry, gritty rock, photoreal bark or water, noisy textures, uncurated asset-pack looks |
+| Palette | Bright, readable, intentional species/biome palettes; meaningful hue and value contrast between grass, foliage, trunks and props | Identical green/brown palettes across all forests, muddy tones, arbitrary rainbow treatment everywhere |
+| Lighting | Friendly clear daylight, readable shadows, enough depth to show forms; controlled local mood variations | Heavy cinematic realism, overly dark scenes, lighting that obscures gameplay |
+| Proportions | Exaggerated, playful, distinct silhouettes at normal player camera scale | Unreadably small details, oversized scenery that blocks navigation or consumes future-world spectacle |
+
+Use visual comparison at the same player scale and lighting when testing. Existing wood textures were liked; do not remove them simply because texture-heavy realism is discouraged. Assess actual fit first. UI/icons and effects should eventually share the same playful readability.
+
+## 3. Terrain and environment
+
+Use Blender-first / mesh-first stylized low-poly terrain rather than trying to sculpt complex landforms through many Roblox Studio primitive-part MCP edits. Roblox remains the gameplay engine and may use simple parts for collision, assembly, or geometry where appropriate. Blender Python and/or Blender MCP are useful for reproducible geometry and artistic iteration; the chat-generated mathematical mesh prototypes are also a valid starting point. No particular modelling tool is a hard requirement.
+
+Aim for chunky grassy platforms, shaped cliff faces, ledges, slopes, paths, rock outcrops, and optionally ponds/streams/waterfalls. Grass caps and cliff bodies should read as distinct surfaces; irregularity should be controlled, not noisy. Use reusable flowers, mushrooms, grass tufts, rocks, fences and playful props to reinforce biome identity without clutter. Shared building blocks may be recoloured or recomposed per forest; do not simply repeat identical scenes.
+
+Prioritize clear, sufficiently open chopping spaces, accessible paths, readable elevation changes, tree grounding and unobstructed log pickup. Prefer simple reliable collision geometry where suitable; visual mesh and physical surfaces must align. Respect server-owned forest access/Guardian gates, tree spawning, quick travel and existing world progression. Validate scale, materials, asset permissions, collision and mobile performance in Roblox before production integration.
+
+**Current reality:** WorldLayoutConfiguration/WorldLayoutService provide flat forest footprints, paths, spawns and entrances; WorldStyleBaseline provides mesa perimeter boundaries and common surface styling; World1EnvironmentKit provides dressing. These are not a finished interior terrain architecture. Preserve production and existing Forest A/B scenes while experimenting. Do not confuse blockouts with approved finished art.
+
+## 4. Forest identities and playful progression
+
+Design each forest as a coherent whole: terrain silhouette and composition, ground/foliage contrast, distinctive tree shape, colour palette, prop vocabulary, density, mood and movement/chopping readability. Forests can differ considerably in colour and composition while retaining the same visual grammar. Avoid the concept-art failure mode where every biome is the same path/waterfall/green landscape with a recoloured tree.
+
+Establish playful absurdity early, including subtle cues in the starter area, rather than suddenly introducing brainrot in a later update. Candybark is a strong early colour-pop biome: playful and slightly absurd, still recognizably part of World 1 rather than an entire candy world. Support it with coordinated ground/prop choices and coherent stylization. Named meme characters are not a requirement. Reserve more extreme themes, species and scale for later worlds.
+
+## 5. Trees and species reference
+
+Trees are the central gameplay subject; recognizable silhouettes and clear interaction geometry matter. Keep existing Sapwood, Bamboo and Oak as baselines until evaluated in the new environment. The old World 1 cubic-only restriction is retired: foliage may be cubic, rounded, layered or angular, and trunks may be faceted or twisted if consistent with the world. Support procedural sizing, mutations, chopping/falling, respawn and Grove growth when finalizing production species; decorative previews do not need those systems yet.
+
+| Candidate | Visual guidance / review status |
+|---|---|
+| Conewood | Liked initial concept: chunky, layered conical geometric foliage. |
+| Candybark | Strongly liked bright multicoloured concept; key reference for early playful identity. Distinct bark details and coordinated props; avoid merely recolouring Conewood. |
+| Bubbleleaf | Initial ordinary cubic canopy rejected; use genuinely rounded/spherical leaf clusters with a distinct soft palette and silhouette. |
+| Ironwood | Dark sturdy bark with subtle embedded iron-like seams/plates; avoid robot/industrial detailing unless later explicitly chosen. |
+| Towerwood | Initial tall Sapwood-like concept rejected; redesign silhouette and palette, keep height within World 1 so later worlds can escalate. |
+| Gnarlwood | Liked twisted, chunky trunk/roots and mossy fantasy identity; preserve its distinctive silhouette. |
+| Crownwood / F10 | Initial generic concept not accepted; final species/name/design remains open. Titanwood felt too final-boss-like; reserve such spectacle for later. |
+
+Working placement proposal, **not a locked lineup**: F1 Sapwood, F2 Bamboo, F3 Oak, F4 Conewood, F5 Candybark (~50 minutes arrival under current pacing), F6 Bubbleleaf, F7 Ironwood (Steel introduction), F8 redesigned Towerwood, F9 Gnarlwood, F10 undecided. Timing is a design target, not a gate. Do not finalize species or economy before environmental context is reviewed.
+
+## 6. Reference anchors and interpretation
+
+- **Actual grassy cliff prototypes A and B (GLB, chat-generated)**: user responded very positively to the low-poly direction. A is simpler; B has deeper sculpted facets and separate grass/rock meshes. Use them as modelling direction, not final terrain assets. Improve colour variation, grass edge and shape variety. Imported appearance/physics in Roblox not yet validated.
+- **Conewood single-tree concept and forest concept**: liked tree silhouette; clean toy-like geometry, bright stylized composition.
+- **Candybark tree and forest concepts**: strongest playful colour reference; forest should feel deliberate rather than like a rainbow tree dropped into ordinary woodland.
+- **Gnarlwood tree and forest concepts**: liked distinctive twisted trunk; chunky roots, moss, warm wood. Magical set dressing is optional, not new gameplay.
+- **Bubbleleaf forest concept**: soft mint/teal palette and playful atmosphere; actual round leaves are preferred over rounded cubes.
+- Existing [Dev Gallery](DEV_GALLERY.md) Forest A/B and tree studies provide useful actual-build comparisons; they are not mandates to keep the old brick style. Current production flat blockouts are functional only.
+
+Concept art is aspirational, not proof of implemented geometry. Do not copy the poster text, HUD, every waterfall or incidental prop literally. Evaluate actual meshes and in-engine scenes, not just generated pictures. Reference image binaries from the chat are not yet stored in this repository; add them under a dedicated art reference directory when available, with clear labels distinguishing concept art from actual mesh renders and Studio captures.
+
+## 7. Ordered workflow (agreed)
+
+1. **Building blocks first**: develop and review a reusable terrain/prop kit (grass caps, cliff bodies, ledges, slopes, rocks, paths, optional water, vegetation). Iterate on real geometry/renders; establish export/import scale, materials and collision before expanding. Do not start by building ten complete forests or committing to an elaborate terrain generator.
+2. **Forests second**: assemble representative biome layouts using approved blocks. Start with a manageable Dev Gallery scene, compare Conewood and Candybark environmental identities; use placeholder/existing trees where needed for scale and colour tests. Preserve old gallery scenes and production map. Iterate on actual appearance, traversal and composition.
+3. **Trees third**: finalize the species designs in their forest context, then integrate their gameplay lifecycle and material/visual variants. Do not redesign existing trees preemptively unless they clash in context.
+4. After visual approval, integrate production forest content, Guardians/World Boss, material tiers and Main Quest extensions; perform economy calibration and release validation per the [roadmap](WEAPON_GROVE_ROADMAP.md).
+
+Keep source scripts and approved assets reproducible and versioned. Prefer meaningful visual checkpoints and targeted checks over adding new smoke suites for every art iteration. Do not report a render, import or Studio playtest as completed unless actually performed.
+
+## 8. Agent review checklist
+
+Before proposing or implementing a new asset or scene:
+- Does it fit the same stylized world at player camera distance, without realistic-looking elements?
+- Does the forest have its own recognizable shape/colour/prop identity?
+- Are foliage and terrain visually distinct? Are forms readable, uncluttered and appropriately scaled?
+- Is the playful element intentional, with enough room for later worlds to escalate?
+- Are gameplay spaces and collisions practical and existing progression constraints preserved?
+- Is the work at the correct stage (building blocks, forests, then trees), and is its approval/testing status clearly stated?
+
+If a design conflicts with this guide, present the conflict and a visual comparison before treating it as an approved change. Cohesion takes priority over strict geometry uniformity.
