@@ -282,9 +282,9 @@ local function decorate(parent, origin, configuration)
 	trailStones.Parent = folder
 	local scatter = Random.new(41201)
 	local names = {"path_pebble_a","path_pebble_b","path_pebble_c"}
-	-- Warm sandstone/taupe chips complement the orange-brown dirt without
-	-- blending into it entirely. Grass-side rocks keep their original gray.
-	local trailStoneColors = {Color3.fromRGB(176,151,120),Color3.fromRGB(157,131,105),Color3.fromRGB(145,120,99)}
+	-- P2: creamy limestone and golden sandstone chips. Grass-side rocks
+	-- retain the approved gray palette.
+	local trailStoneColors = {Color3.fromRGB(247,229,182),Color3.fromRGB(219,187,124),Color3.fromRGB(233,209,153)}
 	for group = 1, 12 do
 		local z = -43 + (group-1)*8.2 + scatter:NextNumber(-2.4,2.4)
 		local centerX = Kit.TrailOffset((z+54)/117,6.5)
@@ -293,11 +293,11 @@ local function decorate(parent, origin, configuration)
 		for j = 1, scatter:NextInteger(1,3) do
 			local px = x + scatter:NextNumber(-1.45,1.45)
 			local pz = z + scatter:NextNumber(-1.85,1.85)
-			-- Follow the Studio trail's raised surface; leave the stone base slightly embedded.
+			-- Match the visible mesh top (including its extra render clearance).
 			local yaw= scatter:NextNumber(0,math.pi*2)
 			local scale= scatter:NextNumber(4.0,6.5)
 			local variant= scatter:NextInteger(1,#names)
-			Kit.Rock04(trailStones,origin+Vector3.new(px,Layout.PATH_SURFACE_Y-origin.Y+Layout.STUDIO_SAPWOOD_PATH_RISE-0.005,pz),
+			Kit.Rock04(trailStones,origin+Vector3.new(px,Layout.PATH_SURFACE_Y-origin.Y+Layout.STUDIO_SAPWOOD_PATH_RISE+Layout.STUDIO_SAPWOOD_PATH_VISUAL_LIFT+0.008,pz),
 				yaw,scale,names[variant],trailStoneColors[(group+j-1)%#trailStoneColors+1])
 		end
 	end
