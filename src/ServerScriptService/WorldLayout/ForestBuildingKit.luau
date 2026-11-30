@@ -337,6 +337,45 @@ function ForestBuildingKit.SculptedRockCluster(parent, position, yaw, scale)
 	ForestBuildingKit.SculptedRock(parent, frame:PointToWorldSpace(Vector3.new(-2.6,0,1.4)*scale), yaw, scale, 3)
 end
 
+-- Mesh-derived Rock Kit 04b. Reconstruct the exact saved silhouette as
+-- noninteractive face prisms for Studio; actual MeshParts are a future import.
+local Rock04Data = require(script.Parent.RockKit04Data)
+local alphabet = "ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789+/"
+local function digit(s, i)
+	return string.find(alphabet, string.sub(s,i,i),1,true) - 1
+end
+local function coordinate(s,i)
+	return (digit(s,i)*64 + digit(s,i+1) - 2048) / 500
+end
+
+function ForestBuildingKit.Rock04(parent, position, yaw, scale, name)
+	local data = assert(Rock04Data[name], "Unknown Rock Kit 04 asset")
+	local model = Instance.new("Model")
+	model.Name = name
+	model:SetAttribute("WorldLayoutOwned", true)
+	model:SetAttribute("ForestKitAsset", "RockKit04b")
+	local frame = CFrame.new(position) * CFrame.Angles(0,yaw,0)
+	local vertices, faces = data[1], data[2]
+	local points = {}
+	for i = 1, #vertices, 6 do
+		table.insert(points, frame:PointToWorldSpace(Vector3.new(
+			coordinate(vertices,i),coordinate(vertices,i+2),coordinate(vertices,i+4))*scale))
+	end
+	local thickness = math.max(0.015, math.min(0.045,scale*0.025))
+	for i = 1, #faces, 4 do
+		local a,b,c = points[digit(faces,i)+1], points[digit(faces,i+1)+1], points[digit(faces,i+2)+1]
+		local cross = (b-a):Cross(c-a)
+		if cross.Magnitude > 0.000001 then
+			local inset = cross.Unit * thickness * 0.5
+			local red = digit(faces,i+3)+110
+			local color = Color3.fromRGB(red,math.round(red*143/139),math.round(red*153/139))
+			trianglePrism(model, "Face"..i, a-inset,b-inset,c-inset,thickness,color,false)
+		end
+	end
+	model.Parent = parent
+	return model
+end
+
 ForestBuildingKit.ApplyCartoonTexture = applyCartoonTexture
 ForestBuildingKit.CartoonTextureId = CARTOON_TEXTURE
 ForestBuildingKit.PolygonLayer = layer
