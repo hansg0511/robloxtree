@@ -73,7 +73,7 @@ local WorldLayoutConfiguration = {
 	STUDIO_SAPWOOD_TERRAIN_ENABLED = true,
 
 	ROOT_NAME = "SourceWorld",
-	VERSION = 36,
+	VERSION = 37,
 	STATION_USE_DISTANCES = STATION_USE_DISTANCES,
 
 	-- Surface steps stay small: support ground -0.56, forest/base -0.5,
