@@ -281,6 +281,9 @@ local function decorate(parent, origin, configuration)
 	trailStones.Parent = folder
 	local scatter = Random.new(41201)
 	local names = {"path_pebble_a","path_pebble_b","path_pebble_c"}
+	-- Warm sandstone/taupe chips complement the orange-brown dirt without
+	-- blending into it entirely. Grass-side rocks keep their original gray.
+	local trailStoneColors = {Color3.fromRGB(176,151,120),Color3.fromRGB(157,131,105),Color3.fromRGB(145,120,99)}
 	for group = 1, 12 do
 		local z = -43 + (group-1)*8.2 + scatter:NextNumber(-2.4,2.4)
 		local centerX = Kit.TrailOffset((z+54)/117,6.5)
@@ -290,9 +293,11 @@ local function decorate(parent, origin, configuration)
 			local px = x + scatter:NextNumber(-1.45,1.45)
 			local pz = z + scatter:NextNumber(-1.85,1.85)
 			-- Configured trail top is 0.10 stud above the grass origin.
+			local yaw= scatter:NextNumber(0,math.pi*2)
+			local scale= scatter:NextNumber(4.0,6.5)
+			local variant= scatter:NextInteger(1,#names)
 			Kit.Rock04(trailStones,origin+Vector3.new(px,0.095,pz),
-				scatter:NextNumber(0,math.pi*2),scatter:NextNumber(4.0,6.5),
-				names[scatter:NextInteger(1,#names)])
+				yaw,scale,names[variant],trailStoneColors[(group+j-1)%#trailStoneColors+1])
 		end
 	end
 
