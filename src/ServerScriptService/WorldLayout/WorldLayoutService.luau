@@ -1033,7 +1033,7 @@ local function buildWorld()
 			styleProbe:Destroy()
 			require(script.Parent.ForestBuildingKit).CurvedTrail(pathFolder, "SapwoodCurvedTrail",
 				segment.Start, join, segment.Width, Configuration.PATH_SURFACE_Y,
-				Configuration.PATH_THICKNESS, 6.5, pathColor, Enum.Material.SmoothPlastic)
+				Configuration.PATH_THICKNESS, 6.5, pathColor, Enum.Material.SmoothPlastic, true)
 			local continuation = table.clone(segment)
 			continuation.Start = join
 			createPath(pathFolder, continuation)
