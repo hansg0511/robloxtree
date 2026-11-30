@@ -216,6 +216,52 @@ function ForestBuildingKit.RoundedBoulder(parent, position, yaw, scale)
 	end
 end
 
+-- Gentle two-bend meander, with straight tangents at the ends.
+-- Positive distance is along the route; displacement is across it.
+function ForestBuildingKit.TrailOffset(t, amplitude)
+	t = math.clamp(t, 0, 1)
+	return amplitude * math.sin(2 * math.pi * t) * math.sin(math.pi * t)
+end
+
+-- A continuous ribbon of exact shared-edge triangles avoids overlapping
+-- tile surfaces and gaps on corners. Keep collision and landing queries.
+function ForestBuildingKit.CurvedTrail(parent, name, startPosition, endPosition, width, topY, thickness, amplitude, color, material)
+	local delta = Vector3.new(endPosition.X-startPosition.X, 0, endPosition.Z-startPosition.Z)
+	local length = delta.Magnitude
+	assert(length > 0 and width > 0 and thickness > 0, "Invalid trail dimensions")
+	local forward = delta.Unit
+	local across = Vector3.new(forward.Z, 0, -forward.X)
+	local y = topY - thickness / 2
+	local model = Instance.new("Model")
+	model.Name = name
+	model:SetAttribute("WorldLayoutOwned", true)
+	local count = math.max(2, math.ceil(length / 2.5))
+	local previousLeft, previousRight
+	for i = 0, count do
+		local t = i / count
+		local offset = ForestBuildingKit.TrailOffset(t, amplitude)
+		local derivative = amplitude * (2 * math.pi * math.cos(2*math.pi*t)*math.sin(math.pi*t)
+			+ math.pi * math.sin(2*math.pi*t)*math.cos(math.pi*t)) / length
+		local tangent = (forward + across * derivative).Unit
+		local normal = Vector3.new(tangent.Z, 0, -tangent.X)
+		local center = Vector3.new(startPosition.X,y,startPosition.Z) + forward * (t * length) + across * offset
+		local left = center - normal * width * 0.5
+		local right = center + normal * width * 0.5
+		if previousLeft and previousRight then
+			trianglePrism(model, "Trail" .. i .. "L", previousLeft, previousRight, left, thickness, color, true)
+			trianglePrism(model, "Trail" .. i .. "R", previousRight, right, left, thickness, color, true)
+		end
+		previousLeft, previousRight = left, right
+	end
+	for _, part in ipairs(model:GetChildren()) do
+		part.Material = material
+		part:SetAttribute("HarvestLandingSurface", true)
+		part:SetAttribute("Route", "Forests1To5")
+	end
+	model.Parent = parent
+	return model
+end
+
 ForestBuildingKit.ApplyCartoonTexture = applyCartoonTexture
 ForestBuildingKit.CartoonTextureId = CARTOON_TEXTURE
 ForestBuildingKit.PolygonLayer = layer
