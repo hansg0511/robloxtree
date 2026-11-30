@@ -1022,22 +1022,44 @@ local function buildWorld()
 		-- Keep the original plain path slabs. Only the legacy decal-bearing
 		-- dirt tiles are excluded by the environment kit inside Sapwood.
 	end
+	-- Spawn gameplay-critical Guardians before optional Studio path art.
+	local starterForest = forestRoot:FindFirstChild("StarterForest")
+	local barrier = spawnTreeRecord(starterForest, Configuration.BARRIER.ForestId, Configuration.BARRIER)
+	if barrier then
+		assert(Challenges.RegisterGuardian(barrier),"First guardian registration failed")
+		table.insert(spawnedTrees, barrier)
+	end
+	local second = Configuration.SECOND_BARRIER
+	if second then
+		local gate = spawnTreeRecord(forestFoldersById[second.ForestId], second.ForestId, second)
+		if gate then
+			assert(Challenges.RegisterGuardian(gate),"Second guardian registration failed")
+			table.insert(spawnedTrees, gate)
+		end
+	end
+
 	for _, segment in ipairs(environmentConfiguration.PATH_SEGMENTS) do
 		if sapwoodGrassGround and segment.Name == "CorridorA" then
 			local endZ = sapwoodGrassGround.Position.Z + sapwoodGrassGround.Size.Z * 0.5
 			local join = Vector3.new(segment.Start.X, segment.Start.Y, endZ)
+			-- Roblox's grass Texture can depth-sort in front of nearby flat
+			-- surfaces at grazing camera angles. Give the Sapwood trail
+			-- substantially more clearance, while keeping the original bottom.
+			local rise = Configuration.STUDIO_SAPWOOD_PATH_RISE
+			local trailTop = Configuration.PATH_SURFACE_Y + rise
+			local trailThickness = Configuration.PATH_THICKNESS + rise
 			-- Reuse the original path palette/material, not the old dirt tile.
 			local styleProbe = Instance.new("Part")
 			WorldStyleBaseline.ApplyGround(styleProbe, "Path")
 			local pathColor = styleProbe.Color
 			styleProbe:Destroy()
 			local collisionTrail = require(script.Parent.ForestBuildingKit).CurvedTrail(pathFolder, "SapwoodCurvedTrail",
-				segment.Start, join, segment.Width, Configuration.PATH_SURFACE_Y,
-				Configuration.PATH_THICKNESS, 6.5, pathColor, Enum.Material.SmoothPlastic, true)
+				segment.Start, join, segment.Width, trailTop,
+				trailThickness, 6.5, pathColor, Enum.Material.SmoothPlastic, true)
 			local meshOk, meshPart, meshReason = pcall(function()
 				return require(script.Parent.ContinuousDirtTrail).Create(pathFolder, "SapwoodTexturedTrail",
-					segment.Start, join, segment.Width, Configuration.PATH_SURFACE_Y,
-					Configuration.PATH_THICKNESS, 6.5, {
+					segment.Start, join, segment.Width, trailTop,
+					trailThickness, 6.5, {
 						Color = Color3.fromRGB(187,119,76),
 						FacetSize = 5.2,
 						Seed = 504,
@@ -1055,17 +1077,7 @@ local function buildWorld()
 					end
 				end
 				collisionTrail:SetAttribute("SurfaceTreatment", "InvisibleCollisionForTexturedTrail")
-				-- The trail spans the forest as a single long mesh. Keep this one
-				-- Studio visual resident to isolate streaming-related disappearance.
-				local visualModel = Instance.new("Model")
-				visualModel.Name = "SapwoodTrailVisual"
-				visualModel:SetAttribute("WorldLayoutOwned", true)
-				visualModel.ModelStreamingMode = Enum.ModelStreamingMode.Persistent
-				visualModel.LevelOfDetail = Enum.ModelLevelOfDetail.Disabled
-				meshPart.Parent = visualModel
-				visualModel.Parent = pathFolder
 				pathFolder:SetAttribute("SapwoodTrailStatus", "BakedMesh")
-				pathFolder:SetAttribute("SapwoodTrailStreamingTest", "PersistentVisual")
 			else
 				pathFolder:SetAttribute("SapwoodTrailStatus", "NativeFallback")
 				warn("Continuous Sapwood dirt trail unavailable; retaining original route: " ..
@@ -1079,20 +1091,6 @@ local function buildWorld()
 		end
 	end
 
-	local starterForest = forestRoot:FindFirstChild("StarterForest")
-	local barrier = spawnTreeRecord(starterForest, Configuration.BARRIER.ForestId, Configuration.BARRIER)
-	if barrier then
-		assert(Challenges.RegisterGuardian(barrier),"First guardian registration failed")
-		table.insert(spawnedTrees, barrier)
-	end
-	local second = Configuration.SECOND_BARRIER
-	if second then
-		local gate = spawnTreeRecord(forestFoldersById[second.ForestId], second.ForestId, second)
-		if gate then
-			assert(Challenges.RegisterGuardian(gate),"Second guardian registration failed")
-			table.insert(spawnedTrees, gate)
-		end
-	end
 	buildStudioCleavePatch(forestRoot, pathFolder, spawnedTrees)
 	local kitOk, kitFolder, kitReport = false, nil, nil
 	local kitFailureReason = environmentKitLoadFailure
