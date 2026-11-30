@@ -455,6 +455,12 @@ end
 local function createForestFolder(parent, forest, index, configuration, pathSegments, templates, report)
 	local forestReport = newForestReport(forest)
 	report.ByForest[forest.ForestId] = forestReport
+	if configuration.CustomDressingByForest and configuration.CustomDressingByForest[forest.ForestId] then
+		-- The source-built scene owns its own dressing. Do not stack legacy props.
+		forestReport.Success = true
+		forestReport.CustomDressing = true
+		return forestReport
+	end
 	local density = getDensity(forest)
 	local folder = Instance.new("Folder")
 	folder.Name = forestReport.FolderName
@@ -567,6 +573,21 @@ local function createPaths(parent, configuration, templates, report)
 						local x = segment.Start.X + delta.X * alpha
 						local z = segment.Start.Z + delta.Z * alpha
 						local centerY = surfaceY - faceOffset.Y + 0.01
+						-- Reject whole decorative tiles whose bounds cross the custom
+						-- grass-only footprint, including overhang from their center.
+						local exclusion = configuration.CustomGrassPathExclusion
+						if exclusion then
+							local halfX = (math.abs(tileRotation.RightVector.X) * tileSize.X
+								+ math.abs(tileRotation.UpVector.X) * tileSize.Y
+								+ math.abs(tileRotation.LookVector.X) * tileSize.Z) * 0.5
+							local halfZ = (math.abs(tileRotation.RightVector.Z) * tileSize.X
+								+ math.abs(tileRotation.UpVector.Z) * tileSize.Y
+								+ math.abs(tileRotation.LookVector.Z) * tileSize.Z) * 0.5
+							if math.abs(x - exclusion.Center.X) < exclusion.Size.X * 0.5 + halfX
+								and math.abs(z - exclusion.Center.Z) < exclusion.Size.Z * 0.5 + halfZ then
+								continue
+							end
+						end
 						local tile = sourcePart:Clone()
 						tile.Name = "DirtPathTile"
 						tile.Size = tileSize
