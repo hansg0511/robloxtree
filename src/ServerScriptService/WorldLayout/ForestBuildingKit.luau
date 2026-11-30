@@ -262,6 +262,81 @@ function ForestBuildingKit.CurvedTrail(parent, name, startPosition, endPosition,
 	return model
 end
 
+-- Original approved Terrain Kit 03 rock_cluster.glb geometry.
+-- Seven-point maximum-width rings extracted from the actual GLB in Roblox
+-- Y-up coordinates, centered per rock; the four ring profiles reproduce the
+-- source mesh (within rounding). No external mesh upload required for Studio.
+local SCULPTED_ROCKS = {
+	{ Height = 3.1, Ring = {{2.6997,0},{1.5900,-1.5666},{-0.6722,-2.3140},{-2.5391,-0.9608},{-2.4387,0.9227},{-0.6111,2.1035},{1.6963,1.6713}},
+		Shades = {130,133,129,143,140,135,145} },
+	{ Height = 1.8, Ring = {{1.8690,0},{1.1290,-1.2492},{-0.3451,-1.3341},{-1.6775,-0.7128},{-1.4674,0.6235},{-0.4106,1.5872},{0.9685,1.0716}},
+		Shades = {133,144,131,137,134,142,130} },
+	{ Height = 1.3, Ring = {{1.0295,0},{0.5972,-0.6127},{-0.2475,-0.8871},{-0.9255,-0.3646},{-0.9338,0.3679},{-0.2250,0.8067},{0.7360,0.7551}},
+		Shades = {135,134,138,136,138,140,135} },
+}
+
+-- Four rings: broad rounded lower shoulder, asymmetric upper shoulder and
+-- a smaller flat crown. Each face is reconstructed as a thin native prism
+-- for the Studio study. All geometry is decorative and non-queryable.
+function ForestBuildingKit.SculptedRock(parent, position, yaw, scale, variant, flatten)
+	local spec = SCULPTED_ROCKS[variant]
+	assert(spec, "Unknown sculpted rock variant")
+	local model = Instance.new("Model")
+	model.Name = "SculptedRock" .. variant
+	model:SetAttribute("WorldLayoutOwned", true)
+	model:SetAttribute("ForestKitAsset", "TerrainKit03Rock")
+	local frame = CFrame.new(position) * CFrame.Angles(0, yaw, 0)
+	local rings = {}
+	local profiles = {
+		{0.72, 0, 0}, {1, 0.23, 0}, {0.90, 0.72, 0.10}, {0.58, 1, 0.14},
+	}
+	for j, profile in ipairs(profiles) do
+		local ring = {}
+		for i, v in ipairs(spec.Ring) do
+			ring[i] = frame:PointToWorldSpace(Vector3.new(
+				(v[1] * profile[1] + profile[3]) * scale,
+				spec.Height * profile[2] * scale * (flatten or 1),
+				(v[2] * profile[1] - profile[3]) * scale))
+		end
+		rings[j] = ring
+	end
+	local thickness = math.max(0.05, 0.06 * scale)
+	local function face(name, a, b, c, color)
+		-- The visible face lies on the original mesh plane. Use the same
+		-- winding as the exported GLB (outward normals).
+		local n = (b-a):Cross(c-a).Unit
+		local inset = n * thickness * 0.5
+		trianglePrism(model, name, a-inset, b-inset, c-inset, thickness, color, false)
+	end
+	for j = 1, 3 do
+		local lower, upper = rings[j], rings[j+1]
+		for i = 1, 7 do
+			local k = i % 7 + 1
+			local red = math.round(spec.Shades[i] * ({0.90,1,1.04})[j])
+			local color = Color3.fromRGB(red, math.round(red*1.06), math.round(red*1.12))
+			face("Facet"..j.."_"..i.."a", lower[i],lower[k],upper[k],color)
+			face("Facet"..j.."_"..i.."b", lower[i],upper[k],upper[i],color)
+		end
+	end
+	local top = rings[4]
+	local center = Vector3.zero
+	for _, v in ipairs(top) do center += v end
+	center /= #top
+	for i = 1, 7 do
+		face("Crown"..i, center,top[i],top[i%7+1],Color3.fromRGB(140,149,158))
+	end
+	model.Parent = parent
+	return model
+end
+
+-- Keep the exact three-stone arrangement from the approved cluster available.
+function ForestBuildingKit.SculptedRockCluster(parent, position, yaw, scale)
+	local frame = CFrame.new(position) * CFrame.Angles(0,yaw,0)
+	ForestBuildingKit.SculptedRock(parent, position, yaw, scale, 1)
+	ForestBuildingKit.SculptedRock(parent, frame:PointToWorldSpace(Vector3.new(3,0,1)*scale), yaw, scale, 2)
+	ForestBuildingKit.SculptedRock(parent, frame:PointToWorldSpace(Vector3.new(-2.6,0,1.4)*scale), yaw, scale, 3)
+end
+
 ForestBuildingKit.ApplyCartoonTexture = applyCartoonTexture
 ForestBuildingKit.CartoonTextureId = CARTOON_TEXTURE
 ForestBuildingKit.PolygonLayer = layer
