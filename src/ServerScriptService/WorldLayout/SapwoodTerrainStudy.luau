@@ -282,25 +282,45 @@ local function decorate(parent, origin, configuration)
 	trailStones.Parent = folder
 	local scatter = Random.new(41201)
 	local names = {"path_pebble_a","path_pebble_b","path_pebble_c"}
-	-- P2: creamy limestone and golden sandstone chips. Grass-side rocks
-	-- retain the approved gray palette.
-	local trailStoneColors = {Color3.fromRGB(247,229,182),Color3.fromRGB(219,187,124),Color3.fromRGB(233,209,153)}
-	for group = 1, 12 do
-		local z = -43 + (group-1)*8.2 + scatter:NextNumber(-2.4,2.4)
+	-- Smaller gray stone chips on pale sand, in loose irregular groups.
+	-- Keep the entire scatter inside the curved path and off its joins.
+	local trailStoneColors = {Color3.fromRGB(143,151,151),Color3.fromRGB(167,169,159),Color3.fromRGB(130,139,145)}
+	local placedTrailStones = {}
+	local pebbleCountOnTrail = 0
+	for group = 1, 20 do
+		local z = -43 + (group-1)*(90/19) + scatter:NextNumber(-1.5,1.5)
 		local centerX = Kit.TrailOffset((z+54)/117,6.5)
 		local side = if scatter:NextInteger(0,1)==0 then -1 else 1
-		local x = centerX + side*scatter:NextNumber(3.5,6.8)
-		for j = 1, scatter:NextInteger(1,3) do
-			local px = x + scatter:NextNumber(-1.45,1.45)
-			local pz = z + scatter:NextNumber(-1.85,1.85)
-			-- Match the visible mesh top (including its extra render clearance).
-			local yaw= scatter:NextNumber(0,math.pi*2)
-			local scale= scatter:NextNumber(4.0,6.5)
-			local variant= scatter:NextInteger(1,#names)
-			Kit.Rock04(trailStones,origin+Vector3.new(px,Layout.PATH_SURFACE_Y-origin.Y+Layout.STUDIO_SAPWOOD_PATH_RISE+Layout.STUDIO_SAPWOOD_PATH_VISUAL_LIFT+0.008,pz),
-				yaw,scale,names[variant],trailStoneColors[(group+j-1)%#trailStoneColors+1])
+		local x = centerX + side*scatter:NextNumber(2.7,5.7)
+		for j = 1, scatter:NextInteger(2,4) do
+			local yaw = scatter:NextNumber(0,math.pi*2)
+			local scale = scatter:NextNumber(1.8,3.2)
+			local variant = scatter:NextInteger(1,#names)
+			local radius = ({0.30,0.23,0.16})[variant]*scale
+			for attempt = 1, 8 do
+				local px = x + scatter:NextNumber(-2.1,2.1)
+				local pz = z + scatter:NextNumber(-2.0,2.0)
+				local trailCenter = Kit.TrailOffset((pz+54)/117,6.5)
+				local point = Vector2.new(px,pz)
+				local free = math.abs(px-trailCenter)+radius<7.7
+				for _,stone in ipairs(placedTrailStones) do
+					if (point-stone.Point).Magnitude<radius+stone.Radius+0.12 then
+						free=false
+						break
+					end
+				end
+				if free then
+					local topY = Layout.PATH_SURFACE_Y+Layout.STUDIO_SAPWOOD_PATH_RISE+Layout.STUDIO_SAPWOOD_PATH_VISUAL_LIFT
+					Kit.Rock04(trailStones,Vector3.new(origin.X+px,topY+0.02,origin.Z+pz),
+						yaw,scale,names[variant],trailStoneColors[(group+j-1)%#trailStoneColors+1])
+					table.insert(placedTrailStones,{Point=point,Radius=radius})
+					pebbleCountOnTrail+=1
+					break
+				end
+			end
 		end
 	end
+	trailStones:SetAttribute("PebblesPlaced",pebbleCountOnTrail)
 
 end
 
