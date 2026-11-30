@@ -966,10 +966,9 @@ local function buildWorld()
 		"South"
 	)
 
-	for _, segment in ipairs(Configuration.PATH_SEGMENTS) do
-		createPath(pathFolder, segment)
-	end
-
+	-- Build routes after the optional study so its grass-only footprint is
+	-- enabled only when custom terrain creation actually succeeds.
+	local sapwoodGrassGround = nil
 	local spawnedTrees = {}
 	local forestFoldersById = {}
 	for _, forestConfiguration in ipairs(Configuration.FORESTS) do
@@ -994,6 +993,8 @@ local function buildWorld()
 			end)
 			if not studySucceeded or not study then
 				warn("Sapwood terrain study unavailable; using original forest: " .. tostring(if studySucceeded then reason else study))
+			else
+				sapwoodGrassGround = forestGround
 			end
 		end
 		createForestEntrance(forestFolder, forestConfiguration)
@@ -1008,6 +1009,35 @@ local function buildWorld()
 			local tree = spawnTreeRecord(forestFolder, forestConfiguration.ForestId, record)
 			if tree then table.insert(spawnedTrees, tree) end
 		end
+	end
+
+	local environmentConfiguration = Configuration
+	if sapwoodGrassGround then
+		environmentConfiguration = table.clone(Configuration)
+		environmentConfiguration.CustomDressingByForest = { Forest1 = true }
+		environmentConfiguration.CustomGrassPathExclusion = {
+			Center = sapwoodGrassGround.Position,
+			Size = sapwoodGrassGround.Size,
+		}
+		local exclusion = environmentConfiguration.CustomGrassPathExclusion
+		local pathSegments = {}
+		for _, segment in ipairs(Configuration.PATH_SEGMENTS) do
+			local route = table.clone(segment)
+			-- Corridor A runs north through Sapwood; the west fork enters
+			-- its eastern edge. Keep only their portions outside the field.
+			if segment.Name == "CorridorA" then
+				route.Start = Vector3.new(segment.Start.X, segment.Start.Y,
+					exclusion.Center.Z + exclusion.Size.Z * 0.5)
+			elseif segment.Name == "WestFork" then
+				route.End = Vector3.new(exclusion.Center.X + exclusion.Size.X * 0.5,
+					segment.End.Y, segment.End.Z)
+			end
+			table.insert(pathSegments, route)
+		end
+		environmentConfiguration.PATH_SEGMENTS = pathSegments
+	end
+	for _, segment in ipairs(environmentConfiguration.PATH_SEGMENTS) do
+		createPath(pathFolder, segment)
 	end
 
 	local starterForest = forestRoot:FindFirstChild("StarterForest")
@@ -1030,7 +1060,7 @@ local function buildWorld()
 	if world1EnvironmentKit then
 		local staging = createFolder("World1EnvironmentKitStaging", environment)
 		staging:SetAttribute("WorldLayoutOwned", true)
-		local createSucceeded, generatedFolder, generatedReport = pcall(world1EnvironmentKit.Create, staging, Configuration)
+		local createSucceeded, generatedFolder, generatedReport = pcall(world1EnvironmentKit.Create, staging, environmentConfiguration)
 		if createSucceeded and type(generatedReport) == "table" then
 			kitReport = generatedReport
 		end
@@ -1066,6 +1096,11 @@ local function buildWorld()
 	-- Preserve the existing hub shrubs as a fallback, then remove only forest
 	-- placeholders whose approved kit generation succeeded for that footprint.
 	local legacyDressing = World1Dressing.Create(environment)
+	-- The custom study is already complete even when the older asset kit fails.
+	if sapwoodGrassGround and legacyDressing then
+		local shrubs = legacyDressing:FindFirstChild("Forest1Shrubs")
+		if shrubs then shrubs:Destroy() end
+	end
 	if kitFolder and type(kitReport) == "table" and type(kitReport.ByForest) == "table" then
 		for _, forestConfiguration in ipairs(Configuration.FORESTS) do
 			local forestResult = kitReport.ByForest[forestConfiguration.ForestId]
