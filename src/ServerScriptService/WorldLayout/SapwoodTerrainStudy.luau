@@ -167,17 +167,17 @@ local function decorate(parent, origin, configuration)
 				Kit.FacetedRock(pebbles, origin, "FlatPebble" .. i,x,z,y,
 					0.56,0.43,0.30,Color3.fromRGB(143,151,151))
 			else
-				Kit.Rock04(pebbles,pos,math.rad(i*73),0.45 + (i%3)*0.08,
+				Kit.Rock04(pebbles,pos,math.rad(i*73),1.0 + (i%3)*0.14,
 					if i%2==0 then "ground_rock_a" else "ground_rock_b")
 			end
-			Kit.Rock04(pebbles,pos+Vector3.new(0.82,0,0.36),
-				math.rad(i*129),0.9,"path_pebble_b")
+			Kit.Rock04(pebbles,pos+Vector3.new(1.65,0,0.85),
+				math.rad(i*129),2.5,"path_pebble_b")
 			pebbleCount += 1
 		end
 	end
 	pebbles:SetAttribute("ClustersPlaced", pebbleCount)
-	-- Small, sparse, uneven chips on the existing curved trail. No additional
-	-- surface texture, gradient, or collidable decorations.
+	-- Larger, readable, uneven stones on the curved trail. No collidable
+	-- decorations; keep their height low relative to their footprints.
 	local trailStones = Instance.new("Folder")
 	trailStones.Name = "TrailPebbles"
 	trailStones.Parent = folder
@@ -189,11 +189,11 @@ local function decorate(parent, origin, configuration)
 		local side = if scatter:NextInteger(0,1)==0 then -1 else 1
 		local x = centerX + side*scatter:NextNumber(3.5,6.8)
 		for j = 1, scatter:NextInteger(1,3) do
-			local px = x + scatter:NextNumber(-0.95,0.95)
-			local pz = z + scatter:NextNumber(-1.15,1.15)
+			local px = x + scatter:NextNumber(-1.45,1.45)
+			local pz = z + scatter:NextNumber(-1.85,1.85)
 			-- Configured trail top is 0.10 stud above the grass origin.
 			Kit.Rock04(trailStones,origin+Vector3.new(px,0.095,pz),
-				scatter:NextNumber(0,math.pi*2),scatter:NextNumber(1.8,3.2),
+				scatter:NextNumber(0,math.pi*2),scatter:NextNumber(4.0,6.5),
 				names[scatter:NextInteger(1,#names)])
 		end
 	end
@@ -223,10 +223,10 @@ function SapwoodTerrainStudy.Create(forestFolder, ground, forestConfiguration)
 			if i == 5 then
 				Kit.SculptedRockCluster(folder, position, yaw, 0.58)
 			else
-				Kit.Rock04(folder,position,yaw,0.86,variants[i])
-				local ox,oz = (if x<0 then 1 else -1)*1.6, 0.8
+				Kit.Rock04(folder,position,yaw,1.55,variants[i])
+				local ox,oz = (if x<0 then 1 else -1)*2.8, 1.2
 				if surfaceHeight(x+ox,z+oz)==y then
-					Kit.Rock04(folder,origin+Vector3.new(x+ox,y,z+oz),yaw+0.7,0.45,
+					Kit.Rock04(folder,origin+Vector3.new(x+ox,y,z+oz),yaw+0.7,0.85,
 						if i%2==0 then "ground_rock_b" else "sculpted_flat_b")
 				end
 			end
