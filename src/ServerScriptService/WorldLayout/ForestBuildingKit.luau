@@ -185,6 +185,25 @@ function ForestBuildingKit.RoundedPebbles(parent, position, yaw, scale)
 	end
 end
 
+-- Larger rounded boulders share the pebble silhouette and muted stone palette.
+-- Sink the base slightly so the stones sit naturally on a grass cap.
+function ForestBuildingKit.RoundedBoulder(parent, position, yaw, scale)
+	local frame = CFrame.new(position) * CFrame.Angles(0, yaw, 0)
+	local stones = {
+		{0, 0, 3.8, 2.5, 2.9, Color3.fromRGB(134, 143, 144)},
+		{1.65, 0.50, 1.85, 1.12, 1.55, Color3.fromRGB(160, 166, 162)},
+		{-1.55, 0.80, 1.25, 0.80, 1.10, Color3.fromRGB(118, 131, 135)},
+	}
+	for i, stone in ipairs(stones) do
+		local x,z,w,h,d,color = table.unpack(stone)
+		local p = prop(parent, "RoundedBoulder" .. i, Vector3.new(w,h,d) * scale,
+			frame * CFrame.new(x * scale, h * scale * 0.40, z * scale)
+				* CFrame.Angles(0, i * 0.48, 0), color)
+		p.Shape = Enum.PartType.Ball
+		p:SetAttribute("ForestKitAsset", "RoundedBoulder")
+	end
+end
+
 ForestBuildingKit.ApplyCartoonTexture = applyCartoonTexture
 ForestBuildingKit.CartoonTextureId = CARTOON_TEXTURE
 ForestBuildingKit.PolygonLayer = layer
