@@ -412,6 +412,132 @@ function ForestBuildingKit.Rock04(parent, position, yaw, scale, name)
 	return model
 end
 
+-- Compact, asymmetrical, faceted shrub silhouettes. Each variant is baked once
+-- and cloned for all placements; no extra mesh API work per bush.
+local AssetService = game:GetService("AssetService")
+local bushCache = {}
+local BUSH_LOBES = {
+	{{0,0,1.35,1.55,1.04},{-0.95,0.16,0.86,0.99,0.80},{0.86,0.35,0.92,1.13,0.86}},
+	{{-0.24,0,1.18,1.32,1.07},{0.95,-0.18,0.82,1.06,0.77},{-0.92,0.53,0.77,0.82,0.74},{0.20,0.78,0.88,1.04,0.74}},
+}
+
+local function bushGeometry(variant)
+	local triangles = {}
+	local random = Random.new(60321 + variant)
+	local function face(a,b,c,inside,shade)
+		if (b-a):Cross(c-a):Dot((a+b+c)/3-inside)<0 then b,c=c,b end
+		table.insert(triangles,{a,b,c,shade})
+	end
+	for k,lobe in ipairs(BUSH_LOBES[variant]) do
+		local x,z,rx,h,rz=table.unpack(lobe)
+		local bottom,shoulder,upper={},{},{}
+		local n=7
+		local center=Vector3.new(x,h*0.42,z)
+		local shift=Vector3.new(random:NextNumber(-0.16,0.16),0,random:NextNumber(-0.12,0.12))
+		for i=1,n do
+			local a=(i-1)*math.pi*2/n+k*0.48+random:NextNumber(-0.12,0.12)
+			local d=Vector3.new(math.cos(a)*rx,0,math.sin(a)*rz)*random:NextNumber(0.90,1.10)
+			local root=Vector3.new(x,0,z)
+			bottom[i]=root+d*0.62
+			shoulder[i]=root+d+Vector3.new(0,h*random:NextNumber(0.29,0.40),0)
+			upper[i]=root+d*0.72+shift+Vector3.new(0,h*random:NextNumber(0.76,0.88),0)
+		end
+		local crown=Vector3.new(x,h,z)+shift
+		local sole=Vector3.new(x,0,z)
+		local shade=if k==1 then 0.99 else random:NextNumber(0.85,1.04)
+		for i=1,n do
+			local j=i%n+1
+			face(sole,bottom[i],bottom[j],center,shade*0.82)
+			face(bottom[i],shoulder[i],shoulder[j],center,shade*0.88)
+			face(bottom[i],shoulder[j],bottom[j],center,shade*0.87)
+			face(shoulder[i],upper[i],upper[j],center,shade*random:NextNumber(0.91,1.0))
+			face(shoulder[i],upper[j],shoulder[j],center,shade*random:NextNumber(0.90,1.0))
+			face(upper[i],crown,upper[j],center,shade*random:NextNumber(0.96,1.01))
+		end
+	end
+	return triangles
+end
+
+local function bushTemplate(variant, triangles)
+	if bushCache[variant]~=nil then return bushCache[variant] end
+	local mesh,part
+	local success,reason=pcall(function()
+		mesh=assert(AssetService:CreateEditableMesh(),"Bush mesh budget exhausted")
+		local min,max=Vector3.new(math.huge,math.huge,math.huge),Vector3.new(-math.huge,-math.huge,-math.huge)
+		for _,triangle in ipairs(triangles) do
+			for i=1,3 do
+				local v=triangle[i]
+				min=Vector3.new(math.min(min.X,v.X),math.min(min.Y,v.Y),math.min(min.Z,v.Z))
+				max=Vector3.new(math.max(max.X,v.X),math.max(max.Y,v.Y),math.max(max.Z,v.Z))
+			end
+		end
+		local center=(min+max)/2
+		local ids={}
+		local function vertex(v)
+			if not ids[v] then ids[v]=mesh:AddVertex(v-center) end
+			return ids[v]
+		end
+		for _,t in ipairs(triangles) do
+			local a,b,c,shade=table.unpack(t)
+			local f=mesh:AddTriangle(vertex(a),vertex(b),vertex(c))
+			local normal=mesh:AddNormal((b-a):Cross(c-a).Unit)
+			mesh:SetFaceNormals(f,{normal,normal,normal})
+			local value=math.min(1,shade)
+			local color=mesh:AddColor(Color3.new(value,value,value),1)
+			mesh:SetFaceColors(f,{color,color,color})
+		end
+		local result,content=AssetService:CreateDataModelContentAsync(Content.fromObject(mesh))
+		assert(result==Enum.CreateContentResult.Success,tostring(result))
+		part=AssetService:CreateMeshPartAsync(content,{CollisionFidelity=Enum.CollisionFidelity.Box})
+		part.Anchored=true
+		part.CanCollide=false
+		part.CanTouch=false
+		part.CanQuery=false
+		part.Material=Enum.Material.SmoothPlastic
+		bushCache[variant]={Part=part,Center=center,Size=max-min}
+	end)
+	if mesh then mesh:Destroy() end
+	if not success then
+		if part then part:Destroy() end
+		bushCache[variant]=false
+		warn("Forest bush mesh unavailable; using native facets:",reason)
+	end
+	return bushCache[variant]
+end
+
+function ForestBuildingKit.Bush(parent, position, yaw, scale, variant, color)
+	variant=variant or 1
+	assert(BUSH_LOBES[variant],"Unknown bush variant")
+	color=color or Color3.fromRGB(77,149,75)
+	local frame=CFrame.new(position)*CFrame.Angles(0,yaw,0)
+	local triangles=bushGeometry(variant)
+	local cached=bushTemplate(variant,triangles)
+	if cached then
+		local part=cached.Part:Clone()
+		part.Name="FacetedBush"..variant
+		part.Size=cached.Size*scale
+		part.CFrame=frame*CFrame.new(cached.Center*scale)
+		part.Color=color
+		part:SetAttribute("WorldLayoutOwned",true)
+		part:SetAttribute("ForestKitAsset","FacetedBush")
+		part.Parent=parent
+		return part
+	end
+	local model=Instance.new("Model")
+	model.Name="FacetedBushFallback"..variant
+	model:SetAttribute("WorldLayoutOwned",true)
+	for i,t in ipairs(triangles) do
+		local a,b,c,shade=table.unpack(t)
+		if math.max(a.Y,b.Y,c.Y)>0 then
+			local function world(v) return frame:PointToWorldSpace(v*scale) end
+			trianglePrism(model,"LeafFacet"..i,world(a),world(b),world(c),0.025,
+				Color3.new(color.R*math.min(1,shade),color.G*math.min(1,shade),color.B*math.min(1,shade)),false)
+		end
+	end
+	model.Parent=parent
+	return model
+end
+
 ForestBuildingKit.ApplyCartoonTexture = applyCartoonTexture
 ForestBuildingKit.CartoonTextureId = CARTOON_TEXTURE
 ForestBuildingKit.PolygonLayer = layer
