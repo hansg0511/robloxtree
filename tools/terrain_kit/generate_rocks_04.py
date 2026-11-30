@@ -26,6 +26,24 @@ BASE=np.array([139,143,153],float)
 
 def rock(name):
     w,d,h,n,seed,expo=SPECS[name]; rng=np.random.default_rng(seed)
+    if name.startswith('path_pebble_'):
+        # Asymmetric broken-stone silhouettes, not miniature round rocks.
+        outlines = {
+            'path_pebble_a': [(-.50,-.28),(.14,-.48),(.49,-.10),(.32,.42),(-.41,.27)],
+            'path_pebble_b': [(-.50,-.24),(.38,-.40),(.48,.24),(-.13,.48),(-.45,.08)],
+            'path_pebble_c': [(-.48,-.39),(.47,-.17),(.06,.50),(-.36,.28)],
+        }
+        q=np.array(outlines[name])*[w,d]
+        low=np.c_[q*.82,np.zeros(len(q))]
+        shoulder=np.c_[q,h*rng.uniform(.20,.44,len(q))]
+        crown=np.array([[w*.16,-d*.08,h],[-w*.18,d*.11,h*.63]])
+        v=np.vstack([low,shoulder,crown]); hull=ConvexHull(v)
+        m=trimesh.Trimesh(vertices=v,faces=hull.simplices,process=True); m.fix_normals()
+        assert m.is_watertight and m.volume>0 and np.min(m.area_faces)>1e-10, name
+        shades=rng.uniform(.91,1.07,len(m.faces)); colors=np.clip(BASE[None,:]*shades[:,None],0,255).astype(np.uint8)
+        m.visual.face_colors=np.c_[colors,np.full(len(colors),255,np.uint8)]
+        m.metadata['name']=name
+        return m
     a=np.arange(n)*2*np.pi/n+rng.uniform(-.12,.12,n)
     q=np.c_[np.sign(np.cos(a))*np.abs(np.cos(a))**expo,np.sign(np.sin(a))*np.abs(np.sin(a))**expo]
     q*=rng.uniform(.88,1.12,(n,1)); q-=q.mean(0)
@@ -68,7 +86,7 @@ def build():
     return {**singles,
       'mixed_rock_cluster':[rock('medium_rock_a'),placed(rock('sculpted_flat_b'),2.25,-.6,.4,.72),placed(rock('ground_rock_b'),-1.8,-.9,-.5,.75)],
       'flat_rock_cluster':[rock('sculpted_flat_a'),placed(rock('ground_rock_b'),2.35,-.8,.4,.75),placed(rock('ground_rock_a'),-2.1,.9,-.4,.47)],
-      'path_pebble_cluster':[rock('path_pebble_a'),placed(rock('path_pebble_b'),.42,.19,.7),placed(rock('path_pebble_c'),-.24,.37,-.4),placed(rock('path_pebble_b'),.12,.53,1.2,.70)]}
+      'path_pebble_cluster':[rock('path_pebble_a'),placed(rock('path_pebble_b'),.47,-.13,1.8,.88),placed(rock('path_pebble_c'),-.31,.41,-.7,.73),placed(rock('path_pebble_b'),.16,.78,2.5,.52)]}
 
 if __name__=='__main__':
     OUT.mkdir(parents=True,exist_ok=True); assets=build(); manifest={}
