@@ -189,11 +189,11 @@ local function decorate(parent, origin, configuration)
 		local side = if scatter:NextInteger(0,1)==0 then -1 else 1
 		local x = centerX + side*scatter:NextNumber(3.5,6.8)
 		for j = 1, scatter:NextInteger(1,3) do
-			local px = x + scatter:NextNumber(-0.60,0.60)
-			local pz = z + scatter:NextNumber(-0.75,0.75)
+			local px = x + scatter:NextNumber(-0.95,0.95)
+			local pz = z + scatter:NextNumber(-1.15,1.15)
 			-- Configured trail top is 0.10 stud above the grass origin.
 			Kit.Rock04(trailStones,origin+Vector3.new(px,0.095,pz),
-				scatter:NextNumber(0,math.pi*2),scatter:NextNumber(0.65,1.25),
+				scatter:NextNumber(0,math.pi*2),scatter:NextNumber(1.8,3.2),
 				names[scatter:NextInteger(1,#names)])
 		end
 	end
