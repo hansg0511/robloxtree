@@ -137,14 +137,26 @@ local function prop(parent, name, size, frame, color, className)
 	return part
 end
 
+-- Adapt the original tools/terrain_kit/generate_kit.py grass silhouette:
+-- five short radial, outward-leaning, tapered leaves rather than the three
+-- broad upright Gallery wedges. Native thin triangle prisms keep it source-owned.
 local function tuft(parent, position, yaw, scale, shade, highlight)
-	for i = 1, 3 do
-		local offset = i - 2
-		local frame = CFrame.new(position) * CFrame.Angles(0, yaw, 0)
-			* CFrame.new(offset * 0.40 * scale, 0.55 * scale, offset * 0.12 * scale)
-			* CFrame.Angles(0, math.rad(offset * 30), math.rad(offset * 7))
-		prop(parent, "GrassBlade", Vector3.new(0.80, 1.15, 0.44) * scale,
-			frame, if i == 3 then highlight else shade, "WedgePart")
+	local heights = {0.83, 1.12, 0.70, 0.98, 0.78}
+	local widths = {0.25, 0.29, 0.21, 0.27, 0.23}
+	local leans = {0.36, 0.26, 0.43, 0.32, 0.40}
+	for i = 1, 5 do
+		local angle = yaw + (i - 1) * 2.4
+		local direction = Vector3.new(math.cos(angle), 0, math.sin(angle))
+		local sideways = Vector3.new(-direction.Z, 0, direction.X)
+		local root = position + direction * (0.12 + (i % 3) * 0.055) * scale
+		local halfWidth = widths[i] * scale * 0.5
+		local tip = root + (direction * leans[i] + Vector3.new(0, heights[i], 0)) * scale
+		-- Keep the blade rooted at ground level, with a sharp tip and a
+		-- slightly varied green tone. No thick rectangular wedge profiles.
+		local color = shade:Lerp(highlight, (i % 3) * 0.18)
+		trianglePrism(parent, "KitGrassBlade" .. i,
+			root - sideways * halfWidth, root + sideways * halfWidth, tip,
+			0.075 * scale, color, false)
 	end
 end
 
