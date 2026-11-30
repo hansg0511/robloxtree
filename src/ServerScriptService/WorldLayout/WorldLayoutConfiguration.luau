@@ -69,9 +69,11 @@ local WorldLayoutConfiguration = {
 	PROCEDURAL_STARTER_OAKS_ENABLED = true,
 	-- Opt-in only: keep ordinary Studio runs representative of the actual forests.
 	STUDIO_CLEAVE_PATCH_ENABLED = false,
+	-- Temporary approved Sapwood perimeter study, enabled for Studio playtests.
+	STUDIO_SAPWOOD_TERRAIN_ENABLED = true,
 
 	ROOT_NAME = "SourceWorld",
-	VERSION = 25,
+	VERSION = 26,
 	STATION_USE_DISTANCES = STATION_USE_DISTANCES,
 
 	-- Surface steps stay small: support ground -0.56, forest/base -0.5,
