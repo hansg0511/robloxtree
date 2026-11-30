@@ -94,7 +94,11 @@ local function decorate(parent, origin, configuration)
 	folder.Parent = parent
 	local random = Random.new(110230)
 	local function clear(x, z, y)
-		if math.abs(x) < 12 or math.abs(z) > 61 or math.abs(x) > 75 then return false end
+		if math.abs(z) > 61 or math.abs(x) > 75 then return false end
+		-- Match the curved CorridorA route (local Z -54 through +63).
+		-- The existing 18-stud trail gets at least three studs of prop clearance.
+		local trailX = Kit.TrailOffset((z + 54) / 117, 6.5)
+		if math.abs(x) < 12 or math.abs(x - trailX) < 12.5 then return false end
 		local p = origin + Vector3.new(x, y, z)
 		for _, tree in ipairs(configuration.Trees) do
 			local delta = p - tree.Position
