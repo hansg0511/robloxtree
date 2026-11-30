@@ -4,9 +4,13 @@
 -- asset dependencies. This is a traversal/appearance prototype, not final imported art.
 local SapwoodTerrainStudy = {}
 
-local GRASS = Color3.fromRGB(146, 199, 91)
-local LEDGE_GRASS = Color3.fromRGB(141, 194, 88)
-local HIGH_GRASS = Color3.fromRGB(137, 190, 84)
+-- Forest A's softer, lighter palette separates the field from the dark
+-- Sapwood canopy. Native Grass adds actual material detail without asset IDs.
+local GRASS = Color3.fromRGB(151, 203, 126)
+local LEDGE_GRASS = Color3.fromRGB(144, 195, 116)
+local HIGH_GRASS = Color3.fromRGB(155, 205, 132)
+local GRASS_SHADE = Color3.fromRGB(124, 176, 104)
+local GRASS_LIGHT = Color3.fromRGB(178, 218, 135)
 local ROCK = Color3.fromRGB(149, 101, 66)
 local CAP = 0.42
 
@@ -34,7 +38,8 @@ local function makeWedge(parent, name, size, frame, color, collidable)
 	p.Size = size
 	p.CFrame = frame
 	p.Color = color
-	p.Material = Enum.Material.SmoothPlastic
+	p.Material = if collidable and string.sub(name, 1, 5) == "Grass"
+		then Enum.Material.Grass else Enum.Material.SmoothPlastic
 	p.Anchored = true
 	p.CanCollide = collidable
 	p.CanTouch = false
@@ -123,6 +128,151 @@ local function detailRock(parent, origin, name, x, z, y, width, depth, height, s
 	layer(parent, name .. "Crown", outline(0.68), origin, y + height * 0.60, y + height, shade:Lerp(Color3.new(1,1,1), 0.13), false)
 end
 
+-- Decorative vegetation borrows Forest A's three-blade sedge and angular
+-- woodland blooms. All parts are noninteractive, including raycast filtering.
+local function prop(parent, name, size, frame, color, className)
+	local part = Instance.new(className or "Part")
+	part.Name = name
+	part.Size = size
+	part.CFrame = frame
+	part.Color = color
+	part.Material = Enum.Material.SmoothPlastic
+	part.Anchored = true
+	part.CanCollide = false
+	part.CanTouch = false
+	part.CanQuery = false
+	part.CastShadow = true
+	part.TopSurface = Enum.SurfaceType.Smooth
+	part.BottomSurface = Enum.SurfaceType.Smooth
+	part:SetAttribute("WorldLayoutOwned", true)
+	part:SetAttribute("SapwoodTerrainStudy", true)
+	part.Parent = parent
+	return part
+end
+
+local function tuft(parent, position, yaw, scale)
+	for i = 1, 3 do
+		local offset = i - 2
+		local frame = CFrame.new(position) * CFrame.Angles(0, yaw, 0)
+			* CFrame.new(offset * 0.40 * scale, 0.55 * scale, offset * 0.12 * scale)
+			* CFrame.Angles(0, math.rad(offset * 30), math.rad(offset * 7))
+		prop(parent, "GrassBlade", Vector3.new(0.80, 1.15, 0.44) * scale,
+			frame, if i == 3 then GRASS_LIGHT else GRASS_SHADE, "WedgePart")
+	end
+end
+
+local FLOWER_COLORS = {
+	Color3.fromRGB(244, 187, 63), Color3.fromRGB(231, 126, 103),
+	Color3.fromRGB(250, 239, 198), Color3.fromRGB(178, 144, 207),
+}
+
+local function flower(parent, position, color, scale)
+	prop(parent, "Stem", Vector3.new(0.13, 0.55, 0.13) * scale,
+		CFrame.new(position + Vector3.new(0, 0.275 * scale, 0)), GRASS_SHADE)
+	for i = 0, 3 do
+		local a = math.pi * i / 2
+		local frame = CFrame.new(position + Vector3.new(math.cos(a) * 0.27, 0.58, math.sin(a) * 0.27) * scale)
+			* CFrame.Angles(0, a, 0)
+		prop(parent, "Petal", Vector3.new(0.46, 0.20, 0.34) * scale, frame, color, "WedgePart")
+	end
+	prop(parent, "FlowerHeart", Vector3.new(0.23, 0.20, 0.23) * scale,
+		CFrame.new(position + Vector3.new(0, 0.69 * scale, 0)), FLOWER_COLORS[1])
+end
+
+-- Use the polygon outlines to locate the highest grass cap at a given point.
+-- Raycasts against unparented staging geometry would not be reliable.
+local function contains(outline, x, z)
+	local inside = false
+	local j = #outline
+	for i, a in ipairs(outline) do
+		local b = outline[j]
+		if (a[2] > z) ~= (b[2] > z)
+			and x < (b[1] - a[1]) * (z - a[2]) / (b[2] - a[2]) + a[1] then
+			inside = not inside
+		end
+		j = i
+	end
+	return inside
+end
+
+local function surfaceHeight(x, z)
+	local height = 0
+	for _, spec in ipairs(PLATFORMS) do
+		if contains(spec[3], x, z) then height = math.max(height, spec[2]) end
+	end
+	return height
+end
+
+local function decorate(parent, origin, configuration)
+	local folder = Instance.new("Folder")
+	folder.Name = "MeadowDetails"
+	folder:SetAttribute("WorldLayoutOwned", true)
+	folder.Parent = parent
+	local random = Random.new(110230)
+	local function clear(x, z, y)
+		if math.abs(x) < 12 or math.abs(z) > 61 or math.abs(x) > 75 then return false end
+		local p = origin + Vector3.new(x, y, z)
+		for _, tree in ipairs(configuration.Trees) do
+			local delta = p - tree.Position
+			if Vector2.new(delta.X, delta.Z).Magnitude < 7.5 then return false end
+		end
+		local sign = configuration.Sign and configuration.Sign.Position
+		if sign and Vector2.new(p.X - sign.X, p.Z - sign.Z).Magnitude < 6 then return false end
+		-- Keep decorations out of the existing rock clusters.
+		for _, rock in ipairs({{-71,-20},{71,19},{-49,57},{49,57},{-70,45},{70,45},{-64,-49},{64,-49}}) do
+			if Vector2.new(x - rock[1], z - rock[2]).Magnitude < 4.5 then return false end
+		end
+		return true
+	end
+	-- Sparse grouped details, concentrated at the corners and outside the chop
+	-- area. Some small meadow pockets interrupt the otherwise uniform floor.
+	local anchors = {
+		{-51,-44},{-20,-42},{18,-44},{51,-38},
+		{-51,-15},{-17,-17},{17,-20},{50,-7},
+		{-51,28},{-20,30},{20,26},{51,24},
+		{-42,36},{-22,37},{23,37},{43,38},
+		{-60,-36},{-60,-8},{-60,18},{-60,36},
+		{60,-36},{60,-8},{60,18},{60,36},
+		{-69,-10},{69,-10},{-35,47},{35,47},
+		{-30,57},{30,57},{-67,-43},{67,-43},
+	}
+	local count = 0
+	for index, anchor in ipairs(anchors) do
+		for i = 1, 5 do
+			local x = anchor[1] + random:NextNumber(-2.2, 2.2)
+			local z = anchor[2] + random:NextNumber(-2.2, 2.2)
+			local y = surfaceHeight(x, z)
+			-- Ensure all blades have the same supporting tier, not an edge.
+			if clear(x, z, y) and (y > 0 or (math.abs(x) < 77 and math.abs(z) < 62))
+				and surfaceHeight(x + 0.7,z) == y and surfaceHeight(x - 0.7,z) == y
+				and surfaceHeight(x,z + 0.7) == y and surfaceHeight(x,z - 0.7) == y then
+				local position = origin + Vector3.new(x, y + 0.02, z)
+				if i <= 3 then
+					tuft(folder, position, random:NextNumber(0, math.pi * 2), random:NextNumber(0.75, 1.12))
+				else
+					flower(folder, position, FLOWER_COLORS[(index + i) % #FLOWER_COLORS + 1],
+						random:NextNumber(0.85, 1.25))
+				end
+				count += 1
+			end
+		end
+	end
+	folder:SetAttribute("VegetationClustersPlaced", count)
+	-- Small, almost flush meadow colour washes echo Forest A's facets. They
+	-- are visual-only and never replace the physical harvest landing surface.
+	for i, patch in ipairs({
+		{-47,-37,7,4},{46,-40,8,4},{-48,25,8,5},{47,32,8,5},
+		{-32,38,9,4},{33,38,9,4},{-17,-35,6,3},{17,15,6,4},
+	}) do
+		local x,z,w,d = table.unpack(patch)
+		local p = prop(folder, "MeadowFacet" .. i, Vector3.new(w, 0.05, d),
+			CFrame.new(origin + Vector3.new(x, 0.018, z)) * CFrame.Angles(0, math.rad(i * 19), 0),
+			GRASS:Lerp(GRASS_SHADE, 0.22), "WedgePart")
+		p.Material = Enum.Material.Grass
+		p.CastShadow = false
+	end
+end
+
 function SapwoodTerrainStudy.Create(forestFolder, ground, forestConfiguration)
 	assert(forestConfiguration.ForestId == "Forest1", "Sapwood study is Forest1 only")
 	assert(ground and ground:IsA("BasePart"), "Missing ForestGround")
@@ -142,6 +292,7 @@ function SapwoodTerrainStudy.Create(forestFolder, ground, forestConfiguration)
 			detailRock(folder, origin, "CornerRock" .. i, x,z,y,2.0,1.6,1.65,Color3.fromRGB(130,139,145))
 			detailRock(folder, origin, "SmallRock" .. i, x+1.8,z+1.0,y,0.9,0.75,0.8,Color3.fromRGB(150,155,158))
 		end
+		decorate(folder, origin, forestConfiguration)
 	end)
 	if not success then
 		folder:Destroy()
@@ -151,7 +302,8 @@ function SapwoodTerrainStudy.Create(forestFolder, ground, forestConfiguration)
 	-- grass skirt under the stepped scenery. No progression/interaction changes.
 	ground.Size = Vector3.new(156, ground.Size.Y, 126)
 	ground.Color = GRASS
-	ground.Material = Enum.Material.SmoothPlastic
+	ground.Material = Enum.Material.Grass
+	ground:SetAttribute("SapwoodSurfaceTreatment", "ForestAInspiredGrass")
 	folder.Parent = forestFolder
 	return folder
 end
