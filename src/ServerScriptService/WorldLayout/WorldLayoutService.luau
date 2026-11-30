@@ -1031,9 +1031,36 @@ local function buildWorld()
 			WorldStyleBaseline.ApplyGround(styleProbe, "Path")
 			local pathColor = styleProbe.Color
 			styleProbe:Destroy()
-			require(script.Parent.ForestBuildingKit).CurvedTrail(pathFolder, "SapwoodCurvedTrail",
+			local collisionTrail = require(script.Parent.ForestBuildingKit).CurvedTrail(pathFolder, "SapwoodCurvedTrail",
 				segment.Start, join, segment.Width, Configuration.PATH_SURFACE_Y,
 				Configuration.PATH_THICKNESS, 6.5, pathColor, Enum.Material.SmoothPlastic, true)
+			local meshOk, meshPart, meshReason = pcall(function()
+				return require(script.Parent.ContinuousDirtTrail).Create(pathFolder, "SapwoodTexturedTrail",
+					segment.Start, join, segment.Width, Configuration.PATH_SURFACE_Y,
+					Configuration.PATH_THICKNESS, 6.5, {
+						Color = Color3.fromRGB(187,119,76),
+						FacetSize = 5.2,
+						Seed = 504,
+					})
+			end)
+			if meshOk and meshPart then
+				-- Only hide the old visual after the replacement has succeeded.
+				-- Existing walkable collision and harvest queries remain intact.
+				local pattern = collisionTrail:FindFirstChild("CartoonDirtFacets")
+				if pattern then pattern:Destroy() end
+				for _, part in ipairs(collisionTrail:GetDescendants()) do
+					if part:IsA("BasePart") then
+						part.Transparency = 1
+						part.CastShadow = false
+					end
+				end
+				collisionTrail:SetAttribute("SurfaceTreatment", "InvisibleCollisionForTexturedTrail")
+				pathFolder:SetAttribute("SapwoodTrailStatus", "BakedMesh")
+			else
+				pathFolder:SetAttribute("SapwoodTrailStatus", "NativeFallback")
+				warn("Continuous Sapwood dirt trail unavailable; retaining original route: " ..
+					tostring(if meshOk then meshReason else meshPart))
+			end
 			local continuation = table.clone(segment)
 			continuation.Start = join
 			createPath(pathFolder, continuation)
