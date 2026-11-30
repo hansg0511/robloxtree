@@ -4,8 +4,8 @@
 -- asset dependencies. This is a traversal/appearance prototype, not final imported art.
 local SapwoodTerrainStudy = {}
 
--- Forest A's softer, lighter palette separates the field from the dark
--- Sapwood canopy. Native Grass adds actual material detail without asset IDs.
+-- Keep the lighter palette and use the earlier Dev Gallery cartoon grass
+-- texture over a clean SmoothPlastic base; realistic native Grass was rejected.
 local GRASS = Color3.fromRGB(151, 203, 126)
 local LEDGE_GRASS = Color3.fromRGB(144, 195, 116)
 local HIGH_GRASS = Color3.fromRGB(155, 205, 132)
@@ -13,6 +13,34 @@ local GRASS_SHADE = Color3.fromRGB(124, 176, 104)
 local GRASS_LIGHT = Color3.fromRGB(178, 218, 135)
 local ROCK = Color3.fromRGB(149, 101, 66)
 local CAP = 0.42
+local CARTOON_TEXTURE = "rbxassetid://7209230195"
+local MaterialService = game:GetService("MaterialService")
+
+-- Same texture as the earlier controlled Dev Gallery Cartoony Grass tests.
+-- Reuse the local sample's tiling if it exists, otherwise use the recorded URI.
+-- The base and organic colour washes remain usable if the image cannot load.
+local function applyCartoonTexture(part, face)
+	local archive = MaterialService:FindFirstChild("TemporaryForestGrassComparisonArchive_20261114")
+	local preview = archive and archive:FindFirstChild("GrassFloorPreview_Temporary")
+	local sample = preview and preview:FindFirstChild("GrassSample_07")
+	local source = sample and sample:FindFirstChild("Texture")
+	local texture
+	if source and source:IsA("Texture") and source.Texture == CARTOON_TEXTURE then
+		texture = source:Clone()
+	else
+		texture = Instance.new("Texture")
+		texture.Texture = CARTOON_TEXTURE
+		texture.StudsPerTileU = 8
+		texture.StudsPerTileV = 8
+	end
+	texture.Name = "SapwoodCartoonGrass"
+	texture.Face = face
+	-- Blend the cartoon pattern into the light ground instead of making
+	-- the canopy and floor share the same saturated green.
+	texture.Color3 = Color3.new(1, 1, 1)
+	texture.Transparency = 0.30
+	texture.Parent = part
+end
 
 -- Local coordinates measured from Forest1 GroundCenter. All outlines are convex.
 -- Side tiers extend outward, never into the existing tree clearances. Keep the
@@ -38,8 +66,7 @@ local function makeWedge(parent, name, size, frame, color, collidable)
 	p.Size = size
 	p.CFrame = frame
 	p.Color = color
-	p.Material = if collidable and string.sub(name, 1, 5) == "Grass"
-		then Enum.Material.Grass else Enum.Material.SmoothPlastic
+	p.Material = Enum.Material.SmoothPlastic
 	p.Anchored = true
 	p.CanCollide = collidable
 	p.CanTouch = false
@@ -47,6 +74,12 @@ local function makeWedge(parent, name, size, frame, color, collidable)
 	p.CastShadow = true
 	p:SetAttribute("WorldLayoutOwned", true)
 	p:SetAttribute("SapwoodTerrainStudy", true)
+	if collidable and string.sub(name, 1, 5) == "Grass" then
+		-- The triangle prism's local X axis is vertical. Texture the upward
+		-- triangular face, not the sloping or underside face.
+		local face = if frame.RightVector.Y > 0 then Enum.NormalId.Right else Enum.NormalId.Left
+		applyCartoonTexture(p, face)
+	end
 	p.Parent = parent
 	return p
 end
@@ -258,18 +291,25 @@ local function decorate(parent, origin, configuration)
 		end
 	end
 	folder:SetAttribute("VegetationClustersPlaced", count)
-	-- Small, almost flush meadow colour washes echo Forest A's facets. They
-	-- are visual-only and never replace the physical harvest landing surface.
+	-- Broad, softly contrasting lobes are borrowed from the gallery's
+	-- Cartoon Simulator comparisons. They provide a no-asset fallback pattern
+	-- and stay off the central route and raised platforms.
 	for i, patch in ipairs({
-		{-47,-37,7,4},{46,-40,8,4},{-48,25,8,5},{47,32,8,5},
-		{-32,38,9,4},{33,38,9,4},{-17,-35,6,3},{17,15,6,4},
+		{-44,-37,13,8},{-37,-34,11,7},{46,-40,14,8},{38,-38,11,6},
+		{-45,-13,12,8},{-35,-9,10,6},{44,-8,12,8},{35,-4,10,7},
+		{-46,25,14,8},{-37,28,11,7},{45,27,13,8},{36,31,10,7},
+		{-28,36,12,7},{28,36,12,7},{-18,-35,9,6},{18,15,9,6},
 	}) do
 		local x,z,w,d = table.unpack(patch)
-		local p = prop(folder, "MeadowFacet" .. i, Vector3.new(w, 0.05, d),
-			CFrame.new(origin + Vector3.new(x, 0.018, z)) * CFrame.Angles(0, math.rad(i * 19), 0),
-			GRASS:Lerp(GRASS_SHADE, 0.22), "WedgePart")
-		p.Material = Enum.Material.Grass
+		local color = if i % 3 == 0 then GRASS:Lerp(GRASS_LIGHT, 0.32)
+			else GRASS:Lerp(GRASS_SHADE, 0.28)
+		local p = prop(folder, "CartoonMeadowLobe" .. i, Vector3.new(w, 0.035, d),
+			CFrame.new(origin + Vector3.new(x, 0.012 + (i % 5) * 0.001, z))
+				* CFrame.Angles(0, math.rad((i * 19) % 45 - 22), 0), color)
+		p.Shape = Enum.PartType.Ball
 		p.CastShadow = false
+		-- Keep these understated so they don't read as hard painted islands.
+		p.Transparency = 0.62
 	end
 end
 
@@ -302,8 +342,10 @@ function SapwoodTerrainStudy.Create(forestFolder, ground, forestConfiguration)
 	-- grass skirt under the stepped scenery. No progression/interaction changes.
 	ground.Size = Vector3.new(156, ground.Size.Y, 126)
 	ground.Color = GRASS
-	ground.Material = Enum.Material.Grass
-	ground:SetAttribute("SapwoodSurfaceTreatment", "ForestAInspiredGrass")
+	ground.Material = Enum.Material.SmoothPlastic
+	applyCartoonTexture(ground, Enum.NormalId.Top)
+	ground:SetAttribute("SapwoodSurfaceTreatment", "CartoonGrassTextureAndOrganicPatches")
+	ground:SetAttribute("SapwoodGrassTextureId", CARTOON_TEXTURE)
 	folder.Parent = forestFolder
 	return folder
 end
