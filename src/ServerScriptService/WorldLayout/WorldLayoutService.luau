@@ -1048,11 +1048,9 @@ local function buildWorld()
 			local rise = Configuration.STUDIO_SAPWOOD_PATH_RISE
 			local trailTop = Configuration.PATH_SURFACE_Y + rise
 			local trailThickness = Configuration.PATH_THICKNESS + rise
-			-- Reuse the original path palette/material, not the old dirt tile.
-			local styleProbe = Instance.new("Part")
-			WorldStyleBaseline.ApplyGround(styleProbe, "Path")
-			local pathColor = styleProbe.Color
-			styleProbe:Destroy()
+			-- A + P2: golden sand with light sandstone pebbles. Keep fallback
+			-- sand-colored as well, without adding separate texture decals.
+			local pathColor = Color3.fromRGB(235,207,132)
 			local collisionTrail = require(script.Parent.ForestBuildingKit).CurvedTrail(pathFolder, "SapwoodCurvedTrail",
 				segment.Start, join, segment.Width, trailTop,
 				trailThickness, 6.5, pathColor, Enum.Material.SmoothPlastic, true)
@@ -1060,7 +1058,9 @@ local function buildWorld()
 				return require(script.Parent.ContinuousDirtTrail).Create(pathFolder, "SapwoodTexturedTrail",
 					segment.Start, join, segment.Width, trailTop,
 					trailThickness, 6.5, {
-						Color = Color3.fromRGB(187,119,76),
+						Color = pathColor,
+						Pattern = "WavySand",
+						VisualLift = Configuration.STUDIO_SAPWOOD_PATH_VISUAL_LIFT,
 						FacetSize = 5.2,
 						Seed = 504,
 					})
