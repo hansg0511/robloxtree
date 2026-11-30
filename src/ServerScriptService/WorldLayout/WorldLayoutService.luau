@@ -1019,22 +1019,8 @@ local function buildWorld()
 			Center = sapwoodGrassGround.Position,
 			Size = sapwoodGrassGround.Size,
 		}
-		local exclusion = environmentConfiguration.CustomGrassPathExclusion
-		local pathSegments = {}
-		for _, segment in ipairs(Configuration.PATH_SEGMENTS) do
-			local route = table.clone(segment)
-			-- Corridor A runs north through Sapwood; the west fork enters
-			-- its eastern edge. Keep only their portions outside the field.
-			if segment.Name == "CorridorA" then
-				route.Start = Vector3.new(segment.Start.X, segment.Start.Y,
-					exclusion.Center.Z + exclusion.Size.Z * 0.5)
-			elseif segment.Name == "WestFork" then
-				route.End = Vector3.new(exclusion.Center.X + exclusion.Size.X * 0.5,
-					segment.End.Y, segment.End.Z)
-			end
-			table.insert(pathSegments, route)
-		end
-		environmentConfiguration.PATH_SEGMENTS = pathSegments
+		-- Keep the original plain path slabs. Only the legacy decal-bearing
+		-- dirt tiles are excluded by the environment kit inside Sapwood.
 	end
 	for _, segment in ipairs(environmentConfiguration.PATH_SEGMENTS) do
 		createPath(pathFolder, segment)
