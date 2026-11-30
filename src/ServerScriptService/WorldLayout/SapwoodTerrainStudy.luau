@@ -176,6 +176,104 @@ local function decorate(parent, origin, configuration)
 		end
 	end
 	pebbles:SetAttribute("ClustersPlaced", pebbleCount)
+
+	-- Tree-side pockets use a separate seed, preserving the approved perimeter
+	-- placement exactly. Leave the trunk and an open approach for harvesting.
+	local pockets = Instance.new("Folder")
+	pockets.Name = "TreeSideDetails"
+	pockets:SetAttribute("WorldLayoutOwned", true)
+	pockets.Parent = folder
+	local detailRandom = Random.new(617204)
+	local placed = {}
+	local bushColors = {Color3.fromRGB(78,148,72),Color3.fromRGB(91,162,79),Color3.fromRGB(105,168,83)}
+	local function safe(x,z,radius)
+		if math.abs(x)+radius>55 or z-radius < -51 or z+radius > 38 then return false end
+		local trailX = Kit.TrailOffset((z+54)/117,6.5)
+		if math.abs(x-trailX)<11.5+radius then return false end
+		if surfaceHeight(x,z)~=0 or surfaceHeight(x+radius,z)~=0 or surfaceHeight(x-radius,z)~=0
+			or surfaceHeight(x,z+radius)~=0 or surfaceHeight(x,z-radius)~=0 then return false end
+		local pos = origin+Vector3.new(x,0,z)
+		for _,tree in ipairs(configuration.Trees) do
+			local d=pos-tree.Position
+			if Vector2.new(d.X,d.Z).Magnitude<3.9+radius then return false end
+		end
+		local sign=configuration.Sign and configuration.Sign.Position
+		if sign and Vector2.new(pos.X-sign.X,pos.Z-sign.Z).Magnitude<6+radius then return false end
+		for _,v in ipairs(placed) do
+			if (Vector2.new(x,z)-v.Point).Magnitude<radius+v.Radius+0.35 then return false end
+		end
+		return true
+	end
+	local function reserve(x,z,radius)
+		table.insert(placed,{Point=Vector2.new(x,z),Radius=radius})
+	end
+	local bushCount, pocketCount=0,0
+	for index,tree in ipairs(configuration.Trees) do
+		local localTree=tree.Position-origin
+		local phase=detailRandom:NextNumber(0,math.pi*2)
+		local found=false
+		for attempt=0,11 do
+			local angle=phase+attempt*2.39996
+			local distance=detailRandom:NextNumber(5.5,7.5)
+			local x,z=localTree.X+math.cos(angle)*distance,localTree.Z+math.sin(angle)*distance
+			local wantsBush=index%3~=0
+			local scale=detailRandom:NextNumber(0.78,1.12)
+			local radius=if wantsBush then 2.05*scale else 1.15
+			if safe(x,z,radius) then
+				local pos=origin+Vector3.new(x,0.01,z)
+				if wantsBush then
+					Kit.Bush(pockets,pos,angle,scale,index%2+1,bushColors[index%#bushColors+1])
+					bushCount+=1
+				else
+					Kit.Rock04(pockets,pos,angle,0.62,"ground_rock_b")
+				end
+				reserve(x,z,radius)
+				pocketCount+=1
+				-- A few loose blades/flowers flank the main prop, not a full
+				-- ring around the trunk. Keep the opposite side clear.
+				for j=1,4 do
+					local a=angle+j*1.7
+					local dist=radius+detailRandom:NextNumber(0.55,1.35)
+					local gx,gz=x+math.cos(a)*dist,z+math.sin(a)*dist
+					if safe(gx,gz,0.55) then
+						local gp=origin+Vector3.new(gx,0.02,gz)
+						if j%3==0 then
+							flower(pockets,gp,FLOWER_COLORS[(index+j)%#FLOWER_COLORS+1],detailRandom:NextNumber(0.85,1.2))
+						else
+							tuft(pockets,gp,a,detailRandom:NextNumber(0.85,1.15))
+						end
+						reserve(gx,gz,0.55)
+					end
+				end
+				found=true
+				break
+			end
+		end
+		-- Tight tree arrangements still get a small foliage accent.
+		if not found then
+			for attempt=0,11 do
+				local a=phase+attempt*2.39996
+				local x,z=localTree.X+math.cos(a)*5.2,localTree.Z+math.sin(a)*5.2
+				if safe(x,z,0.55) then
+					tuft(pockets,origin+Vector3.new(x,0.02,z),a,1)
+					reserve(x,z,0.55)
+					pocketCount+=1
+					break
+				end
+			end
+		end
+	end
+	-- A handful of shrubs also frame the rear meadow, away from the route.
+	for index,point in ipairs({{-40,32},{37,30},{-21,34},{25,33}}) do
+		local x,z=point[1],point[2]
+		if safe(x,z,2.2) and clear(x,z,0) then
+			Kit.Bush(pockets,origin+Vector3.new(x,0.01,z),index*1.8,1.05,index%2+1,bushColors[index%#bushColors+1])
+			reserve(x,z,2.2)
+			bushCount+=1
+		end
+	end
+	pockets:SetAttribute("TreePocketsPlaced",pocketCount)
+	pockets:SetAttribute("BushesPlaced",bushCount)
 	-- Larger, readable, uneven stones on the curved trail. No collidable
 	-- decorations; keep their height low relative to their footprints.
 	local trailStones = Instance.new("Folder")
