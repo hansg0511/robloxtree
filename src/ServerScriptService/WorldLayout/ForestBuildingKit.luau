@@ -225,7 +225,7 @@ end
 
 -- A continuous ribbon of exact shared-edge triangles avoids overlapping
 -- tile surfaces and gaps on corners. Keep collision and landing queries.
-function ForestBuildingKit.CurvedTrail(parent, name, startPosition, endPosition, width, topY, thickness, amplitude, color, material)
+function ForestBuildingKit.CurvedTrail(parent, name, startPosition, endPosition, width, topY, thickness, amplitude, color, material, cartoonDirtPattern)
 	local delta = Vector3.new(endPosition.X-startPosition.X, 0, endPosition.Z-startPosition.Z)
 	local length = delta.Magnitude
 	assert(length > 0 and width > 0 and thickness > 0, "Invalid trail dimensions")
@@ -237,6 +237,9 @@ function ForestBuildingKit.CurvedTrail(parent, name, startPosition, endPosition,
 	model:SetAttribute("WorldLayoutOwned", true)
 	local count = math.max(2, math.ceil(length / 2.5))
 	local previousLeft, previousRight
+	local pattern = Instance.new("Folder")
+	pattern.Name = "CartoonDirtFacets"
+	local random = Random.new(40521)
 	for i = 0, count do
 		local t = i / count
 		local offset = ForestBuildingKit.TrailOffset(t, amplitude)
@@ -250,6 +253,29 @@ function ForestBuildingKit.CurvedTrail(parent, name, startPosition, endPosition,
 		if previousLeft and previousRight then
 			trianglePrism(model, "Trail" .. i .. "L", previousLeft, previousRight, left, thickness, color, true)
 			trianglePrism(model, "Trail" .. i .. "R", previousRight, right, left, thickness, color, true)
+			if cartoonDirtPattern then
+				-- Source-built stylized dirt: broad, low-contrast patches, not
+				-- realistic grit or the green grass texture recoloured brown.
+				-- Interpolate within each ribbon quad so patches never spill
+				-- over its edges, even on the curved sections.
+				local function at(u, v)
+					local p = previousLeft:Lerp(previousRight,u):Lerp(left:Lerp(right,u),v)
+					return Vector3.new(p.X,topY+0.006,p.Z)
+				end
+				for j = 1, random:NextInteger(2,3) do
+					local u = random:NextNumber(0.13,0.87)
+					local du = random:NextNumber(0.055,0.105)
+					local v = random:NextNumber(0.27,0.73)
+					local dv = random:NextNumber(0.16,0.25)
+					local shade = if random:NextNumber() < 0.65
+						then color:Lerp(Color3.fromRGB(156,110,62),random:NextNumber(0.15,0.28))
+						else color:Lerp(Color3.fromRGB(255,236,183),random:NextNumber(0.18,0.42))
+					local a = at(u-du,v-dv)
+					local b = at(u+du,v+random:NextNumber(-0.08,0.09))
+					local c = at(u+du*random:NextNumber(-0.7,0.4),v+dv)
+					trianglePrism(pattern,"DirtFacet"..i.."_"..j,a,b,c,0.010,shade,false)
+				end
+			end
 		end
 		previousLeft, previousRight = left, right
 	end
@@ -257,6 +283,16 @@ function ForestBuildingKit.CurvedTrail(parent, name, startPosition, endPosition,
 		part.Material = material
 		part:SetAttribute("HarvestLandingSurface", true)
 		part:SetAttribute("Route", "Forests1To5")
+	end
+	if cartoonDirtPattern then
+		for _, facet in ipairs(pattern:GetChildren()) do
+			facet.CastShadow = false
+			facet:SetAttribute("ForestKitAsset", "CartoonDirtFacet")
+		end
+		pattern.Parent = model
+		model:SetAttribute("SurfaceTreatment", "CartoonDirtFacets")
+	else
+		pattern:Destroy()
 	end
 	model.Parent = parent
 	return model
