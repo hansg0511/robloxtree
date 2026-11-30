@@ -14,6 +14,7 @@ local GRASS_LIGHT = Color3.fromRGB(178, 218, 135)
 local ROCK = Color3.fromRGB(149, 101, 66)
 local CAP = 0.42
 local Kit = require(script.Parent.ForestBuildingKit)
+local Layout = require(script.Parent.WorldLayoutConfiguration)
 local CARTOON_TEXTURE = Kit.CartoonTextureId
 local applyCartoonTexture = Kit.ApplyCartoonTexture
 local layer = Kit.PolygonLayer
@@ -222,7 +223,7 @@ local function decorate(parent, origin, configuration)
 			if safe(x,z,radius) then
 				local pos=origin+Vector3.new(x,0.01,z)
 				if wantsBush then
-					Kit.Bush(pockets,pos,angle,scale*1.20,index%2+1,bushColors[index%#bushColors+1])
+					Kit.Bush(pockets,pos,angle,scale*1.65,index%2+1,bushColors[index%#bushColors+1])
 					bushCount+=1
 				else
 					Kit.Rock04(pockets,pos,angle,0.62,"ground_rock_b")
@@ -267,7 +268,7 @@ local function decorate(parent, origin, configuration)
 	for index,point in ipairs({{-40,32},{37,30},{-21,34},{25,33}}) do
 		local x,z=point[1],point[2]
 		if safe(x,z,2.2) and clear(x,z,0) then
-			Kit.Bush(pockets,origin+Vector3.new(x,0.01,z),index*1.8,1.26,index%2+1,bushColors[index%#bushColors+1])
+			Kit.Bush(pockets,origin+Vector3.new(x,0.01,z),index*1.8,1.73,index%2+1,bushColors[index%#bushColors+1])
 			reserve(x,z,2.2)
 			bushCount+=1
 		end
@@ -292,11 +293,11 @@ local function decorate(parent, origin, configuration)
 		for j = 1, scatter:NextInteger(1,3) do
 			local px = x + scatter:NextNumber(-1.45,1.45)
 			local pz = z + scatter:NextNumber(-1.85,1.85)
-			-- Configured trail top is 0.10 stud above the grass origin.
+			-- Follow the Studio trail's raised surface; leave the stone base slightly embedded.
 			local yaw= scatter:NextNumber(0,math.pi*2)
 			local scale= scatter:NextNumber(4.0,6.5)
 			local variant= scatter:NextInteger(1,#names)
-			Kit.Rock04(trailStones,origin+Vector3.new(px,0.095,pz),
+			Kit.Rock04(trailStones,origin+Vector3.new(px,Layout.PATH_SURFACE_Y-origin.Y+Layout.STUDIO_SAPWOOD_PATH_RISE-0.005,pz),
 				yaw,scale,names[variant],trailStoneColors[(group+j-1)%#trailStoneColors+1])
 		end
 	end
