@@ -1055,7 +1055,17 @@ local function buildWorld()
 					end
 				end
 				collisionTrail:SetAttribute("SurfaceTreatment", "InvisibleCollisionForTexturedTrail")
+				-- The trail spans the forest as a single long mesh. Keep this one
+				-- Studio visual resident to isolate streaming-related disappearance.
+				local visualModel = Instance.new("Model")
+				visualModel.Name = "SapwoodTrailVisual"
+				visualModel:SetAttribute("WorldLayoutOwned", true)
+				visualModel.ModelStreamingMode = Enum.ModelStreamingMode.Persistent
+				visualModel.LevelOfDetail = Enum.ModelLevelOfDetail.Disabled
+				meshPart.Parent = visualModel
+				visualModel.Parent = pathFolder
 				pathFolder:SetAttribute("SapwoodTrailStatus", "BakedMesh")
+				pathFolder:SetAttribute("SapwoodTrailStreamingTest", "PersistentVisual")
 			else
 				pathFolder:SetAttribute("SapwoodTrailStatus", "NativeFallback")
 				warn("Continuous Sapwood dirt trail unavailable; retaining original route: " ..
