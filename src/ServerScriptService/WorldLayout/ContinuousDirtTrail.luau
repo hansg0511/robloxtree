@@ -132,7 +132,12 @@ function Trail.Create(parent, name, startPosition, endPosition, width, topY, thi
 		assert(baked==Enum.CreateContentResult.Success,"Trail mesh bake failed: "..tostring(baked))
 		local texture=bakeTexture(span.X,span.Y,options.Color or Color3.fromRGB(187,119,76),
 			options.Seed or 504,options.FacetSize or 5.2,resources)
-		part=AssetService:CreateMeshPartAsync(meshContent,{CollisionFidelity=Enum.CollisionFidelity.Box})
+		-- Keep the long, thin ribbon at full fidelity even when camera distance
+		-- changes; automatic simplification can distort its silhouette.
+		part=AssetService:CreateMeshPartAsync(meshContent,{
+			CollisionFidelity=Enum.CollisionFidelity.Box,
+			RenderFidelity=Enum.RenderFidelity.Precise,
+		})
 		assert(part,"Trail MeshPart creation failed")
 		part.Name=name
 		part.Anchored=true
@@ -143,7 +148,10 @@ function Trail.Create(parent, name, startPosition, endPosition, width, topY, thi
 		part.Color=Color3.new(1,1,1)
 		part.Material=Enum.Material.SmoothPlastic
 		part.TextureContent=texture
-		local center=Vector3.new(startPosition.X,topY-thickness/2+0.003,startPosition.Z)
+		-- Separate the visible top from neighboring native route surfaces,
+		-- especially the overlapping WestFork entrance. Collision stays put.
+		local visualLift = 0.04
+		local center=Vector3.new(startPosition.X,topY-thickness/2+visualLift,startPosition.Z)
 			+across*midpoint.X+forward*midpoint.Y
 		part.CFrame=CFrame.fromMatrix(center,across,Vector3.yAxis,forward)
 		part:SetAttribute("WorldLayoutOwned",true)
