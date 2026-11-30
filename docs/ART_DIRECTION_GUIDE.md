@@ -33,6 +33,10 @@ Prioritize clear, sufficiently open chopping spaces, accessible paths, readable 
 
 **Current reality:** WorldLayoutConfiguration/WorldLayoutService provide flat forest footprints, paths, spawns and entrances; WorldStyleBaseline provides mesa perimeter boundaries and common surface styling; World1EnvironmentKit provides dressing. These are not a finished interior terrain architecture. Preserve production and existing Forest A/B scenes while experimenting. Do not confuse blockouts with approved finished art.
 
+### Approved terrain refinement (2026-11-30)
+
+Terrain Kit 03 is the preferred visual direction over Kit 01's deep cuts and Kit 02's overly smooth rectangular walls. Use broad, softly faceted outcrop-like perimeter forms with shallow relief and a simple grass cap. Avoid elaborate hills and elevation puzzles. **All ordinary forest chopping and log collection should occur on mostly flat, unobstructed ground.** Concentrate visual verticality in perimeter cliffs and decorative raised landforms. An occasional narrow, easily jumped stream or gap is acceptable when it improves composition; water is optional, not a recurring requirement. No mandatory parkour or increasingly difficult traversal as forests progress. Differentiate forests through palette, species, density, perimeter composition and props instead. Start forest composition studies with Sapwood, then Bamboo and Oak, before new species; preserve existing tree designs until assessed in context.
+
 ## 4. Forest identities and playful progression
 
 Design each forest as a coherent whole: terrain silhouette and composition, ground/foliage contrast, distinctive tree shape, colour palette, prop vocabulary, density, mood and movement/chopping readability. Forests can differ considerably in colour and composition while retaining the same visual grammar. Avoid the concept-art failure mode where every biome is the same path/waterfall/green landscape with a recoloured tree.
