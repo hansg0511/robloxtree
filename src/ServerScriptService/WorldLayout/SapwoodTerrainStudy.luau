@@ -161,16 +161,42 @@ local function decorate(parent, origin, configuration)
 		local y = surfaceHeight(x,z)
 		if clear(x,z,y) and surfaceHeight(x-1.2,z) == y and surfaceHeight(x+1.2,z) == y
 			and surfaceHeight(x,z-1.2) == y and surfaceHeight(x,z+1.2) == y then
-			-- Keep low, flat faceted stones alongside the taller sculpted forms.
-			-- These use the original two-layer native rock variant.
-			Kit.FacetedRock(pebbles, origin, "FlatPebble" .. i, x,z,y,
-				0.56 + (i % 3) * 0.09, 0.43, 0.30, Color3.fromRGB(143,151,151))
-			Kit.FacetedRock(pebbles, origin, "SmallFlatPebble" .. i,
-				x+0.8,z+0.35,y,0.36,0.30,0.19,Color3.fromRGB(167,169,159))
+			local pos = origin + Vector3.new(x,y,z)
+			if i % 3 == 0 then
+				-- Retain a few of the original flat rocks.
+				Kit.FacetedRock(pebbles, origin, "FlatPebble" .. i,x,z,y,
+					0.56,0.43,0.30,Color3.fromRGB(143,151,151))
+			else
+				Kit.Rock04(pebbles,pos,math.rad(i*73),0.45 + (i%3)*0.08,
+					if i%2==0 then "ground_rock_a" else "ground_rock_b")
+			end
+			Kit.Rock04(pebbles,pos+Vector3.new(0.82,0,0.36),
+				math.rad(i*129),0.9,"path_pebble_b")
 			pebbleCount += 1
 		end
 	end
 	pebbles:SetAttribute("ClustersPlaced", pebbleCount)
+	-- Small, sparse, uneven chips on the existing curved trail. No additional
+	-- surface texture, gradient, or collidable decorations.
+	local trailStones = Instance.new("Folder")
+	trailStones.Name = "TrailPebbles"
+	trailStones.Parent = folder
+	local scatter = Random.new(41201)
+	local names = {"path_pebble_a","path_pebble_b","path_pebble_c"}
+	for group = 1, 12 do
+		local z = -43 + (group-1)*8.2 + scatter:NextNumber(-2.4,2.4)
+		local centerX = Kit.TrailOffset((z+54)/117,6.5)
+		local side = if scatter:NextInteger(0,1)==0 then -1 else 1
+		local x = centerX + side*scatter:NextNumber(3.5,6.8)
+		for j = 1, scatter:NextInteger(1,3) do
+			local px = x + scatter:NextNumber(-0.60,0.60)
+			local pz = z + scatter:NextNumber(-0.75,0.75)
+			-- Configured trail top is 0.10 stud above the grass origin.
+			Kit.Rock04(trailStones,origin+Vector3.new(px,0.095,pz),
+				scatter:NextNumber(0,math.pi*2),scatter:NextNumber(0.65,1.25),
+				names[scatter:NextInteger(1,#names)])
+		end
+	end
 
 end
 
@@ -192,12 +218,17 @@ function SapwoodTerrainStudy.Create(forestFolder, ground, forestConfiguration)
 			local x,z,y = point[1],point[2],point[3]
 			local position = origin + Vector3.new(x,y,z)
 			local yaw = math.rad(i * 73)
-			if i % 2 == 1 then
-				Kit.SculptedRockCluster(folder, position, yaw, 0.64)
+			local variants = {"tall_rock_a","sculpted_flat_a","medium_rock_a","sculpted_flat_b",
+				"tall_rock_b","medium_rock_b","ground_rock_a","ground_rock_b"}
+			if i == 5 then
+				Kit.SculptedRockCluster(folder, position, yaw, 0.58)
 			else
-				Kit.SculptedRock(folder, position, yaw, 0.72, 1)
-				Kit.FacetedRock(folder, origin, "FlatCornerRock" .. i,
-					x+1.7,z+1.1,y,0.95,0.76,0.52,Color3.fromRGB(150,155,158))
+				Kit.Rock04(folder,position,yaw,0.86,variants[i])
+				local ox,oz = (if x<0 then 1 else -1)*1.6, 0.8
+				if surfaceHeight(x+ox,z+oz)==y then
+					Kit.Rock04(folder,origin+Vector3.new(x+ox,y,z+oz),yaw+0.7,0.45,
+						if i%2==0 then "ground_rock_b" else "sculpted_flat_b")
+				end
 			end
 		end
 		decorate(folder, origin, forestConfiguration)
