@@ -222,7 +222,7 @@ local function decorate(parent, origin, configuration)
 			if safe(x,z,radius) then
 				local pos=origin+Vector3.new(x,0.01,z)
 				if wantsBush then
-					Kit.Bush(pockets,pos,angle,scale,index%2+1,bushColors[index%#bushColors+1])
+					Kit.Bush(pockets,pos,angle,scale*1.20,index%2+1,bushColors[index%#bushColors+1])
 					bushCount+=1
 				else
 					Kit.Rock04(pockets,pos,angle,0.62,"ground_rock_b")
@@ -267,7 +267,7 @@ local function decorate(parent, origin, configuration)
 	for index,point in ipairs({{-40,32},{37,30},{-21,34},{25,33}}) do
 		local x,z=point[1],point[2]
 		if safe(x,z,2.2) and clear(x,z,0) then
-			Kit.Bush(pockets,origin+Vector3.new(x,0.01,z),index*1.8,1.05,index%2+1,bushColors[index%#bushColors+1])
+			Kit.Bush(pockets,origin+Vector3.new(x,0.01,z),index*1.8,1.26,index%2+1,bushColors[index%#bushColors+1])
 			reserve(x,z,2.2)
 			bushCount+=1
 		end
