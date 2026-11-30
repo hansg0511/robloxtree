@@ -101,8 +101,9 @@ local function platform(parent, origin, spec)
 	model.Parent = parent
 	-- Both body and cap are solid and queryable. Bodies extend into the support
 	-- slab rather than floating. The two levels overlap intentionally in plan.
-	-- Start upper bodies just below the lower top to avoid coplanar internal faces.
-	local bottom = if height > 3 then 2.1 else -0.10
+	-- Upper tiers may extend beyond the lower footprints; every body reaches
+	-- the support slab so no outside portion floats.
+	local bottom = -0.10
 	layer(model, "Rock", outline, origin, bottom, height - CAP, ROCK, true)
 	layer(model, "Grass", outline, origin, height - CAP, height,
 		if height > 3 then HIGH_GRASS else LEDGE_GRASS, true)
