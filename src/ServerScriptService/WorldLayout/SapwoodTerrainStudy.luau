@@ -17,8 +17,6 @@ local Kit = require(script.Parent.ForestBuildingKit)
 local CARTOON_TEXTURE = Kit.CartoonTextureId
 local applyCartoonTexture = Kit.ApplyCartoonTexture
 local layer = Kit.PolygonLayer
-local detailRock = Kit.FacetedRock
-local prop = Kit.DecorativePart
 local FLOWER_COLORS = Kit.FlowerColors
 
 -- Local coordinates measured from Forest1 GroundCenter. All outlines are convex.
@@ -165,26 +163,7 @@ local function decorate(parent, origin, configuration)
 		end
 	end
 	pebbles:SetAttribute("ClustersPlaced", pebbleCount)
-	-- Broad, softly contrasting lobes are borrowed from the gallery's
-	-- Cartoon Simulator comparisons. They provide a no-asset fallback pattern
-	-- and stay off the central route and raised platforms.
-	for i, patch in ipairs({
-		{-44,-37,13,8},{-37,-34,11,7},{46,-40,14,8},{38,-38,11,6},
-		{-45,-13,12,8},{-35,-9,10,6},{44,-8,12,8},{35,-4,10,7},
-		{-46,25,14,8},{-37,28,11,7},{45,27,13,8},{36,31,10,7},
-		{-28,36,12,7},{28,36,12,7},{-18,-35,9,6},{18,15,9,6},
-	}) do
-		local x,z,w,d = table.unpack(patch)
-		local color = if i % 3 == 0 then GRASS:Lerp(GRASS_LIGHT, 0.32)
-			else GRASS:Lerp(GRASS_SHADE, 0.28)
-		local p = prop(folder, "CartoonMeadowLobe" .. i, Vector3.new(w, 0.035, d),
-			CFrame.new(origin + Vector3.new(x, 0.012 + (i % 5) * 0.001, z))
-				* CFrame.Angles(0, math.rad((i * 19) % 45 - 22), 0), color)
-		p.Shape = Enum.PartType.Ball
-		p.CastShadow = false
-		-- Keep these understated so they don't read as hard painted islands.
-		p.Transparency = 0.62
-	end
+
 end
 
 function SapwoodTerrainStudy.Create(forestFolder, ground, forestConfiguration)
@@ -203,8 +182,7 @@ function SapwoodTerrainStudy.Create(forestFolder, ground, forestConfiguration)
 			{-70,45,4.4}, {70,45,4.4}, {-64,-49,1.7}, {64,-49,1.7},
 		}) do
 			local x,z,y = point[1],point[2],point[3]
-			detailRock(folder, origin, "CornerRock" .. i, x,z,y,2.0,1.6,1.65,Color3.fromRGB(130,139,145))
-			detailRock(folder, origin, "SmallRock" .. i, x+1.8,z+1.0,y,0.9,0.75,0.8,Color3.fromRGB(150,155,158))
+			Kit.RoundedBoulder(folder, origin + Vector3.new(x,y,z), math.rad(i * 73), 0.85 + (i % 3) * 0.12)
 		end
 		decorate(folder, origin, forestConfiguration)
 	end)
@@ -218,7 +196,7 @@ function SapwoodTerrainStudy.Create(forestFolder, ground, forestConfiguration)
 	ground.Color = GRASS
 	ground.Material = Enum.Material.SmoothPlastic
 	applyCartoonTexture(ground, Enum.NormalId.Top)
-	ground:SetAttribute("SapwoodSurfaceTreatment", "CartoonGrassTextureAndOrganicPatches")
+	ground:SetAttribute("SapwoodSurfaceTreatment", "CartoonGrassTexture")
 	ground:SetAttribute("SapwoodGrassTextureId", CARTOON_TEXTURE)
 	folder.Parent = forestFolder
 	return folder
