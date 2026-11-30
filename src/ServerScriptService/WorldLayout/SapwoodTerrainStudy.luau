@@ -149,7 +149,7 @@ local function decorate(parent, origin, configuration)
 	-- A separate placement pass preserves the already-approved vegetation seed.
 	-- Keep mixed rounded stones near edges and on optional landings.
 	local pebbles = Instance.new("Folder")
-	pebbles.Name = "RoundedPebbles"
+	pebbles.Name = "FlatPebbles"
 	pebbles.Parent = folder
 	local pebbleCount = 0
 	for i, point in ipairs({
@@ -161,8 +161,12 @@ local function decorate(parent, origin, configuration)
 		local y = surfaceHeight(x,z)
 		if clear(x,z,y) and surfaceHeight(x-1.2,z) == y and surfaceHeight(x+1.2,z) == y
 			and surfaceHeight(x,z-1.2) == y and surfaceHeight(x,z+1.2) == y then
-			Kit.RoundedPebbles(pebbles, origin + Vector3.new(x,y,z),
-				math.rad(i * 73), 0.8 + (i % 3) * 0.12)
+			-- Keep low, flat faceted stones alongside the taller sculpted forms.
+			-- These use the original two-layer native rock variant.
+			Kit.FacetedRock(pebbles, origin, "FlatPebble" .. i, x,z,y,
+				0.56 + (i % 3) * 0.09, 0.43, 0.30, Color3.fromRGB(143,151,151))
+			Kit.FacetedRock(pebbles, origin, "SmallFlatPebble" .. i,
+				x+0.8,z+0.35,y,0.36,0.30,0.19,Color3.fromRGB(167,169,159))
 			pebbleCount += 1
 		end
 	end
@@ -186,7 +190,15 @@ function SapwoodTerrainStudy.Create(forestFolder, ground, forestConfiguration)
 			{-70,45,4.4}, {70,45,4.4}, {-64,-49,1.7}, {64,-49,1.7},
 		}) do
 			local x,z,y = point[1],point[2],point[3]
-			Kit.RoundedBoulder(folder, origin + Vector3.new(x,y,z), math.rad(i * 73), 0.85 + (i % 3) * 0.12)
+			local position = origin + Vector3.new(x,y,z)
+			local yaw = math.rad(i * 73)
+			if i % 2 == 1 then
+				Kit.SculptedRockCluster(folder, position, yaw, 0.64)
+			else
+				Kit.SculptedRock(folder, position, yaw, 0.72, 1)
+				Kit.FacetedRock(folder, origin, "FlatCornerRock" .. i,
+					x+1.7,z+1.1,y,0.95,0.76,0.52,Color3.fromRGB(150,155,158))
+			end
 		end
 		decorate(folder, origin, forestConfiguration)
 	end)
