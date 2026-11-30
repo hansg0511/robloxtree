@@ -72,9 +72,10 @@ local WorldLayoutConfiguration = {
 	-- Temporary approved Sapwood perimeter study, enabled for Studio playtests.
 	STUDIO_SAPWOOD_TERRAIN_ENABLED = true,
 	STUDIO_SAPWOOD_PATH_RISE = 0.40,
+	STUDIO_SAPWOOD_PATH_VISUAL_LIFT = 0.04,
 
 	ROOT_NAME = "SourceWorld",
-	VERSION = 39,
+	VERSION = 40,
 	STATION_USE_DISTANCES = STATION_USE_DISTANCES,
 
 	-- Surface steps stay small: support ground -0.56, forest/base -0.5,
