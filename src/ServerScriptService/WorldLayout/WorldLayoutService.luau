@@ -903,9 +903,11 @@ local function buildWorld()
 
 	local existing = Workspace:FindFirstChild(Configuration.ROOT_NAME)
 	local proceduralStarterOaksEnabled = Configuration.PROCEDURAL_STARTER_OAKS_ENABLED == true
+	local sapwoodStudyEnabled = RunService:IsStudio() and Configuration.STUDIO_SAPWOOD_TERRAIN_ENABLED == true
 	if existing
 		and existing:GetAttribute("WorldLayoutVersion") == Configuration.VERSION
 		and (existing:GetAttribute("ProceduralStarterOaksEnabled") == true) == proceduralStarterOaksEnabled
+		and (existing:GetAttribute("SapwoodStudyEnabled") == true) == sapwoodStudyEnabled
 		and existing:FindFirstChild("GroveShopStation")
 		and existing:FindFirstChild("HomeEconomyStation")
 		and existing.HomeEconomyStation:FindFirstChild("ProcessorIntake")
@@ -977,7 +979,7 @@ local function buildWorld()
 		if forestConfiguration.Status then
 			forestFolder:SetAttribute("BuildStatus", forestConfiguration.Status)
 		end
-		createGround(
+		local forestGround = createGround(
 			forestFolder,
 			"ForestGround",
 			forestConfiguration.GroundCenter,
@@ -986,6 +988,14 @@ local function buildWorld()
 			nil,
 			"ForestGround"
 		)
+		if sapwoodStudyEnabled and forestConfiguration.ForestId == "Forest1" then
+			local studySucceeded, study, reason = pcall(function()
+				return require(script.Parent.SapwoodTerrainStudy).Create(forestFolder, forestGround, forestConfiguration)
+			end)
+			if not studySucceeded or not study then
+				warn("Sapwood terrain study unavailable; using original forest: " .. tostring(if studySucceeded then reason else study))
+			end
+		end
 		createForestEntrance(forestFolder, forestConfiguration)
 		-- Keep Forest1's approved Oaks and Forest2's trees clear of the perimeter;
 		-- reserved later footprints use noncolliding corner rocks for scale.
@@ -1085,6 +1095,7 @@ local function buildWorld()
 	end
 	root:SetAttribute("WorldLayoutVersion", Configuration.VERSION)
 	root:SetAttribute("ProceduralStarterOaksEnabled", proceduralStarterOaksEnabled)
+	root:SetAttribute("SapwoodStudyEnabled", sapwoodStudyEnabled)
 	spawnedTreesByRoot[root] = spawnedTrees
 	return root, spawnedTrees
 end
