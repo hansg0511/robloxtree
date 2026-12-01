@@ -2,6 +2,28 @@
 -- dedicated world package; do not restore the archived low-poly environment.
 local Workspace = game:GetService("Workspace")
 
+-- Enforce the gameplay zoom limit on the server before clients initialize.
+-- Keep the Rojo StarterPlayer default and client guard in agreement.
+local Players = game:GetService("Players")
+local StarterPlayer = game:GetService("StarterPlayer")
+local RunService = game:GetService("RunService")
+local MAX_CAMERA_ZOOM = 40
+StarterPlayer.CameraMaxZoomDistance = MAX_CAMERA_ZOOM
+
+local function configurePlayerCamera(player)
+	if player.CameraMinZoomDistance > MAX_CAMERA_ZOOM then
+		player.CameraMinZoomDistance = MAX_CAMERA_ZOOM
+	end
+	player.CameraMaxZoomDistance = MAX_CAMERA_ZOOM
+	if RunService:IsStudio() then
+		print("[CameraZoomLimit][Server]", player.Name, "maximum zoom:", player.CameraMaxZoomDistance)
+	end
+end
+Players.PlayerAdded:Connect(configurePlayerCamera)
+for _, player in ipairs(Players:GetPlayers()) do
+	configurePlayerCamera(player)
+end
+
 local ground = Workspace:FindFirstChild("BaseGround")
 if not ground then
 	ground = Instance.new("Part")
