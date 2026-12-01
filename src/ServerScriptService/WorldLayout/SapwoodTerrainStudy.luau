@@ -524,16 +524,16 @@ local function decorate(parent, origin, configuration)
 		if edgePlaced[i].DeferredGrass then table.remove(edgePlaced,i) end
 	end
 
-	-- Real roadside boulders, not scaled-up pebble chips or flat slabs.
-	-- The radius constants are rounded up from the actual Kit 04b vertices.
-	-- At these scales the main rocks are approximately 4-6 studs across
-	-- and 2-4 studs high; use the approved sculpted silhouettes.
+	-- Broad, grounded, angular slabs: reuse the approved low-profile
+	-- meadow rock shapes, not the upright or rounded boulder silhouettes.
+	-- Shape-specific scale ranges retain roughly 4-6 studs of width with
+	-- 0.5-1.3 studs of height. Radii come from the actual Kit 04b vertices.
 	local boulderRandom=Random.new(90376)
 	local boulderSpecs={
-		{"medium_rock_a",2.00},
-		{"medium_rock_b",1.69},
-		{"tall_rock_b",1.69},
-		{"tall_rock_a",1.70},
+		{"sculpted_flat_a",2.75,1.00,1.22},
+		{"ground_rock_a",2.10,1.20,1.48},
+		{"sculpted_flat_b",1.98,1.15,1.42},
+		{"ground_rock_b",1.55,1.42,1.75},
 	}
 	local boulderAnchors={
 		{-43,1},{-30,-1},{-17,-1},{-2,1},
@@ -555,7 +555,7 @@ local function decorate(parent, origin, configuration)
 	for index,anchor in ipairs(boulderAnchors) do
 		local az,side=table.unpack(anchor)
 		local spec=boulderSpecs[(index-1)%#boulderSpecs+1]
-		local scale=boulderRandom:NextNumber(1.22,1.60)
+		local scale=boulderRandom:NextNumber(spec[3],spec[4])
 		local radius=spec[2]*scale
 		for attempt=1,28 do
 			local z=az+boulderRandom:NextNumber(-5.8,5.8)
