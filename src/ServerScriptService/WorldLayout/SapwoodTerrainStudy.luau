@@ -465,10 +465,10 @@ local function decorate(parent, origin, configuration)
 		{29,1,"Flower"},{32,1,"Bush"},{47,1,"Grass"},
 	}
 	local edgeCount=0
-	local function placeAccent(z,side,kind,scale,angle)
+	local function placeAccent(z,side,kind,scale,angle,extraOffset)
 		local radius=if kind=="Bush" then 2.05*scale elseif kind=="Stone" then 0.85*scale else 0.45*scale
 		local offset=if kind=="Bush" then radius*0.77 elseif kind=="Stone" then radius*0.45 else 0.12
-		local x=edgeX(z,side)+side*(offset+edgeRandom:NextNumber(0,0.34))
+		local x=edgeX(z,side)+side*(offset+edgeRandom:NextNumber(0,0.34)+(extraOffset or 0))
 		if not edgeClear(x,z,radius,side,0) then return false end
 		local pos=edgePosition(x,z)
 		if kind=="Bush" then
@@ -480,7 +480,7 @@ local function decorate(parent, origin, configuration)
 		elseif kind=="Flower" then
 			flower(roadside,pos,FLOWER_COLORS[edgeRandom:NextInteger(1,#FLOWER_COLORS)],scale)
 		else
-			tuft(roadside,pos,angle,scale)
+			Kit.GrassTuft(roadside,pos,angle,scale,GRASS_SHADE,GRASS_LIGHT,1.55)
 		end
 		reserveEdge(x,z,radius)
 		return true
@@ -514,6 +514,28 @@ local function decorate(parent, origin, configuration)
 			z+=edgeRandom:NextNumber(5,13)
 		end
 	end
+	-- Extra pebble pockets hug the seam; use the same clearance checks
+	-- and leave the existing plant and in-trail placements untouched.
+	local extraPebbles=0
+	for _,side in ipairs({-1,1}) do
+		local z=-44+edgeRandom:NextNumber(0,6)
+		while z<49 do
+			local target=edgeRandom:NextInteger(2,4)
+			local accepted=0
+			for _=1,14 do
+				if accepted>=target then break end
+				local pz=z+edgeRandom:NextNumber(-2.4,2.4)
+				local scale=edgeRandom:NextNumber(0.65,1.15)
+				if placeAccent(pz,side,"Pebble",scale,edgeRandom:NextNumber(0,math.pi*2),
+					edgeRandom:NextNumber(0,0.85)) then
+					accepted+=1
+					extraPebbles+=1
+				end
+			end
+			z+=edgeRandom:NextNumber(6,15)
+		end
+	end
+	roadside:SetAttribute("ExtraEdgePebblesPlaced",extraPebbles)
 	-- Only new roadside geometry is migrated; preserve approved meadow props.
 	for _,part in ipairs(roadside:GetDescendants()) do
 		if part:IsA("BasePart") then
