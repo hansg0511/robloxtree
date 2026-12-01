@@ -1,11 +1,9 @@
 -- Shared C/D study: original Sapwood dimensions, genuine single-segment
--- chamfers and a custom, low-contrast UV stud atlas for the brick treatment.
+-- chamfers with actual raised studs and recessed inlets for the brick treatment.
 -- No third-party mesh read permission required. Studio visual only.
 local AssetService=game:GetService("AssetService")
 local Study={}
 local AXES={Vector3.xAxis,Vector3.yAxis,Vector3.zAxis}
-local CELL=128
-local ATLAS=Vector2.new(CELL*4,CELL*2)
 
 local function classify(p)
 	if not p:IsA("Part") or p.Shape~=Enum.PartType.Block or p.Transparency>=1 then return nil end
@@ -34,56 +32,6 @@ function Study.Select(forest,ground)
 	return best
 end
 
-local function rgba(c)
-	return math.round(c.R*255)+math.round(c.G*255)*256+math.round(c.B*255)*65536+255*16777216
-end
-
-local function bakeAtlas(color,faces,kind,resources)
-	local image=assert(AssetService:CreateEditableImage({Size=ATLAS}),"Study image budget exhausted")
-	table.insert(resources,image)
-	local pixels=buffer.create(ATLAS.X*ATLAS.Y*4)
-	local base=rgba(color)
-	for i=0,ATLAS.X*ATLAS.Y-1 do buffer.writeu32(pixels,i*4,base) end
-	for index,f in ipairs(faces) do
-		local active=if kind=="Trunk" then f.Axis~=2 else f.Axis==2 and f.Sign==1
-		if active then
-			-- Much less densely packed than native studs. Keep a blank
-			-- border at every chamfer, with no studs on the beveled faces.
-			local pitch=if kind=="Trunk" then 1.45 else 1.65
-			local cols=math.max(1,math.floor(f.Width/pitch+0.15))
-			local rows=math.max(1,math.floor(f.Height/pitch+0.15))
-			local stepX,stepY=f.Width/cols,f.Height/rows
-			local radius=math.min(stepX,stepY)*0.235
-			local bevel=radius*0.22
-			local dark=color:Lerp(Color3.new(0,0,0),0.12)
-			local light=color:Lerp(Color3.new(1,1,1),0.15)
-			local top=color:Lerp(Color3.new(1,1,1),0.035)
-			local ox=((index-1)%4)*CELL
-			local oy=math.floor((index-1)/4)*CELL
-			for y=2,CELL-3 do
-				local py=(y-2+0.5)/(CELL-4)*f.Height
-				local dy=(py%stepY)-stepY/2
-				for x=2,CELL-3 do
-					local px=(x-2+0.5)/(CELL-4)*f.Width
-					local dx=(px%stepX)-stepX/2
-					if math.max(math.abs(dx),math.abs(dy))<=radius then
-						local c=top
-						if math.abs(dx)>radius-bevel or math.abs(dy)>radius-bevel then
-							-- Subtle upper/left highlight and lower/right shadow.
-							c=if dx+dy<0 then light else dark
-						end
-						buffer.writeu32(pixels,((oy+y)*ATLAS.X+ox+x)*4,rgba(c))
-					end
-				end
-			end
-		end
-	end
-	image:WritePixelsBuffer(Vector2.zero,ATLAS,pixels)
-	local result,content=AssetService:CreateDataModelContentAsync(Content.fromObject(image))
-	assert(result==Enum.CreateContentResult.Success,"Study atlas bake failed: "..tostring(result))
-	return content
-end
-
 local function buildPart(source,offset,color,kind,studded)
 	local resources={}
 	local part
@@ -105,8 +53,16 @@ local function buildPart(source,offset,color,kind,studded)
 		local function point(axis,a,b,sign,sa,sb)
 			return AXES[axis]*(sign*h[axis])+AXES[a]*(sa*inner[a])+AXES[b]*(sb*inner[b])
 		end
-		local plainUV=mesh:AddUV(Vector2.new(2.5*CELL/ATLAS.X,1.5*CELL/ATLAS.Y))
+		local plainUV=mesh:AddUV(Vector2.new(0.5,0.5))
+		-- Record actual bounds including relief for correct world scale and
+		-- placement when MeshPart centers the baked mesh.
+		local lo=Vector3.new(math.huge,math.huge,math.huge)
+		local hi=-lo
 		local function polygon(points,normal,uvs)
+			for _,v in ipairs(points) do
+				lo=Vector3.new(math.min(lo.X,v.X),math.min(lo.Y,v.Y),math.min(lo.Z,v.Z))
+				hi=Vector3.new(math.max(hi.X,v.X),math.max(hi.Y,v.Y),math.max(hi.Z,v.Z))
+			end
 			local n=mesh:AddNormal(normal.Unit)
 			for i=2,#points-1 do
 				local a,b,c=1,i,i+1
@@ -116,23 +72,75 @@ local function buildPart(source,offset,color,kind,studded)
 				mesh:SetFaceUVs(id,if uvs then {uvs[a],uvs[b],uvs[c]} else {plainUV,plainUV,plainUV})
 			end
 		end
-		local faces={}
-		-- Six broad central faces, each with its own planar atlas rectangle.
+		local studs,inlets=0,0
+		-- Replace each decorated planar face with a grid of closed relief
+		-- cells: flat surround, a short sloped rim, and a square plateau
+		-- or recessed floor. No decals, texture illusion, or extra Parts.
+		-- The outer grid edge is exactly the original chamfer boundary.
+		local function surface(axis,a,b,sign,treatment)
+			local normal=AXES[axis]*sign
+			local function at(u,v,d)
+				return normal*(h[axis]+d)+AXES[a]*u+AXES[b]*v
+			end
+			local function rect(u0,v0,u1,v1,d)
+				return {at(u0,v0,d),at(u1,v0,d),at(u1,v1,d),at(u0,v1,d)}
+			end
+			local function band(outer,inside)
+				for i=1,4 do
+					local j=i%4+1
+					local points={outer[i],outer[j],inside[j],inside[i]}
+					local n=(points[2]-points[1]):Cross(points[3]-points[1])
+					if n:Dot(normal)<0 then n=-n end
+					polygon(points,n)
+				end
+			end
+			local width,height=2*inner[a],2*inner[b]
+			if treatment=="Smooth" or math.min(width,height)<0.28 then
+				polygon(rect(-inner[a],-inner[b],inner[a],inner[b],0),normal)
+				return
+			end
+			local pitch=1.0
+			local cols=math.clamp(math.floor(width/pitch+0.5),1,24)
+			local rows=math.clamp(math.floor(height/pitch+0.5),1,24)
+			local dx,dy=width/cols,height/rows
+			local rim=math.min(dx,dy)*0.285
+			local cap=rim*0.79
+			local relief=math.min(0.085,math.min(dx,dy)*0.09,minimum*0.14)
+			local d=if treatment=="Studs" then relief else -relief
+			for col=1,cols do
+				local u0=-inner[a]+(col-1)*dx
+				local u1=if col==cols then inner[a] else -inner[a]+col*dx
+				local u=(u0+u1)/2
+				for row=1,rows do
+					local v0=-inner[b]+(row-1)*dy
+					local v1=if row==rows then inner[b] else -inner[b]+row*dy
+					local v=(v0+v1)/2
+					local outer=rect(u0,v0,u1,v1,0)
+					local shoulder=rect(u-rim,v-rim,u+rim,v+rim,0)
+					local top=rect(u-cap,v-cap,u+cap,v+cap,d)
+					band(outer,shoulder)
+					band(shoulder,top)
+					polygon(top,normal)
+					if treatment=="Studs" then studs+=1 else inlets+=1 end
+				end
+			end
+		end
 		for axis=1,3 do
 			local a=axis%3+1
 			local b=(axis+1)%3+1
 			for _,sign in ipairs({-1,1}) do
-				local index=#faces+1
-				local ox=((index-1)%4)*CELL
-				local oy=math.floor((index-1)/4)*CELL
-				local uvs={}
-				for _,uv in ipairs({Vector2.new(0,1),Vector2.new(1,1),Vector2.new(1,0),Vector2.new(0,0)}) do
-					table.insert(uvs,mesh:AddUV(Vector2.new((ox+2+uv.X*(CELL-4))/ATLAS.X,
-						(oy+2+uv.Y*(CELL-4))/ATLAS.Y)))
+				local treatment="Smooth"
+				if studded then
+					if kind=="Trunk" then
+						-- Keep cut ends plain; alternate side pairs.
+						if axis==1 then treatment="Studs" elseif axis==3 then treatment="Inlets" end
+					elseif axis==1 or (axis==2 and sign==1) then
+						treatment="Studs"
+					elseif axis==3 then
+						treatment="Inlets"
+					end
 				end
-				polygon({point(axis,a,b,sign,-1,-1),point(axis,a,b,sign,1,-1),
-					point(axis,a,b,sign,1,1),point(axis,a,b,sign,-1,1)},AXES[axis]*sign,uvs)
-				table.insert(faces,{Axis=axis,Sign=sign,Width=2*inner[a],Height=2*inner[b]})
+				surface(axis,a,b,sign,treatment)
 			end
 		end
 		-- Twelve planar edge chamfers, sharing positions with central faces.
@@ -162,15 +170,15 @@ local function buildPart(source,offset,color,kind,studded)
 			CollisionFidelity=Enum.CollisionFidelity.Box,RenderFidelity=Enum.RenderFidelity.Precise,
 		}),"Study MeshPart failed")
 		part.Name=source.Name
-		part.Size=source.Size
-		part.CFrame=source.CFrame+offset
+		-- The matte core keeps the original dimensions. Relief is extra
+		-- depth only; compensate for the asymmetric raised top on foliage.
+		part.Size=hi-lo
+		part.CFrame=(source.CFrame+offset)*CFrame.new((lo+hi)/2)
 		part.Material=Enum.Material.Plastic
 		part.Reflectance=0
 		part.Color=color
-		if studded then
-			part.TextureContent=bakeAtlas(color,faces,kind,resources)
-			part.Color=Color3.new(1,1,1)
-		end
+		part:SetAttribute("RaisedStudCount",studs)
+		part:SetAttribute("RecessedInletCount",inlets)
 		part.Anchored=true
 		part.CanCollide=false
 		part.CanTouch=false
@@ -207,7 +215,7 @@ function Study.Build(source,offset,studded,palette)
 		end
 		assert(count>=5,"Study tree missing original visible cuboids")
 		model:SetAttribute("ChamferedPartCount",count)
-		model:SetAttribute("SurfaceTreatment",if studded then "BakedSubtleStudAtlas" else "MattePlastic")
+		model:SetAttribute("SurfaceTreatment",if studded then "GeometricStudsAndInlets" else "MattePlastic")
 	end)
 	if not ok then
 		model:Destroy()
