@@ -480,7 +480,7 @@ local function decorate(parent, origin, configuration)
 		elseif kind=="Flower" then
 			flower(roadside,pos,FLOWER_COLORS[edgeRandom:NextInteger(1,#FLOWER_COLORS)],scale)
 		else
-			Kit.GrassTuft(roadside,pos,angle,scale,GRASS_SHADE,GRASS_LIGHT,1.55)
+			Kit.RoadsideGrassTuft(roadside,pos,angle,scale,GRASS_SHADE,GRASS_LIGHT)
 		end
 		reserveEdge(x,z,radius)
 		return true
@@ -536,6 +536,54 @@ local function decorate(parent, origin, configuration)
 		end
 	end
 	roadside:SetAttribute("ExtraEdgePebblesPlaced",extraPebbles)
+
+	-- A second, independent seam scatter creates a mix of small chips and
+	-- more visible rocks, without disturbing the previous accepted placements.
+	-- Concentrate companions around a few larger rocks, never a stone border.
+	local edgeStoneRandom=Random.new(90375)
+	local additionalChips,additionalRocks=0,0
+	local function tryEdgeStone(z,side,large,scale)
+		local variant = if large then (if edgeStoneRandom:NextNumber()<0.5 then "ground_rock_a" else "ground_rock_b")
+			else names[edgeStoneRandom:NextInteger(1,#names)]
+		local radius=if large then 1.55*scale else 0.30*scale
+		local offset=if large then radius*0.85+edgeStoneRandom:NextNumber(0,0.65)
+			else edgeStoneRandom:NextNumber(0.12,1.65)
+		local x=edgeX(z,side)+side*offset
+		if not edgeClear(x,z,radius,side,0) then return false end
+		-- A low rock may slightly overhang the sand, but its root stays on
+		-- the meadow. Small chips remain grounded rather than floating.
+		Kit.Rock04(roadside,edgePosition(x,z),edgeStoneRandom:NextNumber(0,math.pi*2),scale,variant)
+		reserveEdge(x,z,radius)
+		if large then additionalRocks+=1 else additionalChips+=1 end
+		return true
+	end
+	for _,side in ipairs({-1,1}) do
+		local z=-42+edgeStoneRandom:NextNumber(0,9)
+		while z<48 do
+			local target=edgeStoneRandom:NextInteger(3,5)
+			local center=z
+			if edgeStoneRandom:NextNumber()<0.56 then
+				for _=1,10 do
+					local pz=z+edgeStoneRandom:NextNumber(-2.6,2.6)
+					if tryEdgeStone(pz,side,true,edgeStoneRandom:NextNumber(0.85,1.25)) then
+						center=pz
+						break
+					end
+				end
+			end
+			local accepted=0
+			for _=1,20 do
+				if accepted>=target then break end
+				local pz=center+edgeStoneRandom:NextNumber(-3.8,3.8)
+				if tryEdgeStone(pz,side,false,edgeStoneRandom:NextNumber(1.35,2.85)) then
+					accepted+=1
+				end
+			end
+			z+=edgeStoneRandom:NextNumber(7,17)
+		end
+	end
+	roadside:SetAttribute("AdditionalSeamChipsPlaced",additionalChips)
+	roadside:SetAttribute("AdditionalSeamRocksPlaced",additionalRocks)
 	-- Only new roadside geometry is migrated; preserve approved meadow props.
 	for _,part in ipairs(roadside:GetDescendants()) do
 		if part:IsA("BasePart") then
