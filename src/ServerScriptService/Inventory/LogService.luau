@@ -15,6 +15,7 @@ local SpeciesVisuals = require(game.ServerStorage:WaitForChild("SpeciesVisuals")
 local BaseStationAccess = require(game.ServerScriptService.WorldLayout.BaseStationAccess)
 local LogCarryVisualService = require(game.ServerScriptService.Inventory.LogCarryVisualService)
 local LogPickupBounds = require(ReplicatedStorage:WaitForChild("Shared"):WaitForChild("LogPickupBounds"))
+local HarvestLogAppearance = require(ReplicatedStorage.Shared.HarvestLogAppearance)
 
 local LogService = {}
 local logsChangedEvent = Instance.new("BindableEvent")
@@ -1614,6 +1615,18 @@ local function cancelGroundDropReveal(entry)
 	end
 end
 
+-- Snapshot the actual server-owned visible ground model before the claim
+-- destroys or standardizes it. Failure to capture remains cosmetic only.
+local function capturePickupAppearance(claim)
+	local ok,recipe,frame=pcall(HarvestLogAppearance.Capture,claim.Model)
+	if ok and recipe then
+		claim.HarvestedAppearance=recipe
+		claim.VisualSourceCFrame=frame
+	else
+		claim.HarvestedAppearance=nil
+	end
+end
+
 local function makePickupHomingPayload(claim, outcome)
 	local logRecord = claim.Entry.LogRecord
 	local material = getMaterialDefinition(logRecord.SpeciesId)
@@ -1629,6 +1642,9 @@ local function makePickupHomingPayload(claim, outcome)
 		SourceCFrame = claim.StartCFrame,
 		BarkColor = palette.Bark,
 		CutEndColor = palette.CutEnd,
+		VisualPalette = palette,
+		HarvestedAppearance = claim.HarvestedAppearance,
+		VisualSourceCFrame = claim.VisualSourceCFrame,
 		CarryVisualScale = material.CarryVisualScale,
 		PopDuration = PICKUP_POP_DURATION,
 		LaunchDelay = 0,
@@ -1637,6 +1653,10 @@ local function makePickupHomingPayload(claim, outcome)
 		StartVisualScale = material.CarryVisualScale * GROUND_DROP_VISUAL_SCALE,
 		GroundToCarryScale = GROUND_DROP_VISUAL_SCALE,
 	}
+	if claim.HarvestedAppearance and outcome=="Carry" then
+		local length,width,height=SpeciesVisuals.GetBackpackDimensions(logRecord)
+		payload.HarvestedCarryScale=HarvestLogAppearance.FitScale(claim.HarvestedAppearance,Vector3.new(length,height,width))
+	end
 	if outcome == "Overflow" then
 		payload.HomingAccelerationDelay = OVERFLOW_HOMING_ACCELERATION_DELAY
 		payload.HomingAcceleration = OVERFLOW_HOMING_ACCELERATION
@@ -2920,6 +2940,7 @@ local function tryPickupGroundLog(player, bundle, uid, visualModel)
 	local now = os.clock()
 	local overflowClaims = {}
 	for _, overflow in ipairs(overflowCandidates) do
+		capturePickupAppearance(overflow)
 		if beginOverflowHoming(player, overflow, now) then
 			table.insert(overflowClaims, overflow)
 		end
@@ -2938,7 +2959,10 @@ local function tryPickupGroundLog(player, bundle, uid, visualModel)
 		pendingUids = {}
 		pendingCarryArrivalUids[player] = pendingUids
 	end
+	LogCarryVisualService.PrunePickupAppearances(player,data.Logs)
 	for _, claim in ipairs(claims) do
+		capturePickupAppearance(claim)
+		LogCarryVisualService.RememberPickupAppearance(player,claim.UID,claim.HarvestedAppearance)
 		drop.LogRecordsByUid[claim.UID] = nil
 		drop.Count -= 1
 		if claim.State == "Piled" then
