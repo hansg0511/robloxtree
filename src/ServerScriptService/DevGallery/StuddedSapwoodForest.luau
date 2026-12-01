@@ -1,6 +1,7 @@
 -- Studio-only visual comparison. Reuses the completed live Sapwood scenery
 -- instead of the older A/B clearings. Never registers gameplay trees.
 local Workspace = game:GetService("Workspace")
+local AssetService = game:GetService("AssetService")
 local CollectionService = game:GetService("CollectionService")
 local WorldLayout = script.Parent.Parent.WorldLayout
 local Layout = require(WorldLayout.WorldLayoutConfiguration)
@@ -66,13 +67,14 @@ end
 -- Copy only geometry: discard all gameplay metadata, scripts, joints, prompts,
 -- sounds, textures, tags and other interactive children. Preserve mesh shape
 -- where an approved prop uses a mesh; native studs are for primitive parts.
-local function copyPart(source,parent,offset,color,collidable)
+local function copyPart(source,parent,offset,color,collidable,preserveOriginal)
 	if source.Transparency>=1 or not source.Archivable then return end
 	local p=source:Clone()
 	if not p then return end
 	for _,child in ipairs(p:GetChildren()) do
-		if child:IsA("SpecialMesh") then
-			child.TextureId=""
+		if child:IsA("SpecialMesh") or (preserveOriginal and (child:IsA("Texture")
+			or child:IsA("Decal") or child:IsA("SurfaceAppearance"))) then
+			if child:IsA("SpecialMesh") and not preserveOriginal then child.TextureId="" end
 			for _,nested in ipairs(child:GetChildren()) do nested:Destroy() end
 		else
 			child:Destroy()
@@ -80,10 +82,12 @@ local function copyPart(source,parent,offset,color,collidable)
 	end
 	for name in pairs(p:GetAttributes()) do p:SetAttribute(name,nil) end
 	for _,tag in ipairs(CollectionService:GetTags(p)) do CollectionService:RemoveTag(p,tag) end
-	if p:IsA("MeshPart") then p.TextureID="" end
 	p.CFrame=source.CFrame+offset
-	brick(p,color,true)
-	p.MaterialVariant=""
+	if not preserveOriginal then
+		if p:IsA("MeshPart") then p.TextureID="" end
+		brick(p,color,true)
+		p.MaterialVariant=""
+	end
 	mark(p,collidable)
 	p.Parent=parent
 	return p
@@ -96,10 +100,20 @@ end
 -- These approved fallen-log meshes often use a white base colour and
 -- obtain their wood colour entirely from the imported texture. Forest C
 -- intentionally removes that texture, so supply a wooden brick palette.
-local function fallenLogColor(p)
+local function logAncestor(p)
 	local ancestor=p.Parent
 	while ancestor do
-		if ancestor:GetAttribute("TrailsideSourceAsset")==true then
+		if ancestor:IsA("Model") and ancestor:GetAttribute("TrailsideSourceAsset")==true then
+			return ancestor
+		end
+		ancestor=ancestor.Parent
+	end
+	return nil
+end
+
+local function fallenLogColor(p)
+	if logAncestor(p) then
+		do
 			local original=p.Color
 			local name=string.lower(p.Name)
 			if string.find(name,"ring",1,true) or string.find(name,"endcap",1,true)
@@ -113,7 +127,6 @@ local function fallenLogColor(p)
 			end
 			return Color3.fromRGB(169,117,72)
 		end
-		ancestor=ancestor.Parent
 	end
 	return nil
 end
@@ -126,6 +139,178 @@ local function terrainColor(p)
 	end
 	if p.Name:sub(1,4)=="Rock" and p.CanCollide then return CLIFF end
 	return p.Color
+end
+
+-- Native SurfaceType studs do not reliably render on imported MeshParts.
+-- Sample the actual mesh surface and place small square raised studs,
+-- preserving the exact underlying log geometry when its mesh is readable.
+local function addMeshStuds(source,copy,parent,occupied)
+	if not source:IsA("MeshPart") then return 0 end
+	local editable
+	local count=0
+	local ok,err=pcall(function()
+		editable=assert(AssetService:CreateEditableMeshAsync(source.MeshContent),"mesh not editable")
+		local scale=source.Size/source.MeshSize
+		local half=source.Size/2
+		local axes={Vector3.xAxis,Vector3.yAxis,Vector3.zAxis}
+		for axis=1,3 do
+			local u=axes[axis%3+1]
+			local v=axes[(axis+1)%3+1]
+			local along=axes[axis]
+			local hu,hv,hn=half:Dot(u),half:Dot(v),half:Dot(along)
+			local nu,nv=math.floor(hu*2/1.0),math.floor(hv*2/1.0)
+			for _,sign in ipairs({-1,1}) do
+				local outward=along*sign
+				for i=1,nu do
+					for j=1,nv do
+						if #occupied>=180 then return end
+						local plane=u*((i-0.5)*hu*2/nu-hu)+v*((j-0.5)*hv*2/nv-hv)
+						local from=plane+outward*(hn+1)
+						local direction=-outward*(2*hn+2)
+						local face,hit=editable:RaycastLocal(from/scale,direction/scale)
+						if face and typeof(hit)=="Vector3" then
+							local ids=editable:GetFaceVertices(face)
+							local a=editable:GetPosition(ids[1])*scale
+							local b=editable:GetPosition(ids[2])*scale
+							local c=editable:GetPosition(ids[3])*scale
+							local cross=(b-a):Cross(c-a)
+							if cross.Magnitude>0.00001 then
+								local normal=cross.Unit
+								if normal:Dot(outward)<0 then normal=-normal end
+								local worldNormal=copy.CFrame:VectorToWorldSpace(normal)
+								local position=copy.CFrame:PointToWorldSpace(hit*scale)
+								local clear=normal:Dot(outward)>0.73 and worldNormal.Y> -0.22
+								for _,old in ipairs(occupied) do
+									if (position-old).Magnitude<0.70 then clear=false;break end
+								end
+								if clear then
+									local right=(u-normal*u:Dot(normal)).Unit
+									local worldRight=copy.CFrame:VectorToWorldSpace(right)
+									local stud=Instance.new("Part")
+									stud.Name="RaisedSquareStud"
+									stud.Size=Vector3.new(0.46,0.13,0.46)
+									stud.CFrame=CFrame.fromMatrix(position+worldNormal*0.035,
+										worldRight,worldNormal,worldRight:Cross(worldNormal))
+									stud.Color=copy.Color
+									stud.Material=Enum.Material.Plastic
+									for _,f in ipairs(FACES) do stud[f]=Enum.SurfaceType.Smooth end
+									mark(stud,false)
+									stud.Parent=parent
+									table.insert(occupied,position)
+									count+=1
+								end
+							end
+						end
+					end
+				end
+			end
+		end
+	end)
+	if editable then editable:Destroy() end
+	if not ok then warn("[Forest C] Log mesh studs unavailable: "..tostring(err)) end
+	return count
+end
+
+local function buildNativeStuddedLog(parent,position,length,radius,axis)
+	-- Fallback if third-party mesh read permissions are unavailable. Eight
+	-- flat bark faces, with real native studs, and contrasting cut end grain.
+	local frame=CFrame.fromMatrix(position+Vector3.yAxis*radius,axis,Vector3.yAxis,axis:Cross(Vector3.yAxis))
+	local apothem=radius*math.cos(math.pi/8)
+	local panelWidth=2*radius*math.sin(math.pi/8)
+	local bark=Color3.fromRGB(169,117,72)
+	local function cylinder(name,diameter,thickness,x,color)
+		local p=block(parent,name,Vector3.new(thickness,diameter,diameter),position,color,false,false)
+		p.Shape=Enum.PartType.Cylinder
+		p.CFrame=frame*CFrame.new(x,0,0)
+		for _,f in ipairs(FACES) do p[f]=Enum.SurfaceType.Smooth end
+		return p
+	end
+	cylinder("BarkCore",2*apothem,length,0,bark)
+	for i=0,7 do
+		local faceFrame=frame*CFrame.Angles(i*math.pi/4,0,0)
+		local panel=block(parent,"StuddedBarkFace",Vector3.new(length,0.22,panelWidth+0.025),
+			position,bark,false,false)
+		panel.CFrame=faceFrame*CFrame.new(0,apothem-0.11,0)
+	end
+	for _,side in ipairs({-1,1}) do
+		cylinder("CutEnd",2*apothem*0.93,0.07,side*(length/2+0.035),Color3.fromRGB(207,166,113))
+		cylinder("GrowthRing",2*apothem*0.68,0.07,side*(length/2+0.075),Color3.fromRGB(178,128,80))
+		cylinder("Heartwood",2*apothem*0.50,0.07,side*(length/2+0.115),Color3.fromRGB(218,177,121))
+	end
+end
+
+local function addLogComparison(study,details,offset)
+	local logs={}
+	for _,model in ipairs(study:GetDescendants()) do
+		if model:IsA("Model") and model:GetAttribute("TrailsideSourceAsset")==true then
+			table.insert(logs,model)
+		end
+	end
+	table.sort(logs,function(a,b) return a:GetPivot().Position.Z<b:GetPivot().Position.Z end)
+	if #logs==0 then warn("[Forest C] No approved fallen log found");return 0 end
+	-- Same source, scale and orientation for both treatments. Reuse the two
+	-- reserved roadside locations (discard the extra perimeter log in C).
+	local source=logs[1]
+	for _,candidate in ipairs(logs) do
+		if candidate.Name=="Trailside_Individual_LowPolyLog" then source=candidate;break end
+	end
+	local target
+	for _,candidate in ipairs(logs) do
+		if candidate~=source and (not target or (candidate:GetPivot().Position-source:GetPivot().Position).Magnitude>
+			(target:GetPivot().Position-source:GetPivot().Position).Magnitude) then target=candidate end
+	end
+	local cf,size=source:GetBoundingBox()
+	local targetCF,targetSize=cf,size
+	if target then targetCF,targetSize=target:GetBoundingBox() end
+	local position=targetCF.Position+offset
+	if not target then position+=Vector3.new(0,0,12) end
+	local translation=position-cf.Position
+	translation+=Vector3.yAxis*(size.Y-targetSize.Y)/2
+	local original=Instance.new("Model")
+	original.Name="OriginalTexturedLog"
+	original:SetAttribute("LogTreatment","OriginalWoodTexture")
+	original.Parent=details
+	local studded=Instance.new("Model")
+	studded.Name="StuddedComparisonLog"
+	studded.Parent=details
+	local studGeometry=Instance.new("Folder")
+	studGeometry.Name="RaisedStuds"
+	studGeometry.Parent=studded
+	local occupied={}
+	local count=0
+	local largest
+	for _,p in ipairs(source:GetDescendants()) do
+		if p:IsA("BasePart") and p.Transparency<1 then
+			copyPart(p,original,offset,nil,false,true)
+			local copy=copyPart(p,studded,translation,fallenLogColor(p),false)
+			if copy then
+				count+=addMeshStuds(p,copy,studGeometry,occupied)
+				if not largest or p.Size.Magnitude>largest.Size.Magnitude then largest=p end
+			end
+		end
+	end
+	if count>=8 then
+		studded:SetAttribute("LogTreatment","OriginalMeshWithRaisedStuds")
+		studded:SetAttribute("RaisedStudCount",count)
+	else
+		-- Guarantee a visibly studded comparison, not another plain mesh.
+		studded:ClearAllChildren()
+		local axis=Vector3.xAxis
+		if largest then
+			local best=0
+			for _,localAxis in ipairs({Vector3.xAxis,Vector3.yAxis,Vector3.zAxis}) do
+				local world=largest.CFrame:VectorToWorldSpace(localAxis)
+				local horizontal=Vector3.new(world.X,0,world.Z)
+				local extent=largest.Size:Dot(localAxis)*horizontal.Magnitude
+				if extent>best and horizontal.Magnitude>0.01 then best=extent;axis=horizontal.Unit end
+			end
+		end
+		local length=math.max(size.X,size.Z)
+		local radius=math.clamp(size.Y/2,0.65,2.0)
+		buildNativeStuddedLog(studded,position-Vector3.yAxis*targetSize.Y/2,length,radius,axis)
+		studded:SetAttribute("LogTreatment","NativeStuddedFacetedFallback")
+	end
+	return 2
 end
 
 function ForestC.Build(parent,center)
@@ -165,8 +350,11 @@ function ForestC.Build(parent,center)
 	details.Name="SapwoodTerrainAndDressing"
 	details.Parent=scene
 	for _,p in ipairs(source.SapwoodTerrainStudy:GetDescendants()) do
-		if p:IsA("BasePart") then copyPart(p,details,offset,terrainColor(p),p.CanCollide) end
+		if p:IsA("BasePart") and not logAncestor(p) then
+			copyPart(p,details,offset,terrainColor(p),p.CanCollide)
+		end
 	end
+	scene:SetAttribute("FallenLogComparisonCount",addLogComparison(source.SapwoodTerrainStudy,details,offset))
 
 	local trees=Instance.new("Folder")
 	trees.Name="DecorativeSapwoodTrees"
