@@ -541,8 +541,8 @@ local function decorate(parent, origin, configuration)
 	}
 	local bigRockCount=0
 	local grassPockets={}
-	-- Check the full grass/rock footprint against the curved seam, including
-	-- the local slope, so neither is deliberately placed on the sand.
+	-- Keep grass on the meadow side, taking the curved boundary into
+	-- account. Rocks deliberately use a separate partial-overlap rule.
 	local function outsideTrail(x,z,radius,side)
 		for i=0,15 do
 			local angle=i*math.pi/8
@@ -559,9 +559,19 @@ local function decorate(parent, origin, configuration)
 		local radius=spec[2]*scale
 		for attempt=1,28 do
 			local z=az+boulderRandom:NextNumber(-5.8,5.8)
-			local x=edgeX(z,side)+side*(radius*1.10+boulderRandom:NextNumber(0.08,1.30))
-			if edgeClear(x,z,radius,side,0) and outsideTrail(x,z,radius,side) then
-				Kit.Rock04(roadside,edgePosition(x,z),boulderRandom:NextNumber(0,math.pi*2),scale,spec[1])
+			local yaw=boulderRandom:NextNumber(0,math.pi*2)
+			local seam=edgeX(z,side)
+			local clearance=0
+			for _,v in ipairs(Kit.Rock04FootprintOffsets(spec[1],yaw,scale)) do
+				clearance=math.max(clearance,side*(edgeX(z+v.Y,side)-seam-v.X))
+			end
+			-- Most of the new flat rocks intrude 0.45-0.95 studs into the
+			-- sand. Leave a couple just beside the seam for variation.
+			local overlap=if index%4==0 then -boulderRandom:NextNumber(0.1,0.45)
+				else boulderRandom:NextNumber(0.45,0.95)
+			local x=seam+side*math.max(0.35,clearance-overlap)
+			if edgeClear(x,z,radius,side,0) then
+				Kit.Rock04(roadside,edgePosition(x,z),yaw,scale,spec[1])
 				reserveEdge(x,z,radius)
 				table.insert(grassPockets,{Z=z,Side=side,Radius=radius})
 				bigRockCount+=1
@@ -571,18 +581,66 @@ local function decorate(parent, origin, configuration)
 	end
 	roadside:SetAttribute("LargeEdgeRocksPlaced",bigRockCount)
 
+	-- Reserve grass before scattering the remaining tiny chips. Mix clumps
+	-- touching the boundary with patches extending farther into the meadow.
+	local grassRandom=Random.new(90377)
+	local grassCount,nearGrassCount=0,0
+	local function tryGrass(z,side,scale,yaw,near)
+		local radius=0.76*scale
+		local seam=edgeX(z,side)
+		local clearance=radius
+		for i=0,15 do
+			local a=i*math.pi/8
+			local dx,dz=math.cos(a)*radius,math.sin(a)*radius
+			clearance=math.max(clearance,side*(edgeX(z+dz,side)-seam-dx))
+		end
+		local distance=if near then clearance+grassRandom:NextNumber(0.06,0.32)
+			else grassRandom:NextNumber(2.3,7.5)
+		local x=seam+side*distance
+		if not edgeClear(x,z,radius,side,0) or not outsideTrail(x,z,radius,side) then return false end
+		Kit.RoadsideGrassTuft(roadside,edgePosition(x,z),yaw,scale,GRASS_SHADE,GRASS_LIGHT)
+		reserveEdge(x,z,radius)
+		grassCount+=1
+		if near then nearGrassCount+=1 end
+		return true
+	end
+	for index,request in ipairs(grassRequests) do
+		local near=index%2==1
+		for attempt=1,14 do
+			local z=request.Z+grassRandom:NextNumber(-3.1,3.1)
+			if tryGrass(z,request.Side,request.Scale,request.Yaw,near) then break end
+		end
+	end
+	-- Around larger rocks, mix close-to-sand grass and outward companion
+	-- clumps rather than forming a second parallel line.
+	for _,pocket in ipairs(grassPockets) do
+		local target=grassRandom:NextInteger(3,6)
+		local accepted=0
+		for attempt=1,28 do
+			if accepted>=target then break end
+			local z=pocket.Z+grassRandom:NextNumber(-5.0,5.0)
+			local scale=grassRandom:NextNumber(0.72,1.25)
+			local near=accepted%2==0
+			if tryGrass(z,pocket.Side,scale,grassRandom:NextNumber(0,math.pi*2),near) then
+				accepted+=1
+			end
+		end
+	end
+	roadside:SetAttribute("MeadowEdgeGrassPlaced",grassCount)
+	roadside:SetAttribute("NearSeamGrassPlaced",nearGrassCount)
+
 	-- Extra pebble pockets hug the seam; use the same clearance checks
 	-- and leave the existing plant and in-trail placements untouched.
 	local extraPebbles=0
 	for _,side in ipairs({-1,1}) do
 		local z=-44+edgeRandom:NextNumber(0,6)
 		while z<49 do
-			local target=edgeRandom:NextInteger(2,4)
+			local target=edgeRandom:NextInteger(1,2)
 			local accepted=0
 			for _=1,14 do
 				if accepted>=target then break end
 				local pz=z+edgeRandom:NextNumber(-2.4,2.4)
-				local scale=edgeRandom:NextNumber(0.65,1.15)
+				local scale=edgeRandom:NextNumber(0.95,1.25)
 				if placeAccent(pz,side,"Pebble",scale,edgeRandom:NextNumber(0,math.pi*2),
 					edgeRandom:NextNumber(0,0.85)) then
 					accepted+=1
@@ -617,7 +675,7 @@ local function decorate(parent, origin, configuration)
 	for _,side in ipairs({-1,1}) do
 		local z=-42+edgeStoneRandom:NextNumber(0,9)
 		while z<48 do
-			local target=edgeStoneRandom:NextInteger(3,5)
+			local target=edgeStoneRandom:NextInteger(1,3)
 			local center=z
 			if edgeStoneRandom:NextNumber()<0.56 then
 				for _=1,10 do
@@ -642,44 +700,6 @@ local function decorate(parent, origin, configuration)
 	roadside:SetAttribute("AdditionalSeamChipsPlaced",additionalChips)
 	roadside:SetAttribute("AdditionalSeamRocksPlaced",additionalRocks)
 
-	-- Grass occupies a real, irregular strip of meadow, not a decorative
-	-- line tracing the path. Separate random stream from all stone placement.
-	local grassRandom=Random.new(90377)
-	local grassCount=0
-	local function tryGrass(z,side,scale,yaw,distance)
-		-- Folded leaf tips reach roughly 0.67*scale; leave a full margin.
-		local radius=0.76*scale
-		local x=edgeX(z,side)+side*distance
-		if not edgeClear(x,z,radius,side,0) or not outsideTrail(x,z,radius,side) then return false end
-		Kit.RoadsideGrassTuft(roadside,edgePosition(x,z),yaw,scale,GRASS_SHADE,GRASS_LIGHT)
-		reserveEdge(x,z,radius)
-		grassCount+=1
-		return true
-	end
-	for _,request in ipairs(grassRequests) do
-		for attempt=1,10 do
-			local z=request.Z+grassRandom:NextNumber(-2.6,2.6)
-			local distance=if grassRandom:NextNumber()<0.35 then grassRandom:NextNumber(1.0,2.4)
-				else grassRandom:NextNumber(2.5,6.3)
-			if tryGrass(z,request.Side,request.Scale,request.Yaw,distance) then break end
-		end
-	end
-	-- A few wider drifts grow around boulders and extend farther into grass.
-	-- Uneven patch sizes, offset and distance avoid a second parallel row.
-	for _,pocket in ipairs(grassPockets) do
-		local target=grassRandom:NextInteger(3,6)
-		local accepted=0
-		for attempt=1,24 do
-			if accepted>=target then break end
-			local z=pocket.Z+grassRandom:NextNumber(-5.0,5.0)
-			local scale=grassRandom:NextNumber(0.72,1.25)
-			local distance=grassRandom:NextNumber(1.2,7.5)
-			if tryGrass(z,pocket.Side,scale,grassRandom:NextNumber(0,math.pi*2),distance) then
-				accepted+=1
-			end
-		end
-	end
-	roadside:SetAttribute("MeadowEdgeGrassPlaced",grassCount)
 	-- Only new roadside geometry is migrated; preserve approved meadow props.
 	for _,part in ipairs(roadside:GetDescendants()) do
 		if part:IsA("BasePart") then
