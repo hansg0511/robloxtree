@@ -9,11 +9,8 @@ local FACES = {"TopSurface","BottomSurface","FrontSurface","BackSurface","LeftSu
 function Appearance.Capture(model)
 	if not model or not model:IsA("Model") then return nil end
 	local basis = model:GetPivot()
-	-- Authored trunk sections have their longitudinal axis in local Y;
-	-- standard loose logs and all backpack slots use local X.
-	if model:GetAttribute("AuthoredHarvestSection") == true then
-		basis *= CFrame.Angles(0,0,math.pi/2)
-	end
+	-- Measure the actual visible geometry below. An authored-section marker
+	-- is not a reliable indication of which axis its current pivot uses.
 	local pieces = {}
 	local low = Vector3.new(math.huge,math.huge,math.huge)
 	local high = -low
@@ -58,8 +55,23 @@ function Appearance.Capture(model)
 	end
 	if #pieces==0 then return nil end
 	local center=(low+high)/2
-	for _,piece in ipairs(pieces) do piece.Frame=piece.Frame-center end
-	return {Pieces=pieces,Dimensions=high-low},basis*CFrame.new(center)
+	local dimensions=high-low
+	-- Every carry slot expects the long axis along local X. Normalize the
+	-- measured longest axis, rather than blindly rotating authored drops.
+	-- Apply the inverse to all parts and the forward rotation to the
+	-- world source frame, preserving their exact initial pose.
+	local correction=CFrame.identity
+	if dimensions.Y>dimensions.X and dimensions.Y>=dimensions.Z then
+		correction=CFrame.Angles(0,0,math.pi/2)
+		dimensions=Vector3.new(dimensions.Y,dimensions.X,dimensions.Z)
+	elseif dimensions.Z>dimensions.X and dimensions.Z>dimensions.Y then
+		correction=CFrame.Angles(0,-math.pi/2,0)
+		dimensions=Vector3.new(dimensions.Z,dimensions.Y,dimensions.X)
+	end
+	for _,piece in ipairs(pieces) do
+		piece.Frame=correction:ToObjectSpace(piece.Frame-center)
+	end
+	return {Pieces=pieces,Dimensions=dimensions},basis*CFrame.new(center)*correction
 end
 
 function Appearance.FitScale(recipe,targetSize)
