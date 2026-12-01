@@ -1050,7 +1050,7 @@ local function buildWorld()
 			local trailThickness = Configuration.PATH_THICKNESS + rise
 			-- Golden sand with compacted wear and scattered gray chips. Keep fallback
 			-- sand-colored as well, without adding separate texture decals.
-			local pathColor = Color3.fromRGB(237,193,103)
+			local pathColor = Color3.fromRGB(226,180,91)
 			local collisionTrail = require(script.Parent.ForestBuildingKit).CurvedTrail(pathFolder, "SapwoodCurvedTrail",
 				segment.Start, join, segment.Width, trailTop,
 				trailThickness, 6.5, pathColor, Enum.Material.SmoothPlastic, true)
