@@ -337,6 +337,138 @@ local function decorate(parent, origin, configuration)
 	end
 	trailStones:SetAttribute("PebblesPlaced",pebbleCountOnTrail)
 
+	-- Small, asymmetrical roadside vignettes. Keep the existing tree pockets,
+	-- flowers and approved in-trail pebble distribution unchanged.
+	local roadside = Instance.new("Folder")
+	roadside.Name = "TrailsideDetails"
+	roadside:SetAttribute("WorldLayoutOwned",true)
+	roadside.Parent = folder
+	local edgeRandom = Random.new(90374)
+	local edgePlaced = {}
+	local function edgeClear(x,z,radius)
+		if z-radius < -46 or z+radius > 52 then return false end
+		local trailX=Kit.TrailOffset((z+54)/117,6.5)
+		-- Conservative extra margin for the curve's local slope.
+		if math.abs(x-trailX)<10.15+radius then return false end
+		if surfaceHeight(x,z)~=0 or surfaceHeight(x+radius,z)~=0
+			or surfaceHeight(x-radius,z)~=0 or surfaceHeight(x,z+radius)~=0
+			or surfaceHeight(x,z-radius)~=0 then return false end
+		local pos=origin+Vector3.new(x,0,z)
+		for _,tree in ipairs(configuration.Trees) do
+			local d=pos-tree.Position
+			if Vector2.new(d.X,d.Z).Magnitude<5.5+radius then return false end
+		end
+		local sign=configuration.Sign and configuration.Sign.Position
+		if sign and Vector2.new(pos.X-sign.X,pos.Z-sign.Z).Magnitude<6+radius then return false end
+		local point=Vector2.new(x,z)
+		for _,v in ipairs(placed) do
+			-- Earlier tree-side bush placement reserves its original radius.
+			-- Give those larger shrubs additional room.
+			if (point-v.Point).Magnitude<radius+v.Radius+1.25 then return false end
+		end
+		for _,v in ipairs(edgePlaced) do
+			if (point-v.Point).Magnitude<radius+v.Radius+0.2 then return false end
+		end
+		return true
+	end
+	local function edgeReserve(x,z,radius)
+		table.insert(edgePlaced,{Point=Vector2.new(x,z),Radius=radius})
+	end
+	local function edgePosition(x,z)
+		return origin+Vector3.new(x,0.015,z)
+	end
+	local function fallenLog(x,z,yaw)
+		-- Decorative deadwood, not a harvestable resource or physics object.
+		local model=Instance.new("Model")
+		model.Name="FallenSapwoodLog"
+		model:SetAttribute("WorldLayoutOwned",true)
+		model:SetAttribute("ForestKitAsset","FallenLog")
+		model.Parent=roadside
+		local frame=CFrame.new(edgePosition(x,z))*CFrame.Angles(0,yaw,0)
+		local function piece(name,size,offset,color,shape)
+			local part=Kit.DecorativePart(model,name,size,frame*CFrame.new(offset),color)
+			part.Material=Enum.Material.Plastic
+			if shape then part.Shape=shape end
+			return part
+		end
+		piece("Bark",Vector3.new(5.2,1.15,1.15),Vector3.new(0,0.57,0),Color3.fromRGB(127,84,48))
+		piece("BarkRidge",Vector3.new(4.2,0.09,0.16),Vector3.new(-0.25,1.16,-0.24),Color3.fromRGB(166,116,66))
+		piece("BarkRidge",Vector3.new(3.5,0.14,0.09),Vector3.new(0.35,0.76,0.60),Color3.fromRGB(99,66,39))
+		for _,side in ipairs({-1,1}) do
+			piece("EndWood",Vector3.new(0.07,1.04,1.04),Vector3.new(side*2.62,0.57,0),Color3.fromRGB(211,175,120),Enum.PartType.Cylinder)
+			piece("GrowthRing",Vector3.new(0.04,0.72,0.72),Vector3.new(side*2.67,0.57,0),Color3.fromRGB(154,112,68),Enum.PartType.Cylinder)
+			piece("Heartwood",Vector3.new(0.04,0.43,0.43),Vector3.new(side*2.70,0.57,0),Color3.fromRGB(221,188,136),Enum.PartType.Cylinder)
+		end
+		piece("BrokenBranch",Vector3.new(0.37,0.65,0.40),Vector3.new(0.92,1.27,0.13),Color3.fromRGB(114,74,43))
+	end
+
+	-- Uneven longitudinal gaps and mixed pocket compositions, not a border.
+	-- z, side, distance from trail center, primary prop.
+	local edgeAnchors={
+		{-39,-1,14.0,"Bush"},
+		{-32,-1,11.8,"Stone"},
+		{-15,1,14.1,"Log"},
+		{-7,1,12.1,"Flower"},
+		{9,-1,14.2,"Bush"},
+		{28,1,13.4,"Stone"},
+		{33,1,14.5,"Bush"},
+		{46,-1,11.8,"Flower"},
+	}
+	local edgeCount,deadwoodCount=0,0
+	for index,anchor in ipairs(edgeAnchors) do
+		local az,side,dist,kind=table.unpack(anchor)
+		local radius=if kind=="Bush" then 2.9 elseif kind=="Log" then 3.0 elseif kind=="Stone" then 1.15 else 0.55
+		for attempt=1,9 do
+			local z=az+edgeRandom:NextNumber(-1.6,1.6)
+			local x=Kit.TrailOffset((z+54)/117,6.5)+side*(dist+edgeRandom:NextNumber(-0.5,1.6))
+			if edgeClear(x,z,radius) then
+				local pos=edgePosition(x,z)
+				if kind=="Bush" then
+					Kit.Bush(roadside,pos,edgeRandom:NextNumber(0,math.pi*2),1.38,index%2+1,bushColors[index%#bushColors+1])
+				elseif kind=="Log" then
+					fallenLog(x,z,math.pi/2+edgeRandom:NextNumber(-0.22,0.22))
+					deadwoodCount+=1
+				elseif kind=="Stone" then
+					Kit.Rock04(roadside,pos,edgeRandom:NextNumber(0,math.pi*2),0.95,"ground_rock_b")
+				else
+					flower(roadside,pos,FLOWER_COLORS[index%#FLOWER_COLORS+1],1.05)
+				end
+				edgeReserve(x,z,radius)
+				edgeCount+=1
+				-- A few uneven companion flowers, grass blades or pebbles.
+				for j=1,edgeRandom:NextInteger(2,5) do
+					local angle=edgeRandom:NextNumber(0,math.pi*2)
+					local d=radius+edgeRandom:NextNumber(0.45,1.35)
+					local px,pz=x+math.cos(angle)*d,z+math.sin(angle)*d
+					if edgeClear(px,pz,0.45) then
+						local gp=edgePosition(px,pz)
+						local roll=edgeRandom:NextNumber()
+						if roll<0.48 then
+							flower(roadside,gp,FLOWER_COLORS[edgeRandom:NextInteger(1,#FLOWER_COLORS)],edgeRandom:NextNumber(0.85,1.16))
+						elseif roll<0.78 then
+							tuft(roadside,gp,angle,edgeRandom:NextNumber(0.8,1.05))
+						else
+							Kit.Rock04(roadside,gp,angle,edgeRandom:NextNumber(1.2,2.0),"path_pebble_b")
+						end
+						edgeReserve(px,pz,0.45)
+					end
+				end
+				break
+			end
+		end
+	end
+	-- The older reusable kit still creates legacy SmoothPlastic parts.
+	-- Apply the new matte material rule only to these new roadside assets,
+	-- preserving the previously approved scenery outside this folder.
+	for _,part in ipairs(roadside:GetDescendants()) do
+		if part:IsA("BasePart") then
+			part.Material=Enum.Material.Plastic
+			part.Reflectance=0
+		end
+	end
+	roadside:SetAttribute("PocketsPlaced",edgeCount)
+	roadside:SetAttribute("FallenLogsPlaced",deadwoodCount)
+
 end
 
 function SapwoodTerrainStudy.Create(forestFolder, ground, forestConfiguration)
