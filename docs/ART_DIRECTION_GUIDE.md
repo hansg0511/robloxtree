@@ -21,6 +21,8 @@ The game is a satisfying chopping/forging progression game, not a realistic lumb
 | Lighting | Friendly clear daylight, readable shadows, enough depth to show forms; controlled local mood variations | Heavy cinematic realism, overly dark scenes, lighting that obscures gameplay |
 | Proportions | Exaggerated, playful, distinct silhouettes at normal player camera scale | Unreadably small details, oversized scenery that blocks navigation or consumes future-world spectacle |
 
+**Hard material rule (2026-12-01): Do not use `Enum.Material.SmoothPlastic` on any new or revised visible asset anywhere in the game.** This applies to terrain, paths, trees, foliage, rocks, props, and other visible geometry across all worlds. Prefer matte, non-metallic materials or a controlled matte SurfaceAppearance (high roughness, zero metalness); choose a native material only when its texture is consistent with our stylized art direction. Do not mistake `Reflectance = 0` alone for removal of specular highlights. Invisible collision/helper parts are visually irrelevant, but do not introduce SmoothPlastic for them either. Existing SmoothPlastic usages are legacy exceptions pending deliberate migration and visual review; do not copy them into new work. Earlier notes below describing SmoothPlastic are historical, not permission to use it. Preserve approved cartoon grass/wood textures and palettes when migrating existing assets; do not silently change the entire world in one pass.
+
 Use visual comparison at the same player scale and lighting when testing. Existing wood textures were liked; do not remove them simply because texture-heavy realism is discouraged. Assess actual fit first. UI/icons and effects should eventually share the same playful readability.
 
 ## 3. Terrain and environment
@@ -122,6 +124,7 @@ Keep source scripts and approved assets reproducible and versioned. Prefer meani
 ## 8. Agent review checklist
 
 Before proposing or implementing a new asset or scene:
+- Is every newly created or revised visible material matte, and free of SmoothPlastic?
 - Does it fit the same stylized world at player camera distance, without realistic-looking elements?
 - Does the forest have its own recognizable shape/colour/prop identity?
 - Are foliage and terrain visually distinct? Are forms readable, uncluttered and appropriately scaled?
