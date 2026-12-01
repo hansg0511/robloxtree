@@ -10,6 +10,15 @@ The highest priority is cohesion: everything should look as though it belongs to
 
 The game is a satisfying chopping/forging progression game, not a realistic lumber simulator or a pure meme game. Keep it inviting to children, readable in motion, expressive and visually rewarding.
 
+## Parallel art directions — 2026-12-02
+
+Maintain two visual experiments until the user chooses: the current Sapwood mesh-style forest and the studded Forest C in the Dev Gallery. Design shared geometry where practical, but evaluate both surface/shape languages in context. Preserve Forest A/B, gameplay and progression. Neither experiment is the final selected art direction.
+
+Backdrop trial (world layout v56 / forest showcase schema 4):
+- Brick Forest C: flat, low studded brown walls (12 studs plus 1.5-stud grass cap), simple pixel-like hanging turf edge, open entrance and rear path. No copied mesa silhouettes or giant decorative trees.
+- Mesh Sapwood: lower faceted sandstone landforms with beveled turf, 12–26 studs high, batched into two baked MeshParts per nearby boundary tile. No realistic rock grain. The renderer is Studio-only near Sapwood and falls back to existing native geometry if the mesh APIs fail. Existing collision envelopes and progression are intentionally unchanged for this visual trial; their invisible upper extent can exceed the lowered visual silhouettes. Published-world boundaries outside the trial are unchanged.
+- Inspect from normal player camera distance, not just aerial views. Evaluate sky visibility, wall proportions, cohesion and mesh replication in Studio before promoting either direction.
+
 ## 2. Visual grammar
 
 | Aspect | Prefer | Avoid |
