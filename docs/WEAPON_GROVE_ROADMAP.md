@@ -1,10 +1,25 @@
 # Weapon + Grove Progression — Implementation Roadmap
 
-## Visual direction and next work checkpoint — 2026-11-30
+## Visual direction and next work checkpoint — 2026-12-02
 
-**Read [ART_DIRECTION_GUIDE.md](ART_DIRECTION_GUIDE.md) before any visual work.** The user approved moving from strict brick-only terrain to cohesive, colourful stylized low-poly fantasy with chunky toy-like forms and species-specific geometric trees. Cohesion overrides shape uniformity; the old World 1 cubic-only foliage constraint is superseded. Introduce playful/brainrot-lite identity early (Candybark is a strong candidate); avoid realistic assets in the cartoon world and reserve extreme themes/scale for later worlds.
+**Read [ART_DIRECTION_GUIDE.md](ART_DIRECTION_GUIDE.md) before visual work.** Cohesive, colourful stylized fantasy remains the goal. Maintain two parallel art directions: C = studded brick, D = stylized mesh. User leans toward D for long-term polish, but has not made the final choice. C/D are the primary Sapwood gallery comparisons; preserve A/B and gameplay. Share geometry where practical, vary surface treatment. Avoid realistic rock grain, excessive clutter and new visible SmoothPlastic. Tree silhouettes may vary through branches, trunks, roots and foliage; do not enforce canopy-only differentiation.
 
-**Agreed next work order: building blocks → forests → trees.** Develop and review reusable terrain/prop meshes first (Blender-first or programmatic mesh generation), then compose forest environments in Dev Gallery, then finalize tree designs in context. Only after visual approval proceed with production forest content, gameplay integration, remaining Guardians/World Boss, quest extensions and integrated economy calibration. Existing layout/mesa boundaries/dressing are not a finished interior terrain architecture. Preserve existing production world and Forest A/B comparisons during visual development. No new economy decisions, production changes or Studio validation in this checkpoint.
+### Sapwood checkpoint (source and user review)
+
+- [x] Reusable terrain/prop studies, Sapwood stepped foreground, cartoon grass, textured curved path and approved rock/log assets. Live Studio layout v56; production integration and final asset optimization remain separate.
+- [x] C low flat studded perimeter with pixel turf; D isolated mesh comparison with local faceted low cliffs, continuous grass foundation and safety collision. User found lower walls helpful, C simple/appealing and D clean but in need of restrained surface detail. Gallery schema 10; collision and replication verification still pending.
+- [x] One shared chamfered Sapwood tree in C/D; user approved chamfered shapes. C now uses geometric raised studs and recessed inlets; preserve regular classic Roblox surface appearance, clean bevels and original proportions. D stays matte. Native stud/inlet visual fidelity and mesh performance are not yet fully calibrated.
+- [ ] Keep deferred Sapwood polish explicit: unify platform/cliff soil and grass palettes, close live-world backdrop gaps/intersections, add restrained D texture, improve C path surface, resolve same-source studded vs original fallen-log comparison (current native substitute is not accepted), validate collision, mesh budgets/replication and production asset pipeline. Do not block the next forest on endless Sapwood cosmetic iteration.
+
+### Next recommended work: Forest 2 — Bamboo
+
+1. [ ] Inspect current Forest2/Bamboo geometry and tree placement; establish a distinctive Bamboo environment brief (silhouette, colour, density, path and perimeter composition). Maintain flat playable chopping areas and unobstructed routes.
+2. [ ] Build paired isolated gallery Bamboo studies in both brick and mesh styles, with matched tree placements and viewpoint. Preserve Sapwood C/D and A/B; use existing shared building blocks, adjust for Bamboo identity rather than recolouring the Sapwood layout. Review stalks, segmentation, leaf arrangement and appropriate chamfers in context.
+3. [ ] Review with user; iterate only the meaningful differences. Then repeat for Forest 3 Oak.
+4. [ ] Choose the final art direction after paired forest comparisons, complete the reusable asset/material kit, resolve deferred Sapwood polish and validate rendering, movement, performance and harvesting compatibility.
+5. [ ] Integrate approved visual assets into actual forests incrementally, preserving server-owned progression and existing tree/harvest/Grove systems. Continue later forests, Guardians/World Boss, quest extensions and integrated economy calibration.
+
+This is the recommended next visual sequence, not approval of any particular Bamboo palette, geometry or new species design. The existing Forest 2 Bamboo and Forest 3 Oak gameplay remain unchanged. No economy, balance, progression or production changes in this documentation checkpoint. Previous gameplay checkpoints below retain their original scope; visual review does not constitute a full Studio regression pass.
 
 ## Current economy and progression checkpoint — 2026-11-28
 
