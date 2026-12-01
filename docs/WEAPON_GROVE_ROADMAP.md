@@ -13,11 +13,13 @@
 
 ### Next recommended work: Forest 2 — Bamboo
 
-1. [ ] Inspect current Forest2/Bamboo geometry and tree placement; establish a distinctive Bamboo environment brief (silhouette, colour, density, path and perimeter composition). Maintain flat playable chopping areas and unobstructed routes.
-2. [ ] Build paired isolated gallery Bamboo studies in both brick and mesh styles, with matched tree placements and viewpoint. Preserve Sapwood C/D and A/B; use existing shared building blocks, adjust for Bamboo identity rather than recolouring the Sapwood layout. Review stalks, segmentation, leaf arrangement and appropriate chamfers in context.
+1. [x] Inspect current Forest2/Bamboo geometry and tree placement; establish a distinctive Bamboo environment brief (silhouette, colour, density, path and perimeter composition). Maintain flat playable chopping areas and unobstructed routes.
+2. [x] Build paired isolated gallery Bamboo studies in both brick and mesh styles, with matched tree placements and viewpoint. Preserve Sapwood C/D and A/B; use existing shared building blocks, adjust for Bamboo identity rather than recolouring the Sapwood layout. Review stalks, segmentation, leaf arrangement and appropriate chamfers in context.
 3. [ ] Review with user; iterate only the meaningful differences. Then repeat for Forest 3 Oak.
 4. [ ] Choose the final art direction after paired forest comparisons, complete the reusable asset/material kit, resolve deferred Sapwood polish and validate rendering, movement, performance and harvesting compatibility.
 5. [ ] Integrate approved visual assets into actual forests incrementally, preserving server-owned progression and existing tree/harvest/Grove systems. Continue later forests, Guardians/World Boss, quest extensions and integrated economy calibration.
+
+**Bamboo first comparison source-implemented (gallery schema 11):** added separate Bamboo Brick and Mesh destinations using a shared deterministic gallery builder, all 12 configured Forest2 tree locations, taller five-stalk clumps with segmented nodes/leaf sprays, six decorative border clumps, sparse shoots/stones, 14-stud curved path, matching camera starts and safety collision. Brick native surfaces/low flat walls versus matte trees/cartoon grass/baked trail/faceted low cliffs. Preserve existing A/B/C/D and live Forest2. First-pass Bamboo palette, geometry and density are proposals; no blanket chamfer migration yet. Next: Studio review both scenes, refine the meaningful differences (including chamfers where appropriate), then Oak. No runtime validation yet.
 
 This is the recommended next visual sequence, not approval of any particular Bamboo palette, geometry or new species design. The existing Forest 2 Bamboo and Forest 3 Oak gameplay remain unchanged. No economy, balance, progression or production changes in this documentation checkpoint. Previous gameplay checkpoints below retain their original scope; visual review does not constitute a full Studio regression pass.
 
