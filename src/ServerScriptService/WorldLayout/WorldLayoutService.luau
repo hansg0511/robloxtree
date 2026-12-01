@@ -1053,7 +1053,7 @@ local function buildWorld()
 			local pathColor = Color3.fromRGB(226,180,91)
 			local collisionTrail = require(script.Parent.ForestBuildingKit).CurvedTrail(pathFolder, "SapwoodCurvedTrail",
 				segment.Start, join, segment.Width, trailTop,
-				trailThickness, 6.5, pathColor, Enum.Material.SmoothPlastic, true)
+				trailThickness, 6.5, pathColor, Enum.Material.Sand, true)
 			local meshOk, meshPart, meshReason = pcall(function()
 				return require(script.Parent.ContinuousDirtTrail).Create(pathFolder, "SapwoodTexturedTrail",
 					segment.Start, join, segment.Width, trailTop,
