@@ -48,6 +48,10 @@ local function makeWedge(parent, name, size, frame, color, collidable)
 	p:SetAttribute("WorldLayoutOwned", true)
 	p:SetAttribute("SapwoodTerrainStudy", true)
 	if collidable and string.sub(name, 1, 5) == "Grass" then
+		-- Same matte base as the Sapwood floor; keep the approved cartoon
+		-- overlay instead of Roblox's realistic native Grass material.
+		p.Material = Enum.Material.Sand
+		p.Reflectance = 0
 		-- The triangle prism's local X axis is vertical. Texture the upward
 		-- triangular face, not the sloping or underside face.
 		local face = if frame.RightVector.Y > 0 then Enum.NormalId.Right else Enum.NormalId.Left
