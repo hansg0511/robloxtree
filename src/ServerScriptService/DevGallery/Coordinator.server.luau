@@ -15,7 +15,7 @@ local ROOT_NAME = "DevTreeGallery"
 local NAV_REGISTRY_NAME = "DevGalleryNavRegistry"
 local NAV_ENTRIES_NAME = "Entries"
 local COORDINATOR_VERSION = 2
-local FOREST_SHOWCASE_SCHEMA_VERSION = 10
+local FOREST_SHOWCASE_SCHEMA_VERSION = 11
 local CONTROLLED_COMPARISON_SCHEMA_VERSION = 1
 local FOREST_CONTROLLED_COMPARISONS = {
 	{
@@ -314,6 +314,10 @@ local FOREST_NAV_ATTRIBUTES = {
 	"ForestStuddedFocusPosition",
 	"ForestMeshTeleportCFrame",
 	"ForestMeshFocusPosition",
+	"BambooBrickTeleportCFrame",
+	"BambooBrickFocusPosition",
+	"BambooMeshTeleportCFrame",
+	"BambooMeshFocusPosition",
 	"ForestAssetSelectionReady",
 	"ForestAssetSelectionTeleportCFrame",
 	"ForestAssetSelectionFocusPosition",
@@ -463,12 +467,20 @@ local function buildForestDesignLab(targetGallery)
 		local existingMesh=targetGallery:GetAttribute("ForestMeshTeleportCFrame")
 		local existingMeshReady=existingShowcase:FindFirstChild("MeshSapwoodForest")~=nil
 			and isValidCFrame(existingMesh) and isInsideGalleryBounds(existingMesh.Position)
+		local bambooReady=true
+		for _,spec in ipairs({{"BambooBrick","StuddedBambooForest"},{"BambooMesh","MeshBambooForest"}}) do
+			local target=existingShowcase:FindFirstChild(spec[2])
+			local landing=targetGallery:GetAttribute(spec[1].."TeleportCFrame")
+			bambooReady=bambooReady and target~=nil and target:GetAttribute("BuildStatus")=="Ready"
+				and isValidCFrame(landing) and isInsideGalleryBounds(landing.Position)
+		end
 		if isOwned(existingShowcase, FOREST_OWNER)
 			and existingShowcase:IsA("Model")
 			and existingShowcase:GetAttribute("BuildStatus") == "Ready"
 			and existingShowcase:GetAttribute("ForestDesignLabSchemaVersion") == FOREST_SHOWCASE_SCHEMA_VERSION
 			and existingStuddedReady
 			and existingMeshReady
+			and bambooReady
 			and forestLab:GetAttribute("BuildStatus") == "Ready"
 			and targetGallery:GetAttribute("ForestLabReady") == true
 			and isValidCFrame(existingSofter)
@@ -604,6 +616,19 @@ local function buildForestDesignLab(targetGallery)
 	if meshValid then
 		targetGallery:SetAttribute("ForestMeshTeleportCFrame",meshDestination)
 		targetGallery:SetAttribute("ForestMeshFocusPosition",meshFocus)
+	end
+	for _,spec in ipairs({{"BambooBrick","StuddedBambooForest"},{"BambooMesh","MeshBambooForest"}}) do
+		local key,targetName=spec[1],spec[2]
+		local target=showcase:FindFirstChild(targetName)
+		local destination=if type(variations)=="table" then variations[key] else nil
+		local focus=if type(focusByVariation)=="table" then focusByVariation[key] else nil
+		if target and target:GetAttribute("BuildStatus")=="Ready"
+			and hasWalkableControlledComparisonFloor(target)
+			and isValidCFrame(destination) and isValidVector3(focus)
+			and isInsideGalleryBounds(destination.Position) and isInsideGalleryBounds(focus) then
+			targetGallery:SetAttribute(key.."TeleportCFrame",destination)
+			targetGallery:SetAttribute(key.."FocusPosition",focus)
+		end
 	end
 	targetGallery:SetAttribute("ForestLabReady", true)
 	return true
@@ -881,6 +906,12 @@ local function refreshNavigation()
 				"MeshSapwoodForest",
 				"Current Sapwood layout · isolated mesh-style comparison"
 			)
+			addRootEntry(wanted,"BambooBrick","BAMBOO · BRICK","Forest",
+				gallery:GetAttribute("BambooBrickTeleportCFrame"),gallery:GetAttribute("BambooBrickFocusPosition"),
+				"StuddedBambooForest","Forest 2 · studded bamboo garden")
+			addRootEntry(wanted,"BambooMesh","BAMBOO · MESH","Forest",
+				gallery:GetAttribute("BambooMeshTeleportCFrame"),gallery:GetAttribute("BambooMeshFocusPosition"),
+				"MeshBambooForest","Forest 2 · stylized bamboo garden")
 		end
 		if LABS.Archive == true and gallery:GetAttribute("ArchiveLabReady") == true then
 			local studiesEnabled = ARCHIVE_CONFIG.TreeStudies == true
