@@ -15,7 +15,7 @@ local ROOT_NAME = "DevTreeGallery"
 local NAV_REGISTRY_NAME = "DevGalleryNavRegistry"
 local NAV_ENTRIES_NAME = "Entries"
 local COORDINATOR_VERSION = 2
-local FOREST_SHOWCASE_SCHEMA_VERSION = 4
+local FOREST_SHOWCASE_SCHEMA_VERSION = 5
 local CONTROLLED_COMPARISON_SCHEMA_VERSION = 1
 local FOREST_CONTROLLED_COMPARISONS = {
 	{
@@ -312,6 +312,8 @@ local FOREST_NAV_ATTRIBUTES = {
 	"ForestChunkierEstimatedInstances",
 	"ForestStuddedTeleportCFrame",
 	"ForestStuddedFocusPosition",
+	"ForestMeshTeleportCFrame",
+	"ForestMeshFocusPosition",
 	"ForestAssetSelectionReady",
 	"ForestAssetSelectionTeleportCFrame",
 	"ForestAssetSelectionFocusPosition",
@@ -458,11 +460,15 @@ local function buildForestDesignLab(targetGallery)
 		local existingStudded = targetGallery:GetAttribute("ForestStuddedTeleportCFrame")
 		local existingStuddedReady = existingShowcase:FindFirstChild("StuddedSapwoodForest") ~= nil
 			and isValidCFrame(existingStudded) and isInsideGalleryBounds(existingStudded.Position)
+		local existingMesh=targetGallery:GetAttribute("ForestMeshTeleportCFrame")
+		local existingMeshReady=existingShowcase:FindFirstChild("MeshSapwoodForest")~=nil
+			and isValidCFrame(existingMesh) and isInsideGalleryBounds(existingMesh.Position)
 		if isOwned(existingShowcase, FOREST_OWNER)
 			and existingShowcase:IsA("Model")
 			and existingShowcase:GetAttribute("BuildStatus") == "Ready"
 			and existingShowcase:GetAttribute("ForestDesignLabSchemaVersion") == FOREST_SHOWCASE_SCHEMA_VERSION
 			and existingStuddedReady
+			and existingMeshReady
 			and forestLab:GetAttribute("BuildStatus") == "Ready"
 			and targetGallery:GetAttribute("ForestLabReady") == true
 			and isValidCFrame(existingSofter)
@@ -563,6 +569,12 @@ local function buildForestDesignLab(targetGallery)
 	local studdedValid = studdedTarget and studdedTarget:GetAttribute("BuildStatus") == "Ready"
 		and isValidCFrame(studdedDestination) and isValidVector3(studdedFocus)
 		and isInsideGalleryBounds(studdedDestination.Position) and isInsideGalleryBounds(studdedFocus)
+	local meshDestination = if type(variations)=="table" then variations.Mesh else nil
+	local meshFocus = if type(focusByVariation)=="table" then focusByVariation.Mesh else nil
+	local meshTarget=showcase:FindFirstChild("MeshSapwoodForest")
+	local meshValid=meshTarget and meshTarget:GetAttribute("BuildStatus")=="Ready"
+		and isValidCFrame(meshDestination) and isValidVector3(meshFocus)
+		and isInsideGalleryBounds(meshDestination.Position) and isInsideGalleryBounds(meshFocus)
 	showcase.Name = "ForestDesignLab"
 	showcase:SetAttribute("ForestDesignLabSchemaVersion", FOREST_SHOWCASE_SCHEMA_VERSION)
 	showcase:SetAttribute(OWNER_ATTRIBUTE, FOREST_OWNER)
@@ -588,6 +600,10 @@ local function buildForestDesignLab(targetGallery)
 	if studdedValid then
 		targetGallery:SetAttribute("ForestStuddedTeleportCFrame",studdedDestination)
 		targetGallery:SetAttribute("ForestStuddedFocusPosition",studdedFocus)
+	end
+	if meshValid then
+		targetGallery:SetAttribute("ForestMeshTeleportCFrame",meshDestination)
+		targetGallery:SetAttribute("ForestMeshFocusPosition",meshFocus)
 	end
 	targetGallery:SetAttribute("ForestLabReady", true)
 	return true
@@ -854,6 +870,16 @@ local function refreshNavigation()
 				gallery:GetAttribute("ForestStuddedFocusPosition"),
 				"StuddedSapwoodForest",
 				"Current Sapwood layout · classic brick surfaces"
+			)
+			addRootEntry(
+				wanted,
+				"ForestMesh",
+				"FOREST D · MESH SAPWOOD",
+				"Forest",
+				gallery:GetAttribute("ForestMeshTeleportCFrame"),
+				gallery:GetAttribute("ForestMeshFocusPosition"),
+				"MeshSapwoodForest",
+				"Current Sapwood layout · isolated mesh-style comparison"
 			)
 		end
 		if LABS.Archive == true and gallery:GetAttribute("ArchiveLabReady") == true then
