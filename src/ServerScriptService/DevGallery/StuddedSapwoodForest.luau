@@ -252,20 +252,44 @@ local function addLogComparison(study,details,offset)
 	-- reserved roadside locations (discard the extra perimeter log in C).
 	local source=logs[1]
 	for _,candidate in ipairs(logs) do
-		if candidate.Name=="Trailside_Individual_LowPolyLog" then source=candidate;break end
+		if candidate.Name=="Trailside_Individual_LowPolyLog" and candidate.Parent.Name=="TrailsideDetails" then
+			source=candidate;break
+		end
 	end
 	local target
 	for _,candidate in ipairs(logs) do
-		if candidate~=source and (not target or (candidate:GetPivot().Position-source:GetPivot().Position).Magnitude>
-			(target:GetPivot().Position-source:GetPivot().Position).Magnitude) then target=candidate end
+		if candidate~=source and candidate.Parent.Name=="TrailsideDetails" then target=candidate;break end
 	end
-	local cf,size=source:GetBoundingBox()
-	local targetCF,targetSize=cf,size
-	if target then targetCF,targetSize=target:GetBoundingBox() end
-	local position=targetCF.Position+offset
+	if not target then
+		for _,candidate in ipairs(logs) do if candidate~=source then target=candidate;break end end
+	end
+	-- Measure world-aligned visible bounds, independent of a model pivot's
+	-- rotation and any hidden imported helper parts.
+	local function bounds(model)
+		local lo=Vector3.new(math.huge,math.huge,math.huge)
+		local hi=-lo
+		for _,p in ipairs(model:GetDescendants()) do
+			if p:IsA("BasePart") and p.Transparency<1 then
+				local h=p.Size/2
+				for _,x in ipairs({-1,1}) do
+					for _,y in ipairs({-1,1}) do
+						for _,z in ipairs({-1,1}) do
+							local v=p.CFrame:PointToWorldSpace(Vector3.new(x*h.X,y*h.Y,z*h.Z))
+							lo=Vector3.new(math.min(lo.X,v.X),math.min(lo.Y,v.Y),math.min(lo.Z,v.Z))
+							hi=Vector3.new(math.max(hi.X,v.X),math.max(hi.Y,v.Y),math.max(hi.Z,v.Z))
+						end
+					end
+				end
+			end
+		end
+		return (lo+hi)/2,hi-lo
+	end
+	local sourcePosition,size=bounds(source)
+	local targetPosition,targetSize=sourcePosition,size
+	if target then targetPosition,targetSize=bounds(target) end
+	local position=targetPosition+offset
 	if not target then position+=Vector3.new(0,0,12) end
-	local translation=position-cf.Position
-	translation+=Vector3.yAxis*(size.Y-targetSize.Y)/2
+	local translation=position-sourcePosition+Vector3.yAxis*(size.Y-targetSize.Y)/2
 	local original=Instance.new("Model")
 	original.Name="OriginalTexturedLog"
 	original:SetAttribute("LogTreatment","OriginalWoodTexture")
@@ -306,6 +330,9 @@ local function addLogComparison(study,details,offset)
 			end
 		end
 		local length=math.max(size.X,size.Z)
+		if largest then
+			length=math.max(largest.Size.X,largest.Size.Y,largest.Size.Z)
+		end
 		local radius=math.clamp(size.Y/2,0.65,2.0)
 		buildNativeStuddedLog(studded,position-Vector3.yAxis*targetSize.Y/2,length,radius,axis)
 		studded:SetAttribute("LogTreatment","NativeStuddedFacetedFallback")
