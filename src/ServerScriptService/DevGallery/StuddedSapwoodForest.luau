@@ -15,7 +15,7 @@ local CLIFF = Color3.fromRGB(167, 117, 73)
 local FACES = {"TopSurface","BottomSurface","FrontSurface","BackSurface","LeftSurface","RightSurface"}
 
 local function readySource()
-	local deadline = os.clock()+45
+	local deadline = os.clock()+120
 	repeat
 		local root = Workspace:FindFirstChild(Layout.ROOT_NAME)
 		if root and root:GetAttribute("WorldLayoutVersion")==Layout.VERSION then
@@ -179,37 +179,59 @@ function ForestC.Build(parent,center)
 		end
 	end
 
-	-- Retain nearby production mesa shapes and cap/vegetation silhouettes.
-	-- Pick whole formations from their marked base cores, not entire world runs.
+	-- Reference-inspired flat studded earth walls, not cloned mesh cliffs.
+	-- Keep the entrance and the central rear route open. Flat faces share a
+	-- common plane and stud orientation; the grass lip is the only stepped
+	-- silhouette. The walls live just outside the existing stepped terrain.
 	local cliffs=Instance.new("Folder")
 	cliffs.Name="StuddedBackdrop"
 	cliffs.Parent=scene
-	local environment=sourceRoot:FindFirstChild("Environment")
-	local formations={}
-	if environment then
-		for _,p in ipairs(environment:GetDescendants()) do
-			if p:IsA("BasePart") and p:GetAttribute("ProductionMesaCoreGeometry")==true then
-				local d=p.Position-sourceGround.Position
-				if math.abs(d.X)<=width/2+26 and math.abs(d.Z)<=depth/2+32 then
-					formations[p.Parent]=true
-				end
+	local wallHeight=12
+	local wallDepth=6
+	local capHeight=1.5
+	local wallColors={
+		Color3.fromRGB(157,113,77),
+		Color3.fromRGB(163,118,81),
+		Color3.fromRGB(151,109,75),
+	}
+	local capColor=Color3.fromRGB(123,207,64)
+	local function run(name,startPoint,endPoint,inward)
+		local delta=endPoint-startPoint
+		local length=delta.Magnitude
+		local forward=delta.Unit
+		local count=math.ceil(length/12)
+		local segment=length/count
+		for i=1,count do
+			local point=startPoint+forward*((i-0.5)*segment)
+			local frame=CFrame.fromMatrix(point,inward,Vector3.yAxis,inward:Cross(Vector3.yAxis))
+			local color=wallColors[(i-1)%#wallColors+1]
+			local body=block(cliffs,name.."Earth",Vector3.new(wallDepth,wallHeight,segment),
+				point+Vector3.yAxis*(wallHeight/2),color,true,true)
+			body.CFrame=frame*CFrame.new(0,wallHeight/2,0)
+			local cap=block(cliffs,name.."Turf",Vector3.new(wallDepth+0.35,capHeight,segment),
+				point,capColor,true,true)
+			cap.CFrame=frame*CFrame.new(0,wallHeight+capHeight/2,0)
+			-- A pixelated grass edge, like the reference: short rectangular
+			-- green teeth hang over selected sections of the brown face.
+			local tabs=math.max(1,math.floor(segment/3))
+			local tabWidth=segment/tabs
+			for j=1,tabs do
+				local drop=({0.75,2.25,1.5,0.75})[(i+j-2)%4+1]
+				local tab=block(cliffs,name.."GrassEdge",Vector3.new(0.30,drop,tabWidth),
+					point,capColor,false,true)
+				tab.CFrame=frame*CFrame.new(wallDepth/2+0.05,wallHeight-drop/2,-segment/2+(j-0.5)*tabWidth)
 			end
 		end
 	end
-	local cliffCount=0
-	for formation in pairs(formations) do
-		local visual=Instance.new("Model")
-		visual.Name="StuddedMesa"
-		for _,p in ipairs(formation:GetDescendants()) do
-			if p:IsA("BasePart") and p.Transparency<1 then
-				local color=if green(p.Color) then p.Color:Lerp(TURF,0.35) else p.Color:Lerp(CLIFF,0.55)
-				copyPart(p,visual,offset,color,false)
-			end
-		end
-		visual.Parent=cliffs
-		cliffCount+=1
-	end
-	scene:SetAttribute("CliffFormationCount",cliffCount)
+	local x,z=width/2+wallDepth/2,depth/2
+	run("West",center+Vector3.new(-x,0,-z),center+Vector3.new(-x,0,z),Vector3.xAxis)
+	run("East",center+Vector3.new(x,0,-z),center+Vector3.new(x,0,z),-Vector3.xAxis)
+	-- Rear walls leave a 24-stud-wide opening around the existing path.
+	local rear=z+wallDepth/2
+	run("RearWest",center+Vector3.new(-width/2,0,rear),center+Vector3.new(-12,0,rear),-Vector3.zAxis)
+	run("RearEast",center+Vector3.new(12,0,rear),center+Vector3.new(width/2,0,rear),-Vector3.zAxis)
+	scene:SetAttribute("BackdropStyle","FlatStuddedEarthWithPixelTurf")
+	scene:SetAttribute("BackdropWallHeight",wallHeight+capHeight)
 
 	local focus=center+Vector3.new(0,5,-10)
 	local landing=CFrame.lookAt(center+Vector3.new(0,3.5,-49),center+Vector3.new(0,3.5,0))
