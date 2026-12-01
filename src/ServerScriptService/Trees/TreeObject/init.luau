@@ -294,6 +294,10 @@ local function makeSapwoodTree()
 		section.Parent = sectionsFolder
 		local trunk = makeSmoothPart(definition.Name, definition.Size,
 			definition.Position, palette.Bark, section, carrier)
+		-- The harvested Sapwood section is the appearance source for pickup.
+		-- Use the same non-SmoothPlastic material as carried logs.
+		trunk.Material = Enum.Material.Plastic
+		trunk.Reflectance = 0
 		trunk:SetAttribute("GroveGrowthAxis", "Y")
 		trunk:SetAttribute("GroveGrowthRole", "trunk")
 		section.PrimaryPart = trunk
