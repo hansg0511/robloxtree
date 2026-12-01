@@ -21,6 +21,15 @@ local GRASS_MATERIAL = Enum.Material.SmoothPlastic
 local ROCK_COLOR = Color3.fromRGB(101, 47, 32)
 local GRASS_COLOR = Color3.fromRGB(70, 158, 54)
 
+-- Keep Dev Gallery's approved original as a reference. Production cliffs
+-- use a lighter, muted sandstone palette so they recede behind the meadow.
+local PRODUCTION_ROCK_COLORS = {
+	Color3.fromRGB(158, 108, 79),
+	Color3.fromRGB(173, 123, 92),
+	Color3.fromRGB(185, 135, 102),
+}
+local PRODUCTION_GRASS_COLOR = Color3.fromRGB(110, 175, 88)
+
 local ROOT_NAME = "MesaBoundarySampleRuns"
 local TERRAIN_NAME = "TerrainBoundarySample"
 local FACETED_NAME = "FacetedBoundarySample"
@@ -735,6 +744,24 @@ local function createFormation(parent, origin, config, kind, productionOptions)
 		formation:SetAttribute("CollisionEnvelopePartCount", collisionPartCount)
 		formation:SetAttribute("CollisionTopY", collisionTopY)
 		formation:SetAttribute("CollisionTopClearance", collisionTopY - capTopY)
+	end
+	if isProduction then
+		-- All panels and cores of a formation share a shade to avoid seams;
+		-- deterministic variation between formations, not individual faces.
+		local shadeIndex = 2
+		local shade = math.sin(config.Phase * 1.37 + config.RotationRadians * 2.1)
+		if shade < -0.45 then shadeIndex = 1 elseif shade > 0.45 then shadeIndex = 3 end
+		for _, part in ipairs(formation:GetDescendants()) do
+			if part:IsA("BasePart") and part.Transparency < 1 then
+				if part.Color == ROCK_COLOR then
+					part.Color = PRODUCTION_ROCK_COLORS[shadeIndex]
+				elseif part.Color == GRASS_COLOR then
+					part.Color = PRODUCTION_GRASS_COLOR
+				end
+				part.Material = Enum.Material.Plastic
+				part.Reflectance = 0
+			end
+		end
 	end
 	formation.Parent = parent
 	return formation, capTopY
