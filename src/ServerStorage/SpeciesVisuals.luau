@@ -292,9 +292,21 @@ function SpeciesVisuals.CreateCarryLogParts(logRecord, harvestedAppearance)
 	body.Color = palette.Bark
 	body.Material = Enum.Material.Plastic
 	OakLogAppearance.SetSmoothSurfaces(body)
+	local harvestedParts
 	if harvestedAppearance then
-		body.Transparency = 1
-		body.CastShadow = false
+		local ok,parts=pcall(function()
+			local fit=HarvestLogAppearance.FitScale(harvestedAppearance,body.Size)
+			return HarvestLogAppearance.Build(harvestedAppearance,body,CFrame.identity,fit,false)
+		end)
+		if ok and #parts>0 then
+			harvestedParts=parts
+			body.Transparency=1
+			body.CastShadow=false
+		else
+			-- A cosmetic failure must not prevent the cargo from appearing.
+			for _,child in ipairs(body:GetChildren()) do child:Destroy() end
+			harvestedAppearance=nil
+		end
 	end
 	body:SetAttribute("SpeciesId", logRecord.SpeciesId)
 	body:SetAttribute("ItemType", "Log")
@@ -322,9 +334,8 @@ function SpeciesVisuals.CreateCarryLogParts(logRecord, harvestedAppearance)
 		cap:SetAttribute("ItemType", "Log")
 		table.insert(caps, cap)
 	end
-	if harvestedAppearance then
-		local fit = HarvestLogAppearance.FitScale(harvestedAppearance, body.Size)
-		for _, entry in ipairs(HarvestLogAppearance.Build(harvestedAppearance,body,CFrame.identity,fit,false)) do
+	if harvestedParts then
+		for _, entry in ipairs(harvestedParts) do
 			local weld=Instance.new("WeldConstraint")
 			weld.Name="HarvestAppearanceWeld"
 			weld.Part0=body
