@@ -710,6 +710,150 @@ local function decorate(parent, origin, configuration)
 	roadside:SetAttribute("PocketsPlaced",edgeCount)
 	roadside:SetAttribute("FallenLogsPlaced",deadwoodCount)
 
+	-- Dress the OUTER forest perimeter as well as the already approved
+	-- trail edges. Independent seed; do not consume any existing scatter RNG.
+	local perimeter=Instance.new("Folder")
+	perimeter.Name="PerimeterVegetation"
+	perimeter:SetAttribute("WorldLayoutOwned",true)
+	perimeter.Parent=folder
+	local perimeterRandom=Random.new(90378)
+	local occupied={}
+	-- Existing scenery is already assembled in the staging folder. Record
+	-- its projected bounds so new bushes/grass do not bury approved props.
+	for _,part in ipairs(folder:GetDescendants()) do
+		if part:IsA("BasePart") and part.Transparency<1 then
+			local localPos=part.Position-origin
+			if math.abs(localPos.X)>25 or math.abs(localPos.Z)>38 then
+				local cf,sz=part.CFrame,part.Size
+				local hx=(math.abs(cf.RightVector.X)*sz.X+math.abs(cf.UpVector.X)*sz.Y+math.abs(cf.LookVector.X)*sz.Z)/2
+				local hz=(math.abs(cf.RightVector.Z)*sz.X+math.abs(cf.UpVector.Z)*sz.Y+math.abs(cf.LookVector.Z)*sz.Z)/2
+				local hy=(math.abs(cf.RightVector.Y)*sz.X+math.abs(cf.UpVector.Y)*sz.Y+math.abs(cf.LookVector.Y)*sz.Z)/2
+				table.insert(occupied,{X=localPos.X,Z=localPos.Z,HX=hx,HZ=hz,Low=localPos.Y-hy,High=localPos.Y+hy})
+			end
+		end
+	end
+	local function perimeterClear(x,z,y,radius)
+		if math.abs(x)+radius>77 or math.abs(z)+radius>62 then return false end
+		if not clear(x,z,y) then return false end
+		local trailX=Kit.TrailOffset((z+54)/117,6.5)
+		if math.abs(x-trailX)<12.5+radius then return false end
+		for i=0,15 do
+			local a=i*math.pi/8
+			if surfaceHeight(x+math.cos(a)*radius,z+math.sin(a)*radius)~=y then return false end
+		end
+		local pos=origin+Vector3.new(x,y,z)
+		for _,tree in ipairs(configuration.Trees) do
+			if Vector2.new(pos.X-tree.Position.X,pos.Z-tree.Position.Z).Magnitude<5.5+radius then return false end
+		end
+		local sign=configuration.Sign and configuration.Sign.Position
+		if sign and Vector2.new(pos.X-sign.X,pos.Z-sign.Z).Magnitude<6+radius then return false end
+		for _,v in ipairs(occupied) do
+			if v.High>y+0.025 and v.Low<y+4 then
+				local dx=math.max(0,math.abs(x-v.X)-v.HX)
+				local dz=math.max(0,math.abs(z-v.Z)-v.HZ)
+				if dx*dx+dz*dz<(radius+0.12)^2 then return false end
+			end
+		end
+		return true
+	end
+	local function reservePerimeter(x,z,y,radius,height)
+		table.insert(occupied,{X=x,Z=z,HX=radius,HZ=radius,Low=y,High=y+height})
+	end
+
+	-- One additional fallen log well away from the trail-side pair. Place
+	-- the exact gallery asset on a flat meadow shoulder, with fallbacks
+	-- to other perimeter sites if a tree or existing prop occupies it.
+	local extraLogCount=0
+	if galleryOk then
+		for _,site in ipairs({{-36,-48},{43,27},{-43,32},{39,-47},{-52,8}}) do
+			if extraLogCount>0 then break end
+			for attempt=1,12 do
+				local x=site[1]+perimeterRandom:NextNumber(-3,3)
+				local z=site[2]+perimeterRandom:NextNumber(-3,3)
+				local y=surfaceHeight(x,z)
+				-- A 9-stud log needs enough space for its full footprint.
+				if y==0 and perimeterClear(x,z,y,5.1) then
+					local model,status=gallery.CloneApprovedFallenLog(perimeter,"Individual_LowPolyLog","11312714034",
+						origin+Vector3.new(x,y+0.015,z),9.0,perimeterRandom:NextNumber(-0.85,0.85))
+					if model then
+						local minX,minZ,maxX,maxZ=logBounds(model)
+						local cx,cz=(minX+maxX)/2,(minZ+maxZ)/2
+						local radius=math.sqrt(((maxX-minX)/2)^2+((maxZ-minZ)/2)^2)
+						if perimeterClear(cx,cz,y,radius) then
+							reservePerimeter(cx,cz,y,radius,3)
+							extraLogCount=1
+							break
+						end
+						model:Destroy()
+					else
+						warn("Sapwood perimeter fallen log unavailable: "..tostring(status))
+						break
+					end
+				end
+			end
+		end
+	end
+
+	-- Loose drifts along the foot of the cliffs, on ledges and rear/front
+	-- shoulders. Keep gaps for optional climbing and exploration.
+	local perimeterAnchors={
+		{-51,-48},{-52,-27},{-53,-6},{-52,18},{-49,35},
+		{51,-47},{52,-31},{52,-10},{52,12},{49,33},
+		{-63,-40},{-66,-14},{-67,8},{-64,29},
+		{63,-38},{66,-12},{67,12},{64,31},
+		{-46,46},{-33,48},{-23,53},{24,53},{36,49},{47,46},
+		{-38,-51},{-24,-52},{27,-51},{42,-51},
+	}
+	local newBushes,newGrass=0,0
+	for index,site in ipairs(perimeterAnchors) do
+		-- Alternate large and small pockets rather than building a hedge.
+		local bx,bz=site[1],site[2]
+		if index%4~=2 then
+			for attempt=1,18 do
+				local x=site[1]+perimeterRandom:NextNumber(-3.4,3.4)
+				local z=site[2]+perimeterRandom:NextNumber(-3.4,3.4)
+				local y=surfaceHeight(x,z)
+				local scale=perimeterRandom:NextNumber(1.02,1.47)
+				local radius=2.10*scale
+				if perimeterClear(x,z,y,radius) then
+					Kit.Bush(perimeter,origin+Vector3.new(x,y+0.015,z),
+						perimeterRandom:NextNumber(0,math.pi*2),scale,index%2+1,
+						bushColors[perimeterRandom:NextInteger(1,#bushColors)])
+					reservePerimeter(x,z,y,radius,2.2*scale)
+					newBushes+=1
+					bx,bz=x,z
+					break
+				end
+			end
+		end
+		local target=perimeterRandom:NextInteger(4,7)
+		local accepted=0
+		for attempt=1,30 do
+			if accepted>=target then break end
+			local x=bx+perimeterRandom:NextNumber(-5.8,5.8)
+			local z=bz+perimeterRandom:NextNumber(-5.8,5.8)
+			local y=surfaceHeight(x,z)
+			local scale=perimeterRandom:NextNumber(0.75,1.25)
+			local radius=0.76*scale
+			if perimeterClear(x,z,y,radius) then
+				Kit.RoadsideGrassTuft(perimeter,origin+Vector3.new(x,y+0.015,z),
+					perimeterRandom:NextNumber(0,math.pi*2),scale,GRASS_SHADE,GRASS_LIGHT)
+				reservePerimeter(x,z,y,radius,1.5*scale)
+				newGrass+=1
+				accepted+=1
+			end
+		end
+	end
+	for _,part in ipairs(perimeter:GetDescendants()) do
+		if part:IsA("BasePart") then
+			if part.Material==Enum.Material.SmoothPlastic then part.Material=Enum.Material.Plastic end
+			part.Reflectance=0
+		end
+	end
+	perimeter:SetAttribute("BushesPlaced",newBushes)
+	perimeter:SetAttribute("GrassTuftsPlaced",newGrass)
+	perimeter:SetAttribute("AdditionalFallenLogsPlaced",extraLogCount)
+
 end
 
 function SapwoodTerrainStudy.Create(forestFolder, ground, forestConfiguration)
