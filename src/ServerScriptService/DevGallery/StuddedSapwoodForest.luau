@@ -83,6 +83,7 @@ local function copyPart(source,parent,offset,color,collidable)
 	if p:IsA("MeshPart") then p.TextureID="" end
 	p.CFrame=source.CFrame+offset
 	brick(p,color,true)
+	p.MaterialVariant=""
 	mark(p,collidable)
 	p.Parent=parent
 	return p
@@ -92,7 +93,34 @@ local function green(color)
 	return color.G>color.R*1.12 and color.G>color.B*1.12
 end
 
+-- These approved fallen-log meshes often use a white base colour and
+-- obtain their wood colour entirely from the imported texture. Forest C
+-- intentionally removes that texture, so supply a wooden brick palette.
+local function fallenLogColor(p)
+	local ancestor=p.Parent
+	while ancestor do
+		if ancestor:GetAttribute("TrailsideSourceAsset")==true then
+			local original=p.Color
+			local name=string.lower(p.Name)
+			if string.find(name,"ring",1,true) or string.find(name,"endcap",1,true)
+				or string.find(name,"cutface",1,true) or string.find(name,"cut face",1,true) then
+				return Color3.fromRGB(207,166,113)
+			end
+			-- Preserve already-authored brown/tan wood tones, but replace
+			-- white/gray texture bases with a warm bark colour.
+			if original.R-original.B>0.08 and original.R>=original.G and original.G>=original.B then
+				return original
+			end
+			return Color3.fromRGB(169,117,72)
+		end
+		ancestor=ancestor.Parent
+	end
+	return nil
+end
+
 local function terrainColor(p)
+	local wood=fallenLogColor(p)
+	if wood then return wood end
 	if green(p.Color) then
 		return p.Color:Lerp(TURF,0.38)
 	end
