@@ -100,8 +100,9 @@ local function buildPart(source,offset,color,kind,studded)
 				return
 			end
 			local pitch=1.0
-			local cols=math.clamp(math.floor(width/pitch+0.5),1,24)
-			local rows=math.clamp(math.floor(height/pitch+0.5),1,24)
+			-- Cap relief complexity even for an unusually large source tree.
+			local cols=math.clamp(math.floor(width/pitch+0.5),1,12)
+			local rows=math.clamp(math.floor(height/pitch+0.5),1,12)
 			local dx,dy=width/cols,height/rows
 			local rim=math.min(dx,dy)*0.285
 			local cap=rim*0.79
