@@ -587,7 +587,9 @@ function LogCarryVisualService.PrunePickupAppearances(player, ownedRecords)
 	local recipes=pickupAppearancesByPlayer[player]
 	if not recipes then return end
 	local owned={}
-	for _,record in ipairs(ownedRecords) do owned[record.UID]=true end
+	for _,record in ipairs(ownedRecords) do
+		if type(record)=="table" and type(record.UID)=="string" then owned[record.UID]=true end
+	end
 	for uid in pairs(recipes) do if not owned[uid] then recipes[uid]=nil end end
 end
 
