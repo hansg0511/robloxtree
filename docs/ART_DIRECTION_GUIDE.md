@@ -19,6 +19,10 @@ Backdrop trial (world layout v56 / forest showcase schema 4):
 - Mesh Sapwood: lower faceted sandstone landforms with beveled turf, 12–26 studs high, batched into two baked MeshParts per nearby boundary tile. No realistic rock grain. The renderer is Studio-only near Sapwood and falls back to existing native geometry if the mesh APIs fail. Existing collision envelopes and progression are intentionally unchanged for this visual trial; their invisible upper extent can exceed the lowered visual silhouettes. Published-world boundaries outside the trial are unchanged.
 - Inspect from normal player camera distance, not just aerial views. Evaluate sky visibility, wall proportions, cohesion and mesh replication in Studio before promoting either direction.
 
+### Forest D — isolated mesh comparison
+
+Forest C and Forest D are the active paired art-direction tests in the Dev Gallery. D copies the completed live Sapwood scene's ground, stepped terrain, props, decorative tree positions, curved path (including its baked texture when available), and nearby actual mesh backdrop tiles. Both use the same field footprint, entrance landing offset and camera focus; D adds a nonplayable grass skirt beneath the backdrop so the surrounding baseplate does not distract. Whole nearby cliff tiles retain their original silhouettes, so the backdrop extents are not necessarily identical to C's flat walls. No gameplay trees, Guardians, neighbouring forests or interactive systems are copied. Preserve A/B and the live Sapwood forest. Forest showcase schema 5; runtime cloning of baked mesh/texture content requires Studio verification.
+
 ## 2. Visual grammar
 
 | Aspect | Prefer | Avoid |
