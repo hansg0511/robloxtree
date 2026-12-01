@@ -6,6 +6,7 @@ local MaterialDefinitions = require(game.ServerScriptService.Economy.MaterialDef
 local MaterialGeometry = require(game.ReplicatedStorage.Shared.MaterialGeometry)
 local replicatedStorage = game:GetService("ReplicatedStorage")
 local OakLogAppearance = require(replicatedStorage:WaitForChild("Shared"):WaitForChild("OakLogAppearance"))
+local HarvestLogAppearance = require(replicatedStorage.Shared.HarvestLogAppearance)
 
 local PALETTES = {
 	Oak = OakLogAppearance.Palette,
@@ -109,8 +110,7 @@ local function configurePart(part)
 	part.CanTouch = false
 	part.CanQuery = false
 	part.CastShadow = true
-	part.TopSurface = Enum.SurfaceType.Studs
-	part.BottomSurface = Enum.SurfaceType.Inlet
+	OakLogAppearance.SetSmoothSurfaces(part)
 	return part
 end
 
@@ -209,6 +209,7 @@ function SpeciesVisuals.CreateLogParts(logRecord, handleName, visualScale, physi
 		end
 	end
 	local isOak = logRecord.SpeciesId == "Oak"
+	local plainSapwood = logRecord.SpeciesId == "Sapwood"
 
 	local handle = configurePart(Instance.new("Part"))
 	handle.Name = handleName or "Handle"
@@ -218,19 +219,10 @@ function SpeciesVisuals.CreateLogParts(logRecord, handleName, visualScale, physi
 	handle.CFrame = CFrame.new()
 	handle.Color = palette.Bark
 	handle.Material = Enum.Material.Plastic
-	if isOak then
-		OakLogAppearance.SetSmoothSurfaces(handle)
-	else
-		handle.TopSurface = Enum.SurfaceType.Studs
-		handle.BottomSurface = Enum.SurfaceType.Inlet
-		handle.FrontSurface = Enum.SurfaceType.Studs
-		handle.BackSurface = Enum.SurfaceType.Studs
-		handle.LeftSurface = Enum.SurfaceType.Studs
-		handle.RightSurface = Enum.SurfaceType.Studs
-	end
+	OakLogAppearance.SetSmoothSurfaces(handle)
 	handle:SetAttribute("ItemType", "Log")
 	handle:SetAttribute("SpeciesId", logRecord.SpeciesId)
-	addBarkStrips(handle, length, diameter, geometryScale, palette, isOak)
+	if not plainSapwood then addBarkStrips(handle, length, diameter, geometryScale, palette, isOak) end
 	if isOak then
 		addOakPickupBoundsProxy(handle, length, diameter, geometryScale)
 	end
@@ -256,7 +248,12 @@ function SpeciesVisuals.CreateLogParts(logRecord, handleName, visualScale, physi
 		weld.Part0 = handle
 		weld.Part1 = cap
 		weld.Parent = cap
-		addEndGrain(cap, direction, length, diameter, geometryScale, palette, isOak)
+		if plainSapwood then
+			cap.Transparency = 1
+			cap.CastShadow = false
+		else
+			addEndGrain(cap, direction, length, diameter, geometryScale, palette, isOak)
+		end
 		table.insert(caps, cap)
 	end
 
@@ -279,13 +276,14 @@ function SpeciesVisuals.GetBackpackLayoutScale(logRecord)
 	local _, width, height = SpeciesVisuals.GetBackpackDimensions(logRecord)
 	return math.max(width, height) / CARRY_LOG_DIAMETER
 end
-function SpeciesVisuals.CreateCarryLogParts(logRecord)
+function SpeciesVisuals.CreateCarryLogParts(logRecord, harvestedAppearance)
 	assert(type(logRecord) == "table", "A server-owned log record is required")
 	local palette = SpeciesVisuals.GetPalette(logRecord.SpeciesId)
 	local length, diameter, height = SpeciesVisuals.GetBackpackDimensions(logRecord)
 	local carryScale = SpeciesVisuals.GetBackpackLayoutScale(logRecord)
 	local capThickness = CARRY_CAP_THICKNESS * diameter / CARRY_LOG_DIAMETER
 	local isOak = logRecord.SpeciesId == "Oak"
+	local plainSapwood = logRecord.SpeciesId == "Sapwood"
 
 	local body = configurePart(Instance.new("Part"))
 	body.Name = "CarryLogBody"
@@ -293,15 +291,10 @@ function SpeciesVisuals.CreateCarryLogParts(logRecord)
 	body.CFrame = CFrame.new()
 	body.Color = palette.Bark
 	body.Material = Enum.Material.Plastic
-	if isOak then
-		OakLogAppearance.SetSmoothSurfaces(body)
-	else
-		body.TopSurface = Enum.SurfaceType.Studs
-		body.BottomSurface = Enum.SurfaceType.Inlet
-		body.FrontSurface = Enum.SurfaceType.Studs
-		body.BackSurface = Enum.SurfaceType.Studs
-		body.LeftSurface = Enum.SurfaceType.Studs
-		body.RightSurface = Enum.SurfaceType.Studs
+	OakLogAppearance.SetSmoothSurfaces(body)
+	if harvestedAppearance then
+		body.Transparency = 1
+		body.CastShadow = false
 	end
 	body:SetAttribute("SpeciesId", logRecord.SpeciesId)
 	body:SetAttribute("ItemType", "Log")
@@ -318,16 +311,28 @@ function SpeciesVisuals.CreateCarryLogParts(logRecord)
 		cap.Material = Enum.Material.Plastic
 		cap.TopSurface = Enum.SurfaceType.Smooth
 		cap.BottomSurface = Enum.SurfaceType.Smooth
-		if isOak then
-			OakLogAppearance.SetSmoothSurfaces(cap)
-			addEndGrain(cap, direction, length, diameter, carryScale, palette, isOak)
+		OakLogAppearance.SetSmoothSurfaces(cap)
+		if harvestedAppearance or plainSapwood then
+			cap.Transparency = 1
+			cap.CastShadow = false
+		else
+			addEndGrain(cap, direction, length, diameter, diameter/CARRY_LOG_DIAMETER, palette, isOak)
 		end
 		cap:SetAttribute("SpeciesId", logRecord.SpeciesId)
 		cap:SetAttribute("ItemType", "Log")
 		table.insert(caps, cap)
 	end
-	if isOak then
-		addBarkStrips(body, length, diameter, carryScale, palette, isOak)
+	if harvestedAppearance then
+		local fit = HarvestLogAppearance.FitScale(harvestedAppearance, body.Size)
+		for _, entry in ipairs(HarvestLogAppearance.Build(harvestedAppearance,body,CFrame.identity,fit,false)) do
+			local weld=Instance.new("WeldConstraint")
+			weld.Name="HarvestAppearanceWeld"
+			weld.Part0=body
+			weld.Part1=entry.Part
+			weld.Parent=entry.Part
+		end
+	elseif not plainSapwood then
+		addBarkStrips(body, length, diameter, diameter/CARRY_LOG_DIAMETER, palette, isOak)
 	end
 
 	return body, caps
