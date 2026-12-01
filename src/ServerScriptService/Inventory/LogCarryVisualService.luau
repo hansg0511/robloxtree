@@ -175,10 +175,12 @@ local function addLogVisual(model, anchor, logRecord, stackName, stackIndex, sta
 		return nil
 	end
 	local logCFrame = anchor.CFrame * slotCFrame
-	local body, caps = SpeciesVisuals.CreateCarryLogParts(logRecord,logRecord.HarvestedAppearance)
-	local barkAccentOffsets = captureNestedPartOffsets(body)
-	body.CFrame = logCFrame
-	applyNestedPartOffsets(barkAccentOffsets, logCFrame)
+	local body, caps = SpeciesVisuals.CreateCarryLogParts(logRecord,logRecord.HarvestedAppearance,logCFrame)
+	if not body:GetAttribute("HarvestedAppearanceBuilt") then
+		local barkAccentOffsets = captureNestedPartOffsets(body)
+		body.CFrame = logCFrame
+		applyNestedPartOffsets(barkAccentOffsets, logCFrame)
+	end
 	body:SetAttribute("LogUID", logRecord.UID)
 	body:SetAttribute("CarryStack", stackName)
 	body:SetAttribute("CarryIndex", stackIndex)
