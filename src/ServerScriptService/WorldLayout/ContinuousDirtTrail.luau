@@ -4,7 +4,7 @@
 local AssetService = game:GetService("AssetService")
 local Trail = {}
 
-local function bakeTexture(width, length, baseColor, seed, facetSize, resources, pattern)
+local function bakeTexture(width, length, baseColor, seed, facetSize, resources, pattern, boundsMin, routeLength, amplitude, routeWidth)
 	-- Planar UV projection: texture density stays consistent along the curve.
 	local nx = math.clamp(math.ceil(width * 8), 64, 512)
 	local ny = math.clamp(math.ceil(length * 8), 64, 1024)
@@ -83,6 +83,82 @@ local function bakeTexture(width, length, baseColor, seed, facetSize, resources,
 			end
 		end
 	end
+	-- Layer the worn surface on top of the broad polygon base, not on extra
+	-- geometry. All sampling is in studs and follows the actual curved route.
+	if pattern=="WornGoldenSand" then
+		local phase = seed*0.031
+		local function center(z)
+			local t=math.clamp(z/routeLength,0,1)
+			return amplitude*math.sin(2*math.pi*t)*math.sin(math.pi*t)
+		end
+		local function wearAt(x,z)
+			local drift=math.noise(z*0.065,phase,12)*3.3
+			local halfWidth=2.7+math.noise(z*0.09,phase,22)*1.65
+			local cross=(x-center(z)-drift)/math.max(1.2,halfWidth)
+			local edge=math.clamp(1-math.abs(cross),0,1)
+			local patches=math.clamp((math.noise(x*0.17,z*0.15,phase)+0.24)*2.4,0,1)
+			local breaks=math.clamp((math.noise(z*0.075,phase,31)+0.20)*2.6,0,1)
+			return edge*patches*breaks
+		end
+		local function readColor(index)
+			local v=buffer.readu32(pixels,index)
+			return Color3.fromRGB(bit32.band(v,255),bit32.band(bit32.rshift(v,8),255),
+				bit32.band(bit32.rshift(v,16),255))
+		end
+		local compacted=baseColor:Lerp(Color3.fromRGB(167,119,63),0.46)
+		for y=0,ny-1 do
+			local z=boundsMin.Y+(y+0.5)/ny*length
+			for x=0,nx-1 do
+				local u=boundsMin.X+(x+0.5)/nx*width
+				local wear=wearAt(u,z)
+				if wear>0 then
+					local index=(y*nx+x)*4
+					buffer.writeu32(pixels,index,rgba(readColor(index):Lerp(compacted,wear*0.74)))
+				end
+			end
+		end
+
+		-- Small rounded scuffs/embedded sand grains in irregular pockets.
+		-- Vary size, opacity, and ovalness; no repeated stamp or dark outline.
+		local marks=Random.new(seed+1829)
+		local function spot(u,z,rx,rz,opacity,shade)
+			local px=(u-boundsMin.X)/width*nx
+			local py=(z-boundsMin.Y)/length*ny
+			local sx,sy=rx/width*nx,rz/length*ny
+			for y=math.max(0,math.floor(py-sy)),math.min(ny-1,math.ceil(py+sy)) do
+				for x=math.max(0,math.floor(px-sx)),math.min(nx-1,math.ceil(px+sx)) do
+					local dx,dy=(x+0.5-px)/sx,(y+0.5-py)/sy
+					local d=dx*dx+dy*dy
+					if d<1 then
+						local coverage=math.clamp((1-d)*2.4,0,1)*opacity
+						local index=(y*nx+x)*4
+						buffer.writeu32(pixels,index,rgba(readColor(index):Lerp(shade,coverage)))
+					end
+				end
+			end
+		end
+		local z=marks:NextNumber(3,7)
+		while z<routeLength-3 do
+			local u=center(z)+marks:NextNumber(-3.5,3.5)
+			local spread=marks:NextNumber(0.7,1.9)
+			for j=1,marks:NextInteger(4,10) do
+				local a=marks:NextNumber(0,math.pi*2)
+				local d=math.sqrt(marks:NextNumber())*spread
+				local x=u+math.cos(a)*d
+				local pz=z+math.sin(a)*d*1.35
+				local rx=marks:NextNumber(0.15,0.38)
+				local rz=rx*marks:NextNumber(0.58,1.05)
+				if pz>0.5 and pz<routeLength-0.5 and math.abs(x-center(pz))+rx<routeWidth*0.40 then
+					local shade=baseColor:Lerp(Color3.fromRGB(152,110,65),marks:NextNumber(0.34,0.57))
+					spot(x,pz,rx,rz,marks:NextNumber(0.30,0.63),shade)
+					if marks:NextNumber()<0.25 then
+						spot(x+rx*0.6,pz+rz*0.7,rx*0.43,rz*0.38,0.22,baseColor:Lerp(Color3.fromRGB(255,237,173),0.60))
+					end
+				end
+			end
+			z+=marks:NextNumber(2.8,9.4)
+		end
+	end
 	image:WritePixelsBuffer(Vector2.zero,size,pixels)
 	local result, content = AssetService:CreateDataModelContentAsync(Content.fromObject(image))
 	assert(result==Enum.CreateContentResult.Success,"Dirt texture bake failed: "..tostring(result))
@@ -156,7 +232,7 @@ function Trail.Create(parent, name, startPosition, endPosition, width, topY, thi
 		local baked,meshContent=AssetService:CreateDataModelContentAsync(Content.fromObject(mesh))
 		assert(baked==Enum.CreateContentResult.Success,"Trail mesh bake failed: "..tostring(baked))
 		local texture=bakeTexture(span.X,span.Y,options.Color or Color3.fromRGB(187,119,76),
-			options.Seed or 504,options.FacetSize or 5.2,resources,options.Pattern)
+			options.Seed or 504,options.FacetSize or 5.2,resources,options.Pattern,lo,length,amplitude,width)
 		-- Keep the long, thin ribbon at full fidelity even when camera distance
 		-- changes; automatic simplification can distort its silhouette.
 		part=AssetService:CreateMeshPartAsync(meshContent,{
@@ -181,7 +257,7 @@ function Trail.Create(parent, name, startPosition, endPosition, width, topY, thi
 		part.CFrame=CFrame.fromMatrix(center,across,Vector3.yAxis,forward)
 		part:SetAttribute("WorldLayoutOwned",true)
 		part:SetAttribute("ForestKitAsset","ContinuousTexturedDirtTrail")
-		part:SetAttribute("SurfaceTreatment",if options.Pattern=="WavySand" then "BakedWavySand" else "BakedPolygonDirt")
+		part:SetAttribute("SurfaceTreatment",if options.Pattern=="WornGoldenSand" then "BakedWornGoldenSand" elseif options.Pattern=="WavySand" then "BakedWavySand" else "BakedPolygonDirt")
 		part.Parent=parent
 		return part
 	end)
