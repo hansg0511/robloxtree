@@ -1615,172 +1615,54 @@ end
 
 function ForestDesignLab.Build(parent: Instance, center: Vector3)
 	assert(RunService:IsStudio(), "ForestDesignLab is available only in Roblox Studio")
-	assert(parent ~= nil, "ForestDesignLab.Build requires a parent")
-	assert(typeof(center) == "Vector3", "ForestDesignLab.Build requires a world-space midpoint Vector3")
-
 	local root = Instance.new("Model")
 	root.Name = "ForestDesignLab"
 	markVisual(root)
 	root:SetAttribute("LabId", "Forest")
 	root:SetAttribute("Theme", "World1BrightWoodland")
-	root:SetAttribute("VariationCount", 2)
 	root:SetAttribute("BuildStatus", "Building")
-	root:SetAttribute("ControlledComparisonSchemaVersion", CONTROLLED_COMPARISON_CONFIG.SchemaVersion)
-	root:SetAttribute("ControlledComparisonsReady", false)
-	root:SetAttribute("CartoonSimComparisonSchemaVersion", CARTOON_SIM_COMPARISON_CONFIG.SchemaVersion)
-	root:SetAttribute("CartoonSimComparisonsReady", false)
-
 	local ok, result = pcall(function()
-		local softerCenter = center + SOFT_OFFSET
-		local chunkierCenter = center + CHUNKY_OFFSET
-		local softer, softerLanding, softerFocus, softerCount, softerParts =
-			buildVariation(root, "SofterStorybookClearing", softerCenter, "Softer")
-		local chunkier, chunkierLanding, chunkierFocus, chunkierCount, chunkierParts =
-			buildVariation(root, "ChunkierStorybookClearing", chunkierCenter, "Chunkier")
-		local assetSelection, assetSelectionMetadata = buildAssetSelectionShowcase(root, center)
-		local controlledComparisons: any = nil
-		local controlledComparisonInstanceCount = 0
-		local controlledComparisonBasePartCount = 0
-		local comparisonStage = Instance.new("Model")
-		comparisonStage.Name = "ControlledComparisonStaging"
-		markVisual(comparisonStage)
-		local comparisonBuildOk, comparisonResult = pcall(
-			buildControlledComparisons,
-			comparisonStage,
-			chunkier,
-			center
-		)
-		if comparisonBuildOk and type(comparisonResult) == "table" then
-			controlledComparisons = comparisonResult
-			for _, comparison in ipairs(comparisonStage:GetChildren()) do
-				comparison.Parent = root
-			end
-			root:SetAttribute("ControlledComparisonSchemaVersion",
-				comparisonStage:GetAttribute("ControlledComparisonSchemaVersion"))
-			root:SetAttribute("ControlledComparisonsReady",
-				comparisonStage:GetAttribute("ControlledComparisonsReady") == true)
-			root:SetAttribute("ControlledComparisonCount",
-				comparisonStage:GetAttribute("ControlledComparisonCount"))
-			root:SetAttribute("ControlledComparisonLayout",
-				comparisonStage:GetAttribute("ControlledComparisonLayout"))
-			for _, comparisonMetadata in pairs(controlledComparisons) do
-				controlledComparisonInstanceCount += comparisonMetadata.InstanceCount or 0
-				controlledComparisonBasePartCount += comparisonMetadata.BasePartCount or 0
-			end
+		local _, softerLanding, softerFocus, softerCount, softerParts =
+			buildVariation(root, "SofterStorybookClearing", center + SOFT_OFFSET, "Softer")
+		local _, chunkierLanding, chunkierFocus, chunkierCount, chunkierParts =
+			buildVariation(root, "ChunkierStorybookClearing", center + CHUNKY_OFFSET, "Chunkier")
+		local cLanding: CFrame? = nil
+		local cFocus: Vector3? = nil
+		local cCount = 0
+		local cParts = 0
+		local stage = Instance.new("Model")
+		stage.Name = "ForestCStaging"
+		stage.Parent = root
+		local cOk, cScene, landing, focus, count, parts = pcall(function()
+			local builder = require(script.Parent:WaitForChild("StuddedSapwoodForest"))
+			return builder.Build(stage, center + Vector3.new(0, 0, 290))
+		end)
+		if cOk and cScene and cScene:IsA("Model") and isValidCFrame(landing) and isValidVector3(focus) then
+			cScene.Parent = root
+			cLanding, cFocus, cCount, cParts = landing, focus, count, parts
 		else
-			warn("[ForestDesignLab] Controlled forest comparisons failed; Forest A/B and the asset catalog remain available: "
-				.. tostring(comparisonResult))
-			root:SetAttribute("ControlledComparisonsReady", false)
-			root:SetAttribute("ControlledComparisonCount", 0)
+			warn("[ForestDesignLab] Forest C unavailable; A/B retained: " .. tostring(cScene))
 		end
-		comparisonStage:Destroy()
-		root:SetAttribute("ControlledComparisonInstanceCount", controlledComparisonInstanceCount)
-		root:SetAttribute("ControlledComparisonBasePartCount", controlledComparisonBasePartCount)
-		root:SetAttribute("TotalInstanceCountIncludingControlledComparisons",
-			softerCount + chunkierCount + 1 + controlledComparisonInstanceCount)
-		root:SetAttribute("TotalBasePartCountIncludingControlledComparisons",
-			softerParts + chunkierParts + controlledComparisonBasePartCount)
-		root:SetAttribute("TotalInstanceCountIncludingAssetSelectionAndControlledComparisons",
-			softerCount + chunkierCount + 1 + controlledComparisonInstanceCount
-				+ (if assetSelectionMetadata and isFiniteNumber(assetSelectionMetadata.InstanceCount)
-					then assetSelectionMetadata.InstanceCount else 0))
-
-		local cartoonSimComparisons: any = nil
-		local cartoonSimComparisonInstanceCount = 0
-		local cartoonSimComparisonBasePartCount = 0
-		local cartoonSimStage = Instance.new("Model")
-		cartoonSimStage.Name = "CartoonSimComparisonStaging"
-		markVisual(cartoonSimStage)
-		local cartoonBuildOk, cartoonResult, cartoonInstanceCount, cartoonPartCount = pcall(
-			buildCartoonSimComparisons,
-			cartoonSimStage,
-			chunkier,
-			center
-		)
-		if cartoonBuildOk and type(cartoonResult) == "table" then
-			cartoonSimComparisons = cartoonResult
-			for _, comparison in ipairs(cartoonSimStage:GetChildren()) do
-				comparison.Parent = root
-			end
-			root:SetAttribute("CartoonSimComparisonSchemaVersion",
-				cartoonSimStage:GetAttribute("CartoonSimComparisonSchemaVersion"))
-			root:SetAttribute("CartoonSimComparisonsReady",
-				cartoonSimStage:GetAttribute("CartoonSimComparisonsReady") == true)
-			root:SetAttribute("CartoonSimComparisonCount",
-				cartoonSimStage:GetAttribute("CartoonSimComparisonCount"))
-			root:SetAttribute("CartoonSimComparisonLayout",
-				cartoonSimStage:GetAttribute("CartoonSimComparisonLayout"))
-			cartoonSimComparisonInstanceCount = if isFiniteNumber(cartoonInstanceCount) then cartoonInstanceCount else 0
-			cartoonSimComparisonBasePartCount = if isFiniteNumber(cartoonPartCount) then cartoonPartCount else 0
-		else
-			warn("[ForestDesignLab] Cartoon simulator comparisons failed; Forest A/B, prior comparisons, and the asset catalog remain available: "
-				.. tostring(cartoonResult))
-			root:SetAttribute("CartoonSimComparisonsReady", false)
-			root:SetAttribute("CartoonSimComparisonCount", 0)
-		end
-		cartoonSimStage:Destroy()
-		root:SetAttribute("CartoonSimComparisonInstanceCount", cartoonSimComparisonInstanceCount)
-		root:SetAttribute("CartoonSimComparisonBasePartCount", cartoonSimComparisonBasePartCount)
-		root:SetAttribute("TotalInstanceCountIncludingAssetSelectionAndAllComparisons",
-			softerCount + chunkierCount + 1 + controlledComparisonInstanceCount + cartoonSimComparisonInstanceCount
-				+ (if assetSelectionMetadata and isFiniteNumber(assetSelectionMetadata.InstanceCount)
-					then assetSelectionMetadata.InstanceCount else 0))
-		root:SetAttribute("TotalBasePartCountIncludingAllComparisons",
-			softerParts + chunkierParts + controlledComparisonBasePartCount + cartoonSimComparisonBasePartCount)
-
+		stage:Destroy()
+		root:SetAttribute("VariationCount", if cLanding then 3 else 2)
 		root:SetAttribute("BuildStatus", "Ready")
-		root:SetAttribute("AssetSelectionReady", assetSelection ~= nil)
-		root:SetAttribute("AssetSelectionInstanceCount",
-			if assetSelectionMetadata and isFiniteNumber(assetSelectionMetadata.InstanceCount)
-				then assetSelectionMetadata.InstanceCount else nil)
-		root:SetAttribute("TotalInstanceCountIncludingAssetSelection",
-			softerCount + chunkierCount + 1 + (if assetSelectionMetadata and isFiniteNumber(assetSelectionMetadata.InstanceCount)
-				then assetSelectionMetadata.InstanceCount else 0))
+		root:SetAttribute("TotalInstanceCount", softerCount + chunkierCount + cCount + 1)
+		root:SetAttribute("TotalBasePartCount", softerParts + chunkierParts + cParts)
 		root:SetAttribute("SofterStorybookInstanceCount", softerCount)
 		root:SetAttribute("ChunkierStorybookInstanceCount", chunkierCount)
 		root:SetAttribute("SofterStorybookBasePartCount", softerParts)
 		root:SetAttribute("ChunkierStorybookBasePartCount", chunkierParts)
-		root:SetAttribute("TotalInstanceCount", softerCount + chunkierCount + 1)
-		root:SetAttribute("TotalBasePartCount", softerParts + chunkierParts)
-
-		local metadata = {
-			Variations = {
-				Softer = softerLanding,
-				Chunkier = chunkierLanding,
-			},
-			FocusByVariation = {
-				Softer = softerFocus,
-				Chunkier = chunkierFocus,
-			},
-			Focus = (softerFocus + chunkierFocus) * 0.5,
-			InstanceCounts = {
-				Softer = softerCount,
-				Chunkier = chunkierCount,
-				Total = softerCount + chunkierCount + 1,
-			},
-			BasePartCounts = {
-				Softer = softerParts,
-				Chunkier = chunkierParts,
-				Total = softerParts + chunkierParts,
-			},
-			AssetSelection = if assetSelection and assetSelectionMetadata then {
-				LandingCFrame = assetSelectionMetadata.LandingCFrame,
-				FocusPosition = assetSelectionMetadata.FocusPosition,
-				InstanceCount = assetSelectionMetadata.InstanceCount,
-			} else nil,
-			ControlledComparisons = controlledComparisons,
-			CartoonSimComparisons = cartoonSimComparisons,
+		return {
+			Variations = {Softer=softerLanding,Chunkier=chunkierLanding,Studded=cLanding},
+			FocusByVariation = {Softer=softerFocus,Chunkier=chunkierFocus,Studded=cFocus},
+			Focus = (softerFocus + chunkierFocus)*0.5,
+			InstanceCounts = {Softer=softerCount,Chunkier=chunkierCount,Studded=cCount,Total=softerCount+chunkierCount+cCount+1},
+			BasePartCounts = {Softer=softerParts,Chunkier=chunkierParts,Studded=cParts,Total=softerParts+chunkierParts+cParts},
 		}
-		return metadata
 	end)
-
-	if not ok then
-		root:Destroy()
-		error(result, 2)
-	end
-
-	root.Parent = parent
-	return root, result
+	if not ok then root:Destroy(); error(result,2) end
+	root.Parent=parent
+	return root,result
 end
 
 return ForestDesignLab
