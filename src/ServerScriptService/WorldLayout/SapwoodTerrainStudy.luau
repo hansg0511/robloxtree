@@ -456,8 +456,8 @@ local function decorate(parent, origin, configuration)
 		warn("Sapwood approved fallen logs unavailable: "..tostring(gallery))
 	end
 
-	-- Vary pocket size and leave gaps. Grass roots sit directly on the grass
-	-- side of the seam; some foliage and low stones can overhang the sand.
+	-- Vary pocket size and leave gaps. Keep the stones near the seam, but
+	-- let grass spread naturally outward into the meadow.
 	local edgeAnchors={
 		{-40,-1,"Bush"},{-36,-1,"Grass"},{-29,1,"Stone"},
 		{-25,1,"Flower"},{-7,-1,"Grass"},{-3,-1,"Flower"},
@@ -465,6 +465,9 @@ local function decorate(parent, origin, configuration)
 		{29,1,"Flower"},{32,1,"Bush"},{47,1,"Grass"},
 	}
 	local edgeCount=0
+	-- Keep the old accent placements stable while deferring grass placement.
+	-- The old grass reservations are removed before the new rock/grass pass.
+	local grassRequests={}
 	local function placeAccent(z,side,kind,scale,angle,extraOffset)
 		local radius=if kind=="Bush" then 2.05*scale elseif kind=="Stone" then 0.85*scale else 0.45*scale
 		local offset=if kind=="Bush" then radius*0.77 elseif kind=="Stone" then radius*0.45 else 0.12
@@ -480,7 +483,9 @@ local function decorate(parent, origin, configuration)
 		elseif kind=="Flower" then
 			flower(roadside,pos,FLOWER_COLORS[edgeRandom:NextInteger(1,#FLOWER_COLORS)],scale)
 		else
-			Kit.RoadsideGrassTuft(roadside,pos,angle,scale,GRASS_SHADE,GRASS_LIGHT)
+			table.insert(grassRequests,{Z=z,Side=side,Scale=scale,Yaw=angle})
+			table.insert(edgePlaced,{Point=Vector2.new(x,z),Radius=radius,DeferredGrass=true})
+			return true
 		end
 		reserveEdge(x,z,radius)
 		return true
@@ -502,7 +507,8 @@ local function decorate(parent, origin, configuration)
 			end
 		end
 	end
-	-- Leave some grass between the larger vignettes, with irregular gaps.
+	-- Preserve the previous grass request distribution as a starting point,
+	-- then release those seam reservations so actual boulders get first choice.
 	for _,side in ipairs({-1,1}) do
 		local z=-44+edgeRandom:NextNumber(0,5)
 		while z<49 do
@@ -514,6 +520,57 @@ local function decorate(parent, origin, configuration)
 			z+=edgeRandom:NextNumber(5,13)
 		end
 	end
+	for i=#edgePlaced,1,-1 do
+		if edgePlaced[i].DeferredGrass then table.remove(edgePlaced,i) end
+	end
+
+	-- Real roadside boulders, not scaled-up pebble chips or flat slabs.
+	-- The radius constants are rounded up from the actual Kit 04b vertices.
+	-- At these scales the main rocks are approximately 4-6 studs across
+	-- and 2-4 studs high; use the approved sculpted silhouettes.
+	local boulderRandom=Random.new(90376)
+	local boulderSpecs={
+		{"medium_rock_a",2.00},
+		{"medium_rock_b",1.69},
+		{"tall_rock_b",1.69},
+		{"tall_rock_a",1.70},
+	}
+	local boulderAnchors={
+		{-43,1},{-30,-1},{-17,-1},{-2,1},
+		{10,-1},{21,1},{34,-1},{46,1},
+	}
+	local bigRockCount=0
+	local grassPockets={}
+	-- Check the full grass/rock footprint against the curved seam, including
+	-- the local slope, so neither is deliberately placed on the sand.
+	local function outsideTrail(x,z,radius,side)
+		for i=0,15 do
+			local angle=i*math.pi/8
+			local px=x+math.cos(angle)*radius
+			local pz=z+math.sin(angle)*radius
+			if side*(px-edgeX(pz,side))<0.04 then return false end
+		end
+		return true
+	end
+	for index,anchor in ipairs(boulderAnchors) do
+		local az,side=table.unpack(anchor)
+		local spec=boulderSpecs[(index-1)%#boulderSpecs+1]
+		local scale=boulderRandom:NextNumber(1.22,1.60)
+		local radius=spec[2]*scale
+		for attempt=1,28 do
+			local z=az+boulderRandom:NextNumber(-5.8,5.8)
+			local x=edgeX(z,side)+side*(radius*1.10+boulderRandom:NextNumber(0.08,1.30))
+			if edgeClear(x,z,radius,side,0) and outsideTrail(x,z,radius,side) then
+				Kit.Rock04(roadside,edgePosition(x,z),boulderRandom:NextNumber(0,math.pi*2),scale,spec[1])
+				reserveEdge(x,z,radius)
+				table.insert(grassPockets,{Z=z,Side=side,Radius=radius})
+				bigRockCount+=1
+				break
+			end
+		end
+	end
+	roadside:SetAttribute("LargeEdgeRocksPlaced",bigRockCount)
+
 	-- Extra pebble pockets hug the seam; use the same clearance checks
 	-- and leave the existing plant and in-trail placements untouched.
 	local extraPebbles=0
@@ -584,6 +641,45 @@ local function decorate(parent, origin, configuration)
 	end
 	roadside:SetAttribute("AdditionalSeamChipsPlaced",additionalChips)
 	roadside:SetAttribute("AdditionalSeamRocksPlaced",additionalRocks)
+
+	-- Grass occupies a real, irregular strip of meadow, not a decorative
+	-- line tracing the path. Separate random stream from all stone placement.
+	local grassRandom=Random.new(90377)
+	local grassCount=0
+	local function tryGrass(z,side,scale,yaw,distance)
+		-- Folded leaf tips reach roughly 0.67*scale; leave a full margin.
+		local radius=0.76*scale
+		local x=edgeX(z,side)+side*distance
+		if not edgeClear(x,z,radius,side,0) or not outsideTrail(x,z,radius,side) then return false end
+		Kit.RoadsideGrassTuft(roadside,edgePosition(x,z),yaw,scale,GRASS_SHADE,GRASS_LIGHT)
+		reserveEdge(x,z,radius)
+		grassCount+=1
+		return true
+	end
+	for _,request in ipairs(grassRequests) do
+		for attempt=1,10 do
+			local z=request.Z+grassRandom:NextNumber(-2.6,2.6)
+			local distance=if grassRandom:NextNumber()<0.35 then grassRandom:NextNumber(1.0,2.4)
+				else grassRandom:NextNumber(2.5,6.3)
+			if tryGrass(z,request.Side,request.Scale,request.Yaw,distance) then break end
+		end
+	end
+	-- A few wider drifts grow around boulders and extend farther into grass.
+	-- Uneven patch sizes, offset and distance avoid a second parallel row.
+	for _,pocket in ipairs(grassPockets) do
+		local target=grassRandom:NextInteger(3,6)
+		local accepted=0
+		for attempt=1,24 do
+			if accepted>=target then break end
+			local z=pocket.Z+grassRandom:NextNumber(-5.0,5.0)
+			local scale=grassRandom:NextNumber(0.72,1.25)
+			local distance=grassRandom:NextNumber(1.2,7.5)
+			if tryGrass(z,pocket.Side,scale,grassRandom:NextNumber(0,math.pi*2),distance) then
+				accepted+=1
+			end
+		end
+	end
+	roadside:SetAttribute("MeadowEdgeGrassPlaced",grassCount)
 	-- Only new roadside geometry is migrated; preserve approved meadow props.
 	for _,part in ipairs(roadside:GetDescendants()) do
 		if part:IsA("BasePart") then
