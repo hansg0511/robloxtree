@@ -52,12 +52,13 @@ function Appearance.Capture(model)
 			table.insert(pieces,{Name=part.Name,Size=size,Frame=relative,Shape=part.Shape,
 				Color=part.Color,Material=if part.Material==Enum.Material.SmoothPlastic then Enum.Material.Plastic else part.Material,
 				MaterialVariant=part.MaterialVariant,Transparency=part.Transparency,Reflectance=0,
+				CastShadow=part.CastShadow,
 				FaceTypes=faceTypes,Surfaces=surfaces})
 		end
 	end
 	if #pieces==0 then return nil end
 	local center=(low+high)/2
-	for _,piece in ipairs(pieces) do piece.Frame-=center end
+	for _,piece in ipairs(pieces) do piece.Frame=piece.Frame-center end
 	return {Pieces=pieces,Dimensions=high-low},basis*CFrame.new(center)
 end
 
@@ -85,7 +86,7 @@ function Appearance.Build(recipe,parent,frame,scale,anchored)
 		part.CanCollide=false
 		part.CanTouch=false
 		part.CanQuery=false
-		part.CastShadow=true
+		part.CastShadow=piece.CastShadow~=false
 		for _,face in ipairs(FACES) do part[face]=piece.FaceTypes[face] end
 		part.Size=piece.Size*scale
 		part.CFrame=frame*CFrame.new(piece.Frame.Position*scale)*piece.Frame.Rotation
