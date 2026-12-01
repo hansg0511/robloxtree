@@ -280,8 +280,8 @@ local function configurePart(part, name)
 	part.CanQuery = false
 	part.CastShadow = false
 	part.Material = Enum.Material.Plastic
-	part.TopSurface = Enum.SurfaceType.Smooth
-	part.BottomSurface = Enum.SurfaceType.Smooth
+	-- Remove studs on every face; keep the native Plastic material.
+	OakLogAppearance.SetSmoothSurfaces(part)
 	return part
 end
 
@@ -292,16 +292,6 @@ local function createFlightVisual(startCFrame, barkColor, cutEndColor, speciesId
 	local body = configurePart(Instance.new("Part"), "Body")
 	body.Size = Vector3.new(CARRY_LOG_LENGTH, CARRY_LOG_DIAMETER, CARRY_LOG_DIAMETER)
 	body.Color = barkColor
-	if speciesId == "Oak" then
-		OakLogAppearance.SetSmoothSurfaces(body)
-	else
-		body.TopSurface = Enum.SurfaceType.Studs
-		body.BottomSurface = Enum.SurfaceType.Inlet
-		body.FrontSurface = Enum.SurfaceType.Studs
-		body.BackSurface = Enum.SurfaceType.Studs
-		body.LeftSurface = Enum.SurfaceType.Studs
-		body.RightSurface = Enum.SurfaceType.Studs
-	end
 	body.Parent = model
 
 	local caps = {}
@@ -320,8 +310,18 @@ local function createFlightVisual(startCFrame, barkColor, cutEndColor, speciesId
 	local barkAccents = {}
 	local barkAccentDefinitions = {}
 	local endGrain = {}
-	if speciesId == "Oak" then
-		local palette = OakLogAppearance.Palette
+	-- Reuse the compact Oak visual geometry for all flight species, tinted
+	-- using the existing server-provided species colors. Keep the same
+	-- bounded detail count as Oak and the existing animated scaling.
+	do
+		local palette = if speciesId == "Oak" then OakLogAppearance.Palette else {
+			Bark = barkColor,
+			BarkHighlight = barkColor:Lerp(Color3.new(1,1,1),0.16),
+			BarkShadow = barkColor:Lerp(Color3.new(0,0,0),0.24),
+			CutEnd = cutEndColor,
+			CutRing = cutEndColor:Lerp(barkColor,0.32),
+			CutRingShadow = cutEndColor:Lerp(barkColor,0.63),
+		}
 		barkAccentDefinitions = OakLogAppearance.GetBarkStripDefinitions(
 			CARRY_LOG_LENGTH,
 			CARRY_LOG_DIAMETER,
