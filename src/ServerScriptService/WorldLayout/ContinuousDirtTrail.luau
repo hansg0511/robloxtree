@@ -60,6 +60,7 @@ local function bakeTexture(width, length, baseColor, seed, facetSize, resources,
 		local tones = {-0.075,-0.04,-0.017,0,0.025,0.052,0.085}
 		local function paint(a,b,c)
 			local tone = tones[random:NextInteger(1,#tones)]
+			if pattern=="WornGoldenSand" then tone*=0.36 end
 			local color = Color3.new(math.clamp(baseColor.R*(1+tone),0,1),
 				math.clamp(baseColor.G*(1+tone),0,1),math.clamp(baseColor.B*(1+tone),0,1))
 			local value = rgba(color)
@@ -93,11 +94,11 @@ local function bakeTexture(width, length, baseColor, seed, facetSize, resources,
 		end
 		local function wearAt(x,z)
 			local drift=math.noise(z*0.065,phase,12)*3.3
-			local halfWidth=2.7+math.noise(z*0.09,phase,22)*1.65
+			local halfWidth=3.7+math.noise(z*0.09,phase,22)*2.2
 			local cross=(x-center(z)-drift)/math.max(1.2,halfWidth)
 			local edge=math.clamp(1-math.abs(cross),0,1)
-			local patches=math.clamp((math.noise(x*0.17,z*0.15,phase)+0.24)*2.4,0,1)
-			local breaks=math.clamp((math.noise(z*0.075,phase,31)+0.20)*2.6,0,1)
+			local patches=math.clamp((math.noise(x*0.19,z*0.15,phase)+0.39)*2.8,0,1)
+			local breaks=math.clamp((math.noise(z*0.075,phase,31)+0.30)*3.0,0,1)
 			return edge*patches*breaks
 		end
 		local function readColor(index)
@@ -105,7 +106,7 @@ local function bakeTexture(width, length, baseColor, seed, facetSize, resources,
 			return Color3.fromRGB(bit32.band(v,255),bit32.band(bit32.rshift(v,8),255),
 				bit32.band(bit32.rshift(v,16),255))
 		end
-		local compacted=baseColor:Lerp(Color3.fromRGB(167,119,63),0.46)
+		local compacted=baseColor:Lerp(Color3.fromRGB(161,110,55),0.66)
 		for y=0,ny-1 do
 			local z=boundsMin.Y+(y+0.5)/ny*length
 			for x=0,nx-1 do
@@ -113,7 +114,7 @@ local function bakeTexture(width, length, baseColor, seed, facetSize, resources,
 				local wear=wearAt(u,z)
 				if wear>0 then
 					local index=(y*nx+x)*4
-					buffer.writeu32(pixels,index,rgba(readColor(index):Lerp(compacted,wear*0.74)))
+					buffer.writeu32(pixels,index,rgba(readColor(index):Lerp(compacted,wear*0.92)))
 				end
 			end
 		end
@@ -146,11 +147,11 @@ local function bakeTexture(width, length, baseColor, seed, facetSize, resources,
 				local d=math.sqrt(marks:NextNumber())*spread
 				local x=u+math.cos(a)*d
 				local pz=z+math.sin(a)*d*1.35
-				local rx=marks:NextNumber(0.15,0.38)
+				local rx=marks:NextNumber(0.25,0.56)
 				local rz=rx*marks:NextNumber(0.58,1.05)
 				if pz>0.5 and pz<routeLength-0.5 and math.abs(x-center(pz))+rx<routeWidth*0.40 then
-					local shade=baseColor:Lerp(Color3.fromRGB(152,110,65),marks:NextNumber(0.34,0.57))
-					spot(x,pz,rx,rz,marks:NextNumber(0.30,0.63),shade)
+					local shade=baseColor:Lerp(Color3.fromRGB(152,110,65),marks:NextNumber(0.56,0.78))
+					spot(x,pz,rx,rz,marks:NextNumber(0.66,0.88),shade)
 					if marks:NextNumber()<0.25 then
 						spot(x+rx*0.6,pz+rz*0.7,rx*0.43,rz*0.38,0.22,baseColor:Lerp(Color3.fromRGB(255,237,173),0.60))
 					end
@@ -162,7 +163,7 @@ local function bakeTexture(width, length, baseColor, seed, facetSize, resources,
 	image:WritePixelsBuffer(Vector2.zero,size,pixels)
 	local result, content = AssetService:CreateDataModelContentAsync(Content.fromObject(image))
 	assert(result==Enum.CreateContentResult.Success,"Dirt texture bake failed: "..tostring(result))
-	return content
+	return content,image
 end
 
 function Trail.Create(parent, name, startPosition, endPosition, width, topY, thickness, amplitude, options)
@@ -231,7 +232,7 @@ function Trail.Create(parent, name, startPosition, endPosition, width, topY, thi
 		end
 		local baked,meshContent=AssetService:CreateDataModelContentAsync(Content.fromObject(mesh))
 		assert(baked==Enum.CreateContentResult.Success,"Trail mesh bake failed: "..tostring(baked))
-		local texture=bakeTexture(span.X,span.Y,options.Color or Color3.fromRGB(187,119,76),
+		local texture,colorImage=bakeTexture(span.X,span.Y,options.Color or Color3.fromRGB(187,119,76),
 			options.Seed or 504,options.FacetSize or 5.2,resources,options.Pattern,lo,length,amplitude,width)
 		-- Keep the long, thin ribbon at full fidelity even when camera distance
 		-- changes; automatic simplification can distort its silhouette.
@@ -249,6 +250,39 @@ function Trail.Create(parent, name, startPosition, endPosition, width, topY, thi
 		part.Color=Color3.new(1,1,1)
 		part.Material=Enum.Material.SmoothPlastic
 		part.TextureContent=texture
+		if options.Pattern=="WornGoldenSand" then
+			-- Keep the baked texture as a fallback. The PBR appearance uses
+			-- full roughness and zero metalness, local to this mesh only.
+			part.Material=Enum.Material.Sand
+			part.Reflectance=0
+			local appearance
+			local matteOk,matteError=pcall(function()
+				local function solidMap(value)
+					local image=assert(AssetService:CreateEditableImage({Size=Vector2.new(16,16)}),"Matte map budget exhausted")
+					table.insert(resources,image)
+					local bytes=buffer.create(16*16*4)
+					local packed=value+value*256+value*65536+255*16777216
+					for i=0,255 do buffer.writeu32(bytes,i*4,packed) end
+					image:WritePixelsBuffer(Vector2.zero,image.Size,bytes)
+					return image
+				end
+				local roughness=solidMap(255)
+				local metalness=solidMap(0)
+				appearance=AssetService:CreateSurfaceAppearanceAsync({
+					ColorMap=Content.fromObject(colorImage),
+					RoughnessMap=Content.fromObject(roughness),
+					MetalnessMap=Content.fromObject(metalness),
+				})
+				assert(appearance,"Matte appearance creation failed")
+				appearance.Name="MatteSandAppearance"
+				appearance.Parent=part
+			end)
+			if not matteOk then
+				if appearance then appearance:Destroy() end
+				warn("Sapwood matte PBR unavailable; using sand material: "..tostring(matteError))
+			end
+			part:SetAttribute("MatteSurfaceStatus",if matteOk then "RoughNonMetallic" else "SandMaterialFallback")
+		end
 		-- Separate the visible top from neighboring native route surfaces,
 		-- especially the overlapping WestFork entrance. Collision stays put.
 		local visualLift = options.VisualLift or 0.04
