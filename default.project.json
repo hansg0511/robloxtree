@@ -35,7 +35,7 @@
         "$ignoreUnknownInstances": false
       },
       "$properties": {
-        "CameraMaxZoomDistance": 128.0,
+        "CameraMaxZoomDistance": 40.0,
         "GameSettingsAvatar": "R6"
       }
     }
