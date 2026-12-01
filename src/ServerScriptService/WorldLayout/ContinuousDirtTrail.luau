@@ -163,7 +163,7 @@ local function bakeTexture(width, length, baseColor, seed, facetSize, resources,
 	image:WritePixelsBuffer(Vector2.zero,size,pixels)
 	local result, content = AssetService:CreateDataModelContentAsync(Content.fromObject(image))
 	assert(result==Enum.CreateContentResult.Success,"Dirt texture bake failed: "..tostring(result))
-	return content,image
+	return content
 end
 
 function Trail.Create(parent, name, startPosition, endPosition, width, topY, thickness, amplitude, options)
@@ -232,7 +232,7 @@ function Trail.Create(parent, name, startPosition, endPosition, width, topY, thi
 		end
 		local baked,meshContent=AssetService:CreateDataModelContentAsync(Content.fromObject(mesh))
 		assert(baked==Enum.CreateContentResult.Success,"Trail mesh bake failed: "..tostring(baked))
-		local texture,colorImage=bakeTexture(span.X,span.Y,options.Color or Color3.fromRGB(187,119,76),
+		local texture=bakeTexture(span.X,span.Y,options.Color or Color3.fromRGB(187,119,76),
 			options.Seed or 504,options.FacetSize or 5.2,resources,options.Pattern,lo,length,amplitude,width)
 		-- Keep the long, thin ribbon at full fidelity even when camera distance
 		-- changes; automatic simplification can distort its silhouette.
@@ -248,41 +248,13 @@ function Trail.Create(parent, name, startPosition, endPosition, width, topY, thi
 		part.CanQuery=false
 		part.CastShadow=false
 		part.Color=Color3.new(1,1,1)
-		part.Material=Enum.Material.SmoothPlastic
+		-- The baked mesh texture is the verified working content path.
+		-- Runtime SurfaceAppearance maps produced a missing-texture pattern
+		-- on the client, so do not attach them to this trail.
+		part.Material=Enum.Material.Sand
+		part.Reflectance=0
 		part.TextureContent=texture
-		if options.Pattern=="WornGoldenSand" then
-			-- Keep the baked texture as a fallback. The PBR appearance uses
-			-- full roughness and zero metalness, local to this mesh only.
-			part.Material=Enum.Material.Sand
-			part.Reflectance=0
-			local appearance
-			local matteOk,matteError=pcall(function()
-				local function solidMap(value)
-					local image=assert(AssetService:CreateEditableImage({Size=Vector2.new(16,16)}),"Matte map budget exhausted")
-					table.insert(resources,image)
-					local bytes=buffer.create(16*16*4)
-					local packed=value+value*256+value*65536+255*16777216
-					for i=0,255 do buffer.writeu32(bytes,i*4,packed) end
-					image:WritePixelsBuffer(Vector2.zero,image.Size,bytes)
-					return image
-				end
-				local roughness=solidMap(255)
-				local metalness=solidMap(0)
-				appearance=AssetService:CreateSurfaceAppearanceAsync({
-					ColorMap=Content.fromObject(colorImage),
-					RoughnessMap=Content.fromObject(roughness),
-					MetalnessMap=Content.fromObject(metalness),
-				})
-				assert(appearance,"Matte appearance creation failed")
-				appearance.Name="MatteSandAppearance"
-				appearance.Parent=part
-			end)
-			if not matteOk then
-				if appearance then appearance:Destroy() end
-				warn("Sapwood matte PBR unavailable; using sand material: "..tostring(matteError))
-			end
-			part:SetAttribute("MatteSurfaceStatus",if matteOk then "RoughNonMetallic" else "SandMaterialFallback")
-		end
+		part:SetAttribute("MatteSurfaceStatus","NativeSandWithBakedTexture")
 		-- Separate the visible top from neighboring native route surfaces,
 		-- especially the overlapping WestFork entrance. Collision stays put.
 		local visualLift = options.VisualLift or 0.04
