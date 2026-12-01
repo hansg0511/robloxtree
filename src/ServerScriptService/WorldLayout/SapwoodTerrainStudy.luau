@@ -5,7 +5,7 @@
 local SapwoodTerrainStudy = {}
 
 -- Keep the lighter palette and use the earlier Dev Gallery cartoon grass
--- texture over a clean SmoothPlastic base; realistic native Grass was rejected.
+-- texture over a matte Sand base; realistic native Grass was rejected.
 local GRASS = Color3.fromRGB(151, 203, 126)
 local LEDGE_GRASS = Color3.fromRGB(144, 195, 116)
 local HIGH_GRASS = Color3.fromRGB(155, 205, 132)
@@ -753,7 +753,8 @@ function SapwoodTerrainStudy.Create(forestFolder, ground, forestConfiguration)
 	-- grass skirt under the stepped scenery. No progression/interaction changes.
 	ground.Size = Vector3.new(156, ground.Size.Y, 126)
 	ground.Color = GRASS
-	ground.Material = Enum.Material.SmoothPlastic
+	ground.Material = Enum.Material.Sand
+	ground.Reflectance = 0
 	applyCartoonTexture(ground, Enum.NormalId.Top)
 	ground:SetAttribute("SapwoodSurfaceTreatment", "CartoonGrassTexture")
 	ground:SetAttribute("SapwoodGrassTextureId", CARTOON_TEXTURE)
