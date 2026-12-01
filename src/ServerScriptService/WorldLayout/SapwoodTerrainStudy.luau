@@ -282,27 +282,41 @@ local function decorate(parent, origin, configuration)
 	trailStones.Parent = folder
 	local scatter = Random.new(41201)
 	local names = {"path_pebble_a","path_pebble_b","path_pebble_c"}
-	-- Smaller gray stone chips on pale sand, in loose irregular groups.
-	-- Keep the entire scatter inside the curved path and off its joins.
+	-- Uneven, naturally clustered chips across the whole path, not a border
+	-- or regular row. Keep long empty stretches and vary cluster density.
 	local trailStoneColors = {Color3.fromRGB(143,151,151),Color3.fromRGB(167,169,159),Color3.fromRGB(130,139,145)}
+	local sandChipColors = {Color3.fromRGB(217,180,108),Color3.fromRGB(233,201,137)}
 	local placedTrailStones = {}
 	local pebbleCountOnTrail = 0
-	for group = 1, 20 do
-		local z = -43 + (group-1)*(90/19) + scatter:NextNumber(-1.5,1.5)
+	local topY = Layout.PATH_SURFACE_Y+Layout.STUDIO_SAPWOOD_PATH_RISE+Layout.STUDIO_SAPWOOD_PATH_VISUAL_LIFT
+	local z = -43 + scatter:NextNumber(0,5)
+	while z<52 do
 		local centerX = Kit.TrailOffset((z+54)/117,6.5)
-		local side = if scatter:NextInteger(0,1)==0 then -1 else 1
-		local x = centerX + side*scatter:NextNumber(2.7,5.7)
-		for j = 1, scatter:NextInteger(2,4) do
+		local offset = scatter:NextNumber(-6.0,6.0)
+		-- Some pockets are in the worn middle, some off-center. No edge bias.
+		if scatter:NextNumber()<0.45 then offset*=0.45 end
+		local x = centerX + offset
+		local spread = scatter:NextNumber(0.8,2.3)
+		local count = scatter:NextInteger(2,5)
+		if scatter:NextNumber()<0.25 then count=1 end
+		for j = 1, count do
 			local yaw = scatter:NextNumber(0,math.pi*2)
-			local scale = scatter:NextNumber(1.8,3.2)
+			local scale = scatter:NextNumber(1.15,2.65)
+			if j==1 and scatter:NextNumber()<0.32 then
+				scale = scatter:NextNumber(3.1,4.0)
+			end
 			local variant = scatter:NextInteger(1,#names)
 			local radius = ({0.30,0.23,0.16})[variant]*scale
-			for attempt = 1, 8 do
-				local px = x + scatter:NextNumber(-2.1,2.1)
-				local pz = z + scatter:NextNumber(-2.0,2.0)
+			local colors = if scatter:NextNumber()<0.22 then sandChipColors else trailStoneColors
+			local color = colors[scatter:NextInteger(1,#colors)]
+			for attempt = 1, 12 do
+				local angle = scatter:NextNumber(0,math.pi*2)
+				local distance = math.sqrt(scatter:NextNumber())*spread
+				local px = x+math.cos(angle)*distance
+				local pz = z+math.sin(angle)*distance*1.35
 				local trailCenter = Kit.TrailOffset((pz+54)/117,6.5)
 				local point = Vector2.new(px,pz)
-				local free = math.abs(px-trailCenter)+radius<7.7
+				local free = pz>-49 and pz<56 and math.abs(px-trailCenter)+radius<7.7
 				for _,stone in ipairs(placedTrailStones) do
 					if (point-stone.Point).Magnitude<radius+stone.Radius+0.12 then
 						free=false
@@ -310,15 +324,16 @@ local function decorate(parent, origin, configuration)
 					end
 				end
 				if free then
-					local topY = Layout.PATH_SURFACE_Y+Layout.STUDIO_SAPWOOD_PATH_RISE+Layout.STUDIO_SAPWOOD_PATH_VISUAL_LIFT
 					Kit.Rock04(trailStones,Vector3.new(origin.X+px,topY+0.02,origin.Z+pz),
-						yaw,scale,names[variant],trailStoneColors[(group+j-1)%#trailStoneColors+1])
+						yaw,scale,names[variant],color)
 					table.insert(placedTrailStones,{Point=point,Radius=radius})
 					pebbleCountOnTrail+=1
 					break
 				end
 			end
 		end
+		-- Deliberately alternate tight pockets and larger empty gaps randomly.
+		z+=if scatter:NextNumber()<0.68 then scatter:NextNumber(2.5,6.5) else scatter:NextNumber(9,16)
 	end
 	trailStones:SetAttribute("PebblesPlaced",pebbleCountOnTrail)
 
