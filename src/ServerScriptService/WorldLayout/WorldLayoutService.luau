@@ -1048,9 +1048,9 @@ local function buildWorld()
 			local rise = Configuration.STUDIO_SAPWOOD_PATH_RISE
 			local trailTop = Configuration.PATH_SURFACE_Y + rise
 			local trailThickness = Configuration.PATH_THICKNESS + rise
-			-- A + P2: golden sand with light sandstone pebbles. Keep fallback
+			-- Golden sand with compacted wear and scattered gray chips. Keep fallback
 			-- sand-colored as well, without adding separate texture decals.
-			local pathColor = Color3.fromRGB(235,207,132)
+			local pathColor = Color3.fromRGB(237,193,103)
 			local collisionTrail = require(script.Parent.ForestBuildingKit).CurvedTrail(pathFolder, "SapwoodCurvedTrail",
 				segment.Start, join, segment.Width, trailTop,
 				trailThickness, 6.5, pathColor, Enum.Material.SmoothPlastic, true)
@@ -1059,9 +1059,9 @@ local function buildWorld()
 					segment.Start, join, segment.Width, trailTop,
 					trailThickness, 6.5, {
 						Color = pathColor,
-						Pattern = "WavySand",
+						Pattern = "WornGoldenSand",
 						VisualLift = Configuration.STUDIO_SAPWOOD_PATH_VISUAL_LIFT,
-						FacetSize = 5.2,
+						FacetSize = 4.4,
 						Seed = 504,
 					})
 			end)
