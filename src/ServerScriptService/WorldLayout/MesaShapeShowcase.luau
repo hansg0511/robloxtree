@@ -7,6 +7,7 @@
 -- Gallery parts stay visual-only. Production collision is generated separately as
 -- a filled vertical prism that follows each formation's exact base outline.
 local MesaShapeShowcase = {}
+local CliffBackdrop = require(script.Parent.CliffBackdrop)
 
 local EPSILON = 1e-4
 local TAU = math.pi * 2
@@ -891,6 +892,12 @@ local function createFormation(parent, origin, config, kind, productionOptions)
 			dressProductionCap(formation,capOutline,anchor,capTopY,config,productionOptions))
 	end
 	formation.Parent = parent
+	if isProduction and productionOptions.BackdropBatch then
+		table.insert(productionOptions.BackdropBatch,{
+			Model=formation, Base=baseOutline, Anchor=anchor,
+			FloorY=origin.Y, Height=capTopY-origin.Y, Phase=config.Phase,
+		})
+	end
 	return formation, capTopY
 end
 
@@ -1574,6 +1581,7 @@ function MesaShapeShowcase.CreateProductionMixedJunction(parent, configuration)
 	junction:SetAttribute("ConnectedTerminalCoreA", endpointA.Center)
 	junction:SetAttribute("ConnectedTerminalCoreB", endpointB.Center)
 
+	local backdropBatch = if CliffBackdrop.Enabled(origin) then {} else nil
 	local variationRandom = Random.new(getStableProductionSeed(configuration.Name .. "JunctionVariation"))
 	for _, source in ipairs(sources) do
 		local config = copyAndVary(source, variationRandom, source.ProfileKind)
@@ -1582,8 +1590,10 @@ function MesaShapeShowcase.CreateProductionMixedJunction(parent, configuration)
 			OrientationYaw = 0,
 			RunName = configuration.Name,
 			EnableCollision = true,
+			BackdropBatch = backdropBatch,
 		})
 	end
+	if backdropBatch then CliffBackdrop.Apply(junction,backdropBatch) end
 	junction.Parent = parent
 	return #sources, estimatedParts
 end
@@ -1749,6 +1759,7 @@ function MesaShapeShowcase.CreateProductionMixedRun(parent, configuration)
 
 		local random = Random.new(getStableProductionSeed(configuration.Name .. "TileVariation" .. tostring(tileIndex)))
 		local profileSequence = table.create(#forms)
+		local backdropBatch = if CliffBackdrop.Enabled(origin) then {} else nil
 		local dressingCount=0
 		local worldDressingCount=parent:GetAttribute("World1CliffTopDressingPartCount") or 0
 		for formationIndex, source in ipairs(forms) do
@@ -1779,6 +1790,7 @@ function MesaShapeShowcase.CreateProductionMixedRun(parent, configuration)
 				EnableCollision = true,
 				Dressing = dressing,
 				DressingSide = side,
+				BackdropBatch = backdropBatch,
 			})
 			dressingCount+=formation:GetAttribute("CliffTopDressingPartCount") or 0
 		end
@@ -1786,6 +1798,7 @@ function MesaShapeShowcase.CreateProductionMixedRun(parent, configuration)
 		tile:SetAttribute("ProfileSequence", table.concat(profileSequence, ","))
 		tile:SetAttribute("CliffTopDressingPartCount",dressingCount)
 		parent:SetAttribute("World1CliffTopDressingPartCount",worldDressingCount+dressingCount)
+		if backdropBatch then CliffBackdrop.Apply(tile,backdropBatch) end
 		tile.Parent = parent
 	end
 
