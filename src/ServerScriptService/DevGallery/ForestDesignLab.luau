@@ -1662,20 +1662,42 @@ function ForestDesignLab.Build(parent: Instance, center: Vector3)
 			warn("[ForestDesignLab] Forest D unavailable; other variants retained: "..tostring(dScene))
 		end
 		dStage:Destroy()
-		root:SetAttribute("VariationCount", 2+(if cLanding then 1 else 0)+(if dLanding then 1 else 0))
+		local bambooBrickLanding,bambooBrickFocus,bambooBrickCount,bambooBrickParts
+		local bambooMeshLanding,bambooMeshFocus,bambooMeshCount,bambooMeshParts
+		local function buildBamboo(brick,location)
+			local stage=Instance.new("Model")
+			stage.Name="BambooStudyStaging"
+			stage.Parent=root
+			local ok,scene,landing,focus,count,parts=pcall(function()
+				local builder=require(script.Parent:WaitForChild("BambooForestStudy",10))
+				return builder.Build(stage,location,brick)
+			end)
+			if ok and scene and scene:IsA("Model") and isValidCFrame(landing) and isValidVector3(focus) then
+				scene.Parent=root
+				stage:Destroy()
+				return landing,focus,count,parts
+			end
+			warn("[ForestDesignLab] Bamboo study unavailable: "..tostring(scene))
+			stage:Destroy()
+			return nil,nil,0,0
+		end
+		bambooBrickLanding,bambooBrickFocus,bambooBrickCount,bambooBrickParts=buildBamboo(true,center+Vector3.new(0,0,650))
+		bambooMeshLanding,bambooMeshFocus,bambooMeshCount,bambooMeshParts=buildBamboo(false,center+Vector3.new(550,0,650))
+		root:SetAttribute("VariationCount", 2+(if cLanding then 1 else 0)+(if dLanding then 1 else 0)
+			+(if bambooBrickLanding then 1 else 0)+(if bambooMeshLanding then 1 else 0))
 		root:SetAttribute("BuildStatus", "Ready")
-		root:SetAttribute("TotalInstanceCount", softerCount + chunkierCount + cCount + dCount + 1)
-		root:SetAttribute("TotalBasePartCount", softerParts + chunkierParts + cParts + dParts)
+		root:SetAttribute("TotalInstanceCount", softerCount + chunkierCount + cCount + dCount + bambooBrickCount + bambooMeshCount + 1)
+		root:SetAttribute("TotalBasePartCount", softerParts + chunkierParts + cParts + dParts + bambooBrickParts + bambooMeshParts)
 		root:SetAttribute("SofterStorybookInstanceCount", softerCount)
 		root:SetAttribute("ChunkierStorybookInstanceCount", chunkierCount)
 		root:SetAttribute("SofterStorybookBasePartCount", softerParts)
 		root:SetAttribute("ChunkierStorybookBasePartCount", chunkierParts)
 		return {
-			Variations = {Softer=softerLanding,Chunkier=chunkierLanding,Studded=cLanding,Mesh=dLanding},
-			FocusByVariation = {Softer=softerFocus,Chunkier=chunkierFocus,Studded=cFocus,Mesh=dFocus},
+			Variations = {Softer=softerLanding,Chunkier=chunkierLanding,Studded=cLanding,Mesh=dLanding,BambooBrick=bambooBrickLanding,BambooMesh=bambooMeshLanding},
+			FocusByVariation = {Softer=softerFocus,Chunkier=chunkierFocus,Studded=cFocus,Mesh=dFocus,BambooBrick=bambooBrickFocus,BambooMesh=bambooMeshFocus},
 			Focus = (softerFocus + chunkierFocus)*0.5,
-			InstanceCounts = {Softer=softerCount,Chunkier=chunkierCount,Studded=cCount,Mesh=dCount,Total=softerCount+chunkierCount+cCount+dCount+1},
-			BasePartCounts = {Softer=softerParts,Chunkier=chunkierParts,Studded=cParts,Mesh=dParts,Total=softerParts+chunkierParts+cParts+dParts},
+			InstanceCounts = {Softer=softerCount,Chunkier=chunkierCount,Studded=cCount,Mesh=dCount,BambooBrick=bambooBrickCount,BambooMesh=bambooMeshCount,Total=softerCount+chunkierCount+cCount+dCount+bambooBrickCount+bambooMeshCount+1},
+			BasePartCounts = {Softer=softerParts,Chunkier=chunkierParts,Studded=cParts,Mesh=dParts,BambooBrick=bambooBrickParts,BambooMesh=bambooMeshParts,Total=softerParts+chunkierParts+cParts+dParts+bambooBrickParts+bambooMeshParts},
 		}
 	end)
 	if not ok then root:Destroy(); error(result,2) end
