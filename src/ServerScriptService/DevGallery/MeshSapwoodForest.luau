@@ -122,86 +122,39 @@ function MeshForest.Build(parent,center)
 	end
 	scene:SetAttribute("PathSurfaceStatus",path:GetAttribute("SapwoodTrailStatus"))
 
-	-- Baked cliff parts belong to tiles, not to the individual hidden cores.
-	-- Select nearby formations using those original core markers and copy each
-	-- corresponding visible baked tile once. Do not copy the rest of World 1.
+	-- Build a complete, local perimeter rather than relying on nearby live
+	-- world tiles being discoverable or their baked content being cloneable.
+	-- Keep C's open front and 24-stud rear route; match its field footprint.
+	local CliffBackdrop=require(script.Parent.Parent.WorldLayout.CliffBackdrop)
 	local backdrop=folder(scene,"MeshBackdrop")
-	local environment=sourceRoot:FindFirstChild("Environment")
-	local tiles,native={},{}
-	if environment then
-		for _,p in ipairs(environment:GetDescendants()) do
-			if p:IsA("BasePart") and p:GetAttribute("ProductionMesaCoreGeometry")==true then
-				local d=p.Position-ground.Position
-				if math.abs(d.X)<=width/2+26 and math.abs(d.Z)<=depth/2+32 then
-					local formation=p.Parent
-					local tile=formation and formation.Parent
-					if tile and tile:GetAttribute("BackdropRenderStatus")=="BakedMesh" then
-						tiles[tile]=true
-					elseif formation then
-						native[formation]=true
-					end
-				end
-			end
-		end
-	end
-	local bakedCount,nativeCount=0,0
-	for tile in pairs(tiles) do
-		local model=Instance.new("Model")
-		model.Name="MeshCliffTile"
-		for _,name in ipairs({"FacetedSandstoneCliff","BeveledGrassTurf"}) do
-			local p=tile:FindFirstChild(name)
-			if p and p:IsA("BasePart") then copyPart(p,model,offset,false,false) end
-		end
-		if #model:GetChildren()>0 then
-			model.Parent=backdrop
+	local x,z=width/2,depth/2
+	local runs={
+		{"WestCliff",Vector3.new(-x,0,-z),Vector3.new(-x,0,z+12),Vector3.xAxis,83},
+		{"EastCliff",Vector3.new(x,0,-z),Vector3.new(x,0,z+12),-Vector3.xAxis,137},
+		{"RearWestCliff",Vector3.new(-x-10,0,z),Vector3.new(-12,0,z),-Vector3.zAxis,197},
+		{"RearEastCliff",Vector3.new(12,0,z),Vector3.new(x+10,0,z),-Vector3.zAxis,251},
+	}
+	local bakedCount,fallbackCount=0,0
+	for _,run in ipairs(runs) do
+		if CliffBackdrop.CreateGalleryRun(backdrop,run[1],center+run[2],center+run[3],run[4],run[5]) then
 			bakedCount+=1
 		else
-			model:Destroy()
+			fallbackCount+=1
 		end
 	end
-	for formation in pairs(native) do
-		local model=Instance.new("Model")
-		model.Name="NativeCliffFallback"
-		for _,p in ipairs(formation:GetDescendants()) do
-			if p:IsA("BasePart") then copyPart(p,model,offset,false,false) end
-		end
-		model.Parent=backdrop
-		nativeCount+=1
-	end
-	scene:SetAttribute("BakedBackdropTileCount",bakedCount)
-	scene:SetAttribute("NativeBackdropFormationCount",nativeCount)
+	scene:SetAttribute("BakedBackdropRunCount",bakedCount)
+	scene:SetAttribute("NativeBackdropRunCount",fallbackCount)
+	scene:SetAttribute("BackdropRenderStatus",if fallbackCount==0 then "BakedMesh" elseif bakedCount==0 then "NativeFallback" else "MixedFallback")
+	assert(bakedCount+fallbackCount==#runs and #backdrop:GetChildren()>=#runs*2,"Forest D incomplete perimeter")
 
-	-- Hide the empty gap beneath the cloned cliff tiles with the existing
-	-- cartoon grass treatment, not a different-colour baseplate. Keep the
-	-- original walkable field at precisely the same height and size as C.
-	local extentX,extentZ=width/2,depth/2
-	for _,p in ipairs(backdrop:GetDescendants()) do
-		if p:IsA("BasePart") then
-			local d=p.Position-center
-			local h=p.Size/2
-			local r,u,f=p.CFrame.RightVector,p.CFrame.UpVector,p.CFrame.LookVector
-			local hx=math.abs(r.X)*h.X+math.abs(u.X)*h.Y+math.abs(f.X)*h.Z
-			local hz=math.abs(r.Z)*h.X+math.abs(u.Z)*h.Y+math.abs(f.Z)*h.Z
-			extentX=math.max(extentX,math.abs(d.X)+hx)
-			extentZ=math.max(extentZ,math.abs(d.Z)+hz)
-		end
-	end
-	-- Four nonoverlapping skirt strips prevent coplanar faces under the
-	-- approved ground. They are visual only, so no new playable territory.
-	local function skirt(name,x,z,w,d)
-		if w<=0.01 or d<=0.01 then return end
-		local p=copyPart(ground,scene,offset,false,false)
-		if not p then return end
-		p.Name=name
-		p.Size=Vector3.new(w,ground.Size.Y,d)
-		p.CFrame=CFrame.new(center+Vector3.new(x,-ground.Size.Y/2-0.025,z))
-	end
-	local extraX=math.min(140,math.max(0,extentX-width/2)+3)
-	local extraZ=math.min(140,math.max(0,extentZ-depth/2)+3)
-	skirt("WestGrassSkirt",-width/2-extraX/2,0,extraX,depth+2*extraZ)
-	skirt("EastGrassSkirt",width/2+extraX/2,0,extraX,depth+2*extraZ)
-	skirt("SouthGrassSkirt",0,-depth/2-extraZ/2,width,extraZ)
-	skirt("NorthGrassSkirt",0,depth/2+extraZ/2,width,extraZ)
+	-- One continuous textured foundation beneath the main floor and walls.
+	-- The small Y offset avoids z-fighting; never expose the gallery baseplate
+	-- through the strip between the platforms and backdrop.
+	local foundation=assert(copyPart(ground,scene,offset,false,false),"Forest D foundation failed")
+	foundation.Name="BackdropGrassFoundation"
+	foundation.Size=Vector3.new(width+36,ground.Size.Y,depth+36)
+	foundation.CFrame=CFrame.new(center-Vector3.yAxis*(ground.Size.Y/2+0.025))
+	foundation.CastShadow=false
 
 	-- Same entrance, look direction and focus as Forest C.
 	local landing=CFrame.lookAt(center+Vector3.new(0,3.5,-49),center+Vector3.new(0,3.5,0))
