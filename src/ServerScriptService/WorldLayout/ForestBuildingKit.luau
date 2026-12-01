@@ -419,6 +419,21 @@ local function coordinate(s,i)
 	return (digit(s,i)*64 + digit(s,i+1) - 2048) / 500
 end
 
+-- Exact rotated horizontal footprint samples, for placing rocks against
+-- curved trail boundaries without guessing from the bounding circle.
+function ForestBuildingKit.Rock04FootprintOffsets(name, yaw, scale)
+	local data = assert(Rock04Data[name], "Unknown Rock Kit 04 asset")
+	local rotation = CFrame.Angles(0,yaw,0)
+	local offsets = {}
+	local vertices = data[1]
+	for i = 1, #vertices, 6 do
+		local v = rotation:VectorToWorldSpace(Vector3.new(
+			coordinate(vertices,i),0,coordinate(vertices,i+4))*scale)
+		table.insert(offsets,Vector2.new(v.X,v.Z))
+	end
+	return offsets
+end
+
 function ForestBuildingKit.Rock04(parent, position, yaw, scale, name, baseColor)
 	local data = assert(Rock04Data[name], "Unknown Rock Kit 04 asset")
 	local model = Instance.new("Model")
