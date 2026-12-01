@@ -15,7 +15,7 @@ local ROOT_NAME = "DevTreeGallery"
 local NAV_REGISTRY_NAME = "DevGalleryNavRegistry"
 local NAV_ENTRIES_NAME = "Entries"
 local COORDINATOR_VERSION = 2
-local FOREST_SHOWCASE_SCHEMA_VERSION = 2
+local FOREST_SHOWCASE_SCHEMA_VERSION = 3
 local CONTROLLED_COMPARISON_SCHEMA_VERSION = 1
 local FOREST_CONTROLLED_COMPARISONS = {
 	{
@@ -310,6 +310,8 @@ local FOREST_NAV_ATTRIBUTES = {
 	"ForestChunkierTeleportCFrame",
 	"ForestChunkierFocusPosition",
 	"ForestChunkierEstimatedInstances",
+	"ForestStuddedTeleportCFrame",
+	"ForestStuddedFocusPosition",
 	"ForestAssetSelectionReady",
 	"ForestAssetSelectionTeleportCFrame",
 	"ForestAssetSelectionFocusPosition",
@@ -453,24 +455,14 @@ local function buildForestDesignLab(targetGallery)
 	if existingShowcase then
 		local existingSofter = targetGallery:GetAttribute("ForestSofterTeleportCFrame")
 		local existingChunkier = targetGallery:GetAttribute("ForestChunkierTeleportCFrame")
-		local assetSelectionModule = script.Parent:FindFirstChild("ForestAssetSelectionShowcase")
-		local assetSelectionExpected = assetSelectionModule and assetSelectionModule:IsA("ModuleScript")
-		local assetSelectionDestination = targetGallery:GetAttribute("ForestAssetSelectionTeleportCFrame")
-		local assetSelectionFocus = targetGallery:GetAttribute("ForestAssetSelectionFocusPosition")
-		local existingAssetSelectionReady = not assetSelectionExpected
-			or (
-				targetGallery:GetAttribute("ForestAssetSelectionReady") == true
-				and hasReadyAssetSelectionModel(existingShowcase)
-				and isValidCFrame(assetSelectionDestination)
-				and isValidVector3(assetSelectionFocus)
-				and isInsideGalleryBounds(assetSelectionDestination.Position)
-				and isInsideGalleryBounds(assetSelectionFocus)
-			)
+		local existingStudded = targetGallery:GetAttribute("ForestStuddedTeleportCFrame")
+		local existingStuddedReady = existingShowcase:FindFirstChild("StuddedSapwoodForest") ~= nil
+			and isValidCFrame(existingStudded) and isInsideGalleryBounds(existingStudded.Position)
 		if isOwned(existingShowcase, FOREST_OWNER)
 			and existingShowcase:IsA("Model")
 			and existingShowcase:GetAttribute("BuildStatus") == "Ready"
 			and existingShowcase:GetAttribute("ForestDesignLabSchemaVersion") == FOREST_SHOWCASE_SCHEMA_VERSION
-			and existingAssetSelectionReady
+			and existingStuddedReady
 			and forestLab:GetAttribute("BuildStatus") == "Ready"
 			and targetGallery:GetAttribute("ForestLabReady") == true
 			and isValidCFrame(existingSofter)
@@ -565,22 +557,12 @@ local function buildForestDesignLab(targetGallery)
 		return false
 	end
 
-	local assetSelectionMetadata = metadata.AssetSelection
-	local assetSelectionTarget = showcase:FindFirstChild("ForestAssetSelectionShowcase")
-	local assetSelectionDestination = if type(assetSelectionMetadata) == "table"
-		then assetSelectionMetadata.LandingCFrame else nil
-	local assetSelectionFocus = if type(assetSelectionMetadata) == "table"
-		then assetSelectionMetadata.FocusPosition else nil
-	local assetSelectionValid = hasReadyAssetSelectionModel(showcase)
-		and isValidCFrame(assetSelectionDestination)
-		and isValidVector3(assetSelectionFocus)
-		and isInsideGalleryBounds(assetSelectionDestination.Position)
-		and isInsideGalleryBounds(assetSelectionFocus)
-	if not assetSelectionValid and assetSelectionTarget then
-		assetSelectionTarget:Destroy()
-		warn("[DevGalleryCoordinator] Forest asset selection metadata or walkable target was invalid; A/B remain available.")
-	end
-
+	local studdedDestination = if type(variations) == "table" then variations.Studded else nil
+	local studdedFocus = if type(focusByVariation) == "table" then focusByVariation.Studded else nil
+	local studdedTarget = showcase:FindFirstChild("StuddedSapwoodForest")
+	local studdedValid = studdedTarget and studdedTarget:GetAttribute("BuildStatus") == "Ready"
+		and isValidCFrame(studdedDestination) and isValidVector3(studdedFocus)
+		and isInsideGalleryBounds(studdedDestination.Position) and isInsideGalleryBounds(studdedFocus)
 	showcase.Name = "ForestDesignLab"
 	showcase:SetAttribute("ForestDesignLabSchemaVersion", FOREST_SHOWCASE_SCHEMA_VERSION)
 	showcase:SetAttribute(OWNER_ATTRIBUTE, FOREST_OWNER)
@@ -603,13 +585,9 @@ local function buildForestDesignLab(targetGallery)
 		targetGallery:SetAttribute("ForestSofterEstimatedInstances", if isFiniteNumber(softerEstimate) then softerEstimate else nil)
 		targetGallery:SetAttribute("ForestChunkierEstimatedInstances", if isFiniteNumber(chunkierEstimate) then chunkierEstimate else nil)
 	end
-	if assetSelectionValid then
-		targetGallery:SetAttribute("ForestAssetSelectionTeleportCFrame", assetSelectionDestination)
-		targetGallery:SetAttribute("ForestAssetSelectionFocusPosition", assetSelectionFocus)
-		targetGallery:SetAttribute("ForestAssetSelectionEstimatedInstances",
-			if type(assetSelectionMetadata) == "table" and isFiniteNumber(assetSelectionMetadata.InstanceCount)
-				then assetSelectionMetadata.InstanceCount else nil)
-		targetGallery:SetAttribute("ForestAssetSelectionReady", true)
+	if studdedValid then
+		targetGallery:SetAttribute("ForestStuddedTeleportCFrame",studdedDestination)
+		targetGallery:SetAttribute("ForestStuddedFocusPosition",studdedFocus)
 	end
 	targetGallery:SetAttribute("ForestLabReady", true)
 	return true
@@ -867,63 +845,16 @@ local function refreshNavigation()
 				"Chunkier toy forms · same World 1 theme"
 			)
 
-			local designLab = forestLab:FindFirstChild("ForestDesignLab")
-			local assetSelectionTarget = designLab and designLab:FindFirstChild("ForestAssetSelectionShowcase")
-			local assetSelectionDestination = gallery:GetAttribute("ForestAssetSelectionTeleportCFrame")
-			local assetSelectionFocus = gallery:GetAttribute("ForestAssetSelectionFocusPosition")
-			if gallery:GetAttribute("ForestAssetSelectionReady") == true
-				and designLab and designLab:IsA("Model")
-				and designLab:GetAttribute("BuildStatus") == "Ready"
-				and hasReadyAssetSelectionModel(designLab)
-				and isValidCFrame(assetSelectionDestination)
-				and isValidVector3(assetSelectionFocus)
-				and isInsideGalleryBounds(assetSelectionDestination.Position)
-				and isInsideGalleryBounds(assetSelectionFocus)
-				and assetSelectionTarget
-			then
-				addRootEntry(
-					wanted,
-					"ForestAssetSelection",
-					"FOREST ASSET CATALOG",
-					"Forest",
-					assetSelectionDestination,
-					assetSelectionFocus,
-					"ForestAssetSelectionShowcase",
-					"Curated Creator Store model previews"
-				)
-			end
-		end
-		-- Older schema-2 showcases remain intact; Test1-Test4 appear after a fresh build reports the comparison schema.
-		if LABS.Forest == true and gallery:GetAttribute("ForestLabReady") == true then
-			local forestLab = gallery:FindFirstChild("ForestLab")
-			local designLab = forestLab and forestLab:FindFirstChild("ForestDesignLab")
-			if forestLab
-				and isOwned(forestLab, FOREST_OWNER)
-				and forestLab:GetAttribute("BuildStatus") == "Ready"
-				and designLab
-				and designLab:IsA("Model")
-				and isOwned(designLab, FOREST_OWNER)
-				and designLab:GetAttribute("BuildStatus") == "Ready"
-			then
-				for _, comparison in ipairs(FOREST_CONTROLLED_COMPARISONS) do
-					local target, destination, focus, summary = getReadyControlledComparison(gallery, designLab, comparison)
-					if target then
-						wanted[comparison.EntryId] = true
-						upsertEntry(comparison.EntryId, {
-							LabId = "Forest",
-							Label = comparison.Label,
-							DestinationCFrame = destination,
-							FocusPosition = focus,
-							TargetRootName = ROOT_NAME,
-							TargetName = comparison.TargetName,
-							Summary = summary,
-							CameraDistance = 20,
-							CameraHeight = 8,
-							ControlledComparisonTestId = comparison.EntryId,
-						})
-					end
-				end
-			end
+			addRootEntry(
+				wanted,
+				"ForestStudded",
+				"FOREST C · STUDDED SAPWOOD",
+				"Forest",
+				gallery:GetAttribute("ForestStuddedTeleportCFrame"),
+				gallery:GetAttribute("ForestStuddedFocusPosition"),
+				"StuddedSapwoodForest",
+				"Current Sapwood layout · classic brick surfaces"
+			)
 		end
 		if LABS.Archive == true and gallery:GetAttribute("ArchiveLabReady") == true then
 			local studiesEnabled = ARCHIVE_CONFIG.TreeStudies == true
