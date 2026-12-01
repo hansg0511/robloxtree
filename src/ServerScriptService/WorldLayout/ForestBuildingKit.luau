@@ -160,6 +160,41 @@ local function tuft(parent, position, yaw, scale, shade, highlight, heightScale)
 	end
 end
 
+-- Broader roadside grass: a tight fan of differently sized, outward-leaning
+-- leaves rather than long thin radial needles. Keep the original meadow
+-- tuft as-is, since its smaller silhouette was previously approved.
+local function roadsideTuft(parent, position, yaw, scale, shade, highlight)
+	-- angle offset, height, full base width, lean, root offset
+	local blades = {
+		{0.10,1.32,0.49,0.46,0.045},
+		{2.68,1.12,0.53,0.58,0.065},
+		{4.65,0.91,0.54,0.58,0.09},
+		{1.35,0.83,0.46,0.47,0.08},
+		{3.68,0.62,0.48,0.41,0.11},
+		{5.56,0.54,0.44,0.40,0.12},
+		{2.02,0.70,0.40,0.35,0.07},
+	}
+	-- Angle-dependent variation is deterministic and consumes no scatter RNG.
+	local variant = 0.88+0.22*(0.5+0.5*math.sin(yaw*3.7))
+	for i,b in ipairs(blades) do
+		local angle = yaw+b[1]
+		local direction = Vector3.new(math.cos(angle),0,math.sin(angle))
+		local across = Vector3.new(-direction.Z,0,direction.X)
+		local root = position+direction*b[5]*scale
+		local left = root-across*b[3]*scale*0.5
+		local right = root+across*b[3]*scale*0.5
+		local tip = root+(direction*b[4]+Vector3.new(0,b[2]*variant,0))*scale
+		-- Two shallow folded faces provide a readable broad blade from
+		-- different camera angles, with a subtle center ridge.
+		local crease = root+direction*0.08*scale
+		local color = shade:Lerp(highlight,0.15+((i*3)%5)*0.13)
+		trianglePrism(parent,"RoadsideGrass"..i.."L",left,crease,tip,
+			0.075*scale,color:Lerp(shade,0.22),false)
+		trianglePrism(parent,"RoadsideGrass"..i.."R",crease,right,tip,
+			0.075*scale,color,false)
+	end
+end
+
 local FLOWER_COLORS = {
 	Color3.fromRGB(244, 187, 63), Color3.fromRGB(231, 126, 103),
 	Color3.fromRGB(250, 239, 198), Color3.fromRGB(178, 144, 207),
@@ -521,6 +556,7 @@ ForestBuildingKit.PolygonLayer = layer
 ForestBuildingKit.FacetedRock = detailRock
 ForestBuildingKit.DecorativePart = prop
 ForestBuildingKit.GrassTuft = tuft
+ForestBuildingKit.RoadsideGrassTuft = roadsideTuft
 ForestBuildingKit.Flower = flower
 ForestBuildingKit.FlowerColors = table.freeze(FLOWER_COLORS)
 return table.freeze(ForestBuildingKit)
