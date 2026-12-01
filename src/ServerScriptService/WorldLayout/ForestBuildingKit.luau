@@ -140,7 +140,7 @@ end
 -- Adapt the original tools/terrain_kit/generate_kit.py grass silhouette:
 -- five short radial, outward-leaning, tapered leaves rather than the three
 -- broad upright Gallery wedges. Native thin triangle prisms keep it source-owned.
-local function tuft(parent, position, yaw, scale, shade, highlight)
+local function tuft(parent, position, yaw, scale, shade, highlight, heightScale)
 	local heights = {0.83, 1.12, 0.70, 0.98, 0.78}
 	local widths = {0.25, 0.29, 0.21, 0.27, 0.23}
 	local leans = {0.36, 0.26, 0.43, 0.32, 0.40}
@@ -150,7 +150,7 @@ local function tuft(parent, position, yaw, scale, shade, highlight)
 		local sideways = Vector3.new(-direction.Z, 0, direction.X)
 		local root = position + direction * (0.12 + (i % 3) * 0.055) * scale
 		local halfWidth = widths[i] * scale * 0.5
-		local tip = root + (direction * leans[i] + Vector3.new(0, heights[i], 0)) * scale
+		local tip = root + (direction * leans[i] + Vector3.new(0, heights[i] * (heightScale or 1), 0)) * scale
 		-- Keep the blade rooted at ground level, with a sharp tip and a
 		-- slightly varied green tone. No thick rectangular wedge profiles.
 		local color = shade:Lerp(highlight, (i % 3) * 0.18)
