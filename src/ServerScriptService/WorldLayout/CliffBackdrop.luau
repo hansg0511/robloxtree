@@ -154,4 +154,105 @@ function Cliff.Apply(tile,formations)
 	turf.Parent=tile
 	tile:SetAttribute("BackdropRenderStatus","BakedMesh")
 end
+-- A self-contained gallery boundary. Unlike a batch of overlapping mesas,
+-- each run is a connected strip with shared cross-sections and closed ends.
+-- The inner toe meets the field edge; all variation grows outward.
+function Cliff.CreateGalleryRun(parent,name,startPoint,endPoint,inward,seed)
+	local delta=endPoint-startPoint
+	local length=delta.Magnitude
+	assert(length>0.1,"Empty cliff run")
+	local forward=delta.Unit
+	local count=math.max(2,math.ceil(length/11))
+	local random=Random.new(seed)
+	local sections={}
+	local rockFaces,turfFaces={},{}
+	for i=0,count do
+		local point=startPoint+forward*(length*i/count)
+		local height=15+3.1*math.sin(i*0.74+seed%7)+random:NextNumber(-1.2,1.2)
+		local depth=12+random:NextNumber(-1.1,1.1)
+		-- Front and rear toes, broad faceted shoulders, and a thick turf lip.
+		local function at(distance,y)
+			return point-inward*distance+Vector3.yAxis*y
+		end
+		local shoulder=1.25+random:NextNumber(0,1.5)
+		local topInset=3.2+random:NextNumber(-0.6,0.7)
+		sections[i+1]={
+			at(-0.20,-0.2),at(shoulder,height*0.47),
+			at(topInset,height-2.0),at(depth-2.0,height-2.0),
+			at(depth-0.8,height*0.46),at(depth,-0.2),
+			at(topInset-0.45,height-0.65),at(topInset+0.25,height),
+			at(depth-2.45,height),at(depth-1.65,height-0.65),
+		}
+	end
+	local function quad(data,a,b,c,d,normal)
+		addTriangle(data,a,b,c,normal)
+		addTriangle(data,a,c,d,normal)
+	end
+	for i=1,count do
+		local a,b=sections[i],sections[i+1]
+		-- Rock cross-section: toe, front shoulder, neck, back and underside.
+		for j=1,6 do
+			local k=j%6+1
+			local normal=if j<=2 then inward elseif j==3 then Vector3.yAxis elseif j<=5 then -inward else -Vector3.yAxis
+			quad(rockFaces,a[j],b[j],b[k],a[k],normal)
+		end
+		-- Turf cross-section: lower front, bevel, crown, rear bevel, underside.
+		local profile={3,7,8,9,10,4}
+		for j=1,#profile do
+			local k=j%#profile+1
+			local u,v=profile[j],profile[k]
+			local normal=if j<=2 then inward elseif j==3 then Vector3.yAxis elseif j<=5 then -inward else -Vector3.yAxis
+			quad(turfFaces,a[u],b[u],b[v],a[v],normal)
+		end
+	end
+	-- Triangulate the end polygons from an interior point; these cross
+	-- sections are convex apart from the shoulder, so the fan stays inside.
+	for _,index in ipairs({1,#sections}) do
+		local points=sections[index]
+		local normal=if index==1 then -forward else forward
+		for _,spec in ipairs({{rockFaces,{1,2,3,4,5,6}},{turfFaces,{3,7,8,9,10,4}}}) do
+			local data,ids=spec[1],spec[2]
+			local middle=Vector3.zero
+			for _,id in ipairs(ids) do middle+=points[id] end
+			middle/=#ids
+			for j,id in ipairs(ids) do
+				addTriangle(data,middle,points[id],points[ids[j%#ids+1]],normal)
+			end
+		end
+	end
+	local rock,turf
+	local ok,err=pcall(function()
+		rock=bake(rockFaces,name.."_Rock",ROCK)
+		turf=bake(turfFaces,name.."_Turf",TURF)
+	end)
+	if ok then
+		rock.Parent=parent
+		turf.Parent=parent
+		return true
+	end
+	if rock then rock:Destroy() end
+	if turf then turf:Destroy() end
+	-- Do not silently leave an empty backdrop if runtime meshes are denied.
+	warn("[ForestD] "..name.." mesh unavailable; using solid native wall: "..tostring(err))
+	local frame=CFrame.fromMatrix((startPoint+endPoint)/2,inward,Vector3.yAxis,inward:Cross(Vector3.yAxis))
+	for _,spec in ipairs({
+		{"RockFallback",Vector3.new(12,14,length),-5.8,6.8,ROCK},
+		{"TurfFallback",Vector3.new(12.4,2,length),-5.8,14.8,TURF},
+	}) do
+		local p=Instance.new("Part")
+		p.Name=name.."_"..spec[1]
+		p.Size=spec[2]
+		p.CFrame=frame*CFrame.new(spec[3],spec[4],0)
+		p.Color=spec[5]
+		p.Material=Enum.Material.Plastic
+		p.Reflectance=0
+		p.Anchored=true
+		p.CanCollide=false
+		p.CanTouch=false
+		p.CanQuery=false
+		p.Parent=parent
+	end
+	return false
+end
+
 return Cliff
