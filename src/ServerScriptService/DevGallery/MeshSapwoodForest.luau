@@ -150,11 +150,52 @@ function MeshForest.Build(parent,center)
 	-- One continuous textured foundation beneath the main floor and walls.
 	-- The small Y offset avoids z-fighting; never expose the gallery baseplate
 	-- through the strip between the platforms and backdrop.
-	local foundation=assert(copyPart(ground,scene,offset,false,false),"Forest D foundation failed")
+	local foundation=assert(copyPart(ground,scene,offset,true,false),"Forest D foundation failed")
 	foundation.Name="BackdropGrassFoundation"
 	foundation.Size=Vector3.new(width+36,ground.Size.Y,depth+36)
 	foundation.CFrame=CFrame.new(center-Vector3.yAxis*(ground.Size.Y/2+0.025))
 	foundation.CastShadow=false
+
+	-- The gallery is suspended above the world. Render-only cliffs and open
+	-- entrance/exit routes must not let a player walk through into the void.
+	-- Keep the visual meshes untouched; use simple invisible containment.
+	local safety=folder(scene,"GallerySafetyCollision")
+	local function barrier(name,size,position)
+		local p=Instance.new("Part")
+		p.Name=name
+		p.Size=size
+		p.CFrame=CFrame.new(center+position)
+		p.Material=Enum.Material.Plastic
+		p.Transparency=1
+		p.CastShadow=false
+		p.Anchored=true
+		p.CollisionGroup="Default"
+		p.CanCollide=true
+		p.CanTouch=false
+		p.CanQuery=true
+		p:SetAttribute("DevOnly",true)
+		p:SetAttribute("VisualOnly",false)
+		p:SetAttribute("NonHarvestable",true)
+		p.Parent=safety
+	end
+	local h=64
+	-- Place blockers just inside the cliff mass, behind the sloped toe.
+	-- The grass foundation also supports the open path ends.
+	local sideX=x+2.5
+	local rearZ=z+2.5
+	barrier("WestCliffCollision",Vector3.new(1,h,depth+5),Vector3.new(-sideX,h/2-1,0))
+	barrier("EastCliffCollision",Vector3.new(1,h,depth+5),Vector3.new(sideX,h/2-1,0))
+	barrier("RearWestCliffCollision",Vector3.new(sideX-12,h,1),Vector3.new(-(sideX+12)/2,h/2-1,rearZ))
+	barrier("RearEastCliffCollision",Vector3.new(sideX-12,h,1),Vector3.new((sideX+12)/2,h/2-1,rearZ))
+	-- Retain the open views and path appearance, but stop players before
+	-- the actual foundation edge, including both otherwise open ends.
+	local outerX=x+17
+	local outerZ=z+17
+	barrier("WestSafetyEdge",Vector3.new(1,h,2*outerZ+1),Vector3.new(-outerX,h/2-1,0))
+	barrier("EastSafetyEdge",Vector3.new(1,h,2*outerZ+1),Vector3.new(outerX,h/2-1,0))
+	barrier("FrontSafetyEdge",Vector3.new(2*outerX+1,h,1),Vector3.new(0,h/2-1,-outerZ))
+	barrier("RearSafetyEdge",Vector3.new(2*outerX+1,h,1),Vector3.new(0,h/2-1,outerZ))
+	scene:SetAttribute("SafetyCollisionReady",true)
 
 	-- Same entrance, look direction and focus as Forest C.
 	local landing=CFrame.lookAt(center+Vector3.new(0,3.5,-49),center+Vector3.new(0,3.5,0))
