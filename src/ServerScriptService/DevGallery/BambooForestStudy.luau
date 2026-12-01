@@ -1,0 +1,288 @@
+-- Studio-only paired Forest 2 composition. Both versions share authored
+-- Forest2 tree locations, deterministic geometry and dressing. No gameplay
+-- tree registration, interaction, progression or live-world mutation.
+local RunService=game:GetService("RunService")
+local WorldLayout=script.Parent.Parent.WorldLayout
+local Layout=require(WorldLayout.WorldLayoutConfiguration)
+local Kit=require(WorldLayout.ForestBuildingKit)
+local Cliff=require(WorldLayout.CliffBackdrop)
+local Trail=require(WorldLayout.ContinuousDirtTrail)
+local Study={}
+local GRASS=Color3.fromRGB(129,183,103)
+local GRASS_LIGHT=Color3.fromRGB(139,191,111)
+local TURF=Color3.fromRGB(114,169,91)
+local EARTH=Color3.fromRGB(153,123,87)
+local PATH=Color3.fromRGB(206,183,125)
+local STEM={Color3.fromRGB(148,192,80),Color3.fromRGB(120,171,74),Color3.fromRGB(161,199,92)}
+local NODE=Color3.fromRGB(83,133,60)
+local LEAF={Color3.fromRGB(49,130,76),Color3.fromRGB(67,153,81),Color3.fromRGB(99,177,89)}
+local FACES={"TopSurface","BottomSurface","LeftSurface","RightSurface","FrontSurface","BackSurface"}
+
+local function folder(parent,name)
+	local f=Instance.new("Folder")
+	f.Name=name
+	f.Parent=parent
+	return f
+end
+
+local function mark(p,collidable)
+	p.Anchored=true
+	p.CollisionGroup="Default"
+	p.CanCollide=collidable
+	p.CanTouch=false
+	p.CanQuery=collidable
+	p:SetAttribute("DevOnly",true)
+	p:SetAttribute("VisualOnly",not collidable)
+	p:SetAttribute("NonHarvestable",true)
+end
+
+local function surfaces(p,style)
+	p.Material=Enum.Material.Plastic
+	p.Reflectance=0
+	for _,face in ipairs(FACES) do p[face]=Enum.SurfaceType.Smooth end
+	if style=="Ground" or style=="Leaf" then
+		p.TopSurface=Enum.SurfaceType.Studs
+	elseif style=="Bark" then
+		p.FrontSurface=Enum.SurfaceType.Studs
+		p.BackSurface=Enum.SurfaceType.Studs
+		p.LeftSurface=Enum.SurfaceType.Inlet
+		p.RightSurface=Enum.SurfaceType.Inlet
+	elseif style=="Wall" then
+		for _,face in ipairs(FACES) do p[face]=Enum.SurfaceType.Studs end
+	end
+end
+
+local function block(parent,name,size,frame,color,collidable,style)
+	local p=Instance.new("Part")
+	p.Name=name
+	p.Size=size
+	p.CFrame=frame
+	p.Color=color
+	surfaces(p,style)
+	mark(p,collidable)
+	p.Parent=parent
+	return p
+end
+
+local function cartoonGrass(part)
+	part.Material=Enum.Material.Sand
+	local texture=Instance.new("Texture")
+	texture.Name="CartoonGrass"
+	texture.Texture="rbxassetid://7209230195"
+	texture.Face=Enum.NormalId.Top
+	texture.StudsPerTileU=8
+	texture.StudsPerTileV=8
+	texture.Transparency=0.30
+	texture.Parent=part
+end
+
+-- The existing five-stalk BambooClump supplies the species grammar. This
+-- gallery-only variant makes the stalk silhouette more vertical and adds
+-- small angular branch/leaf sprays near the upper nodes. All foliage remains
+-- geometric; the exact same seeded sizes and positions appear in both scenes.
+local function clump(parent,base,seed,brick,scale,decorative)
+	local rng=Random.new(seed)
+	local model=Instance.new("Model")
+	model.Name=if decorative then "DecorativeBamboo" else "BambooClumpStudy"
+	model:SetAttribute("NonHarvestable",true)
+	model:SetAttribute("VisualOnly",true)
+	model.Parent=parent
+	local frame=CFrame.new(base)*CFrame.Angles(0,rng:NextNumber(-math.pi,math.pi),0)
+	local stalks={{0,0,12.6,1.10},{-1.45,-1.1,10.7,0.86},{1.35,-1.05,11.3,0.84},
+		{-1.35,1.15,11.8,0.90},{1.4,1.05,10.2,0.86}}
+	for i,s in ipairs(stalks) do
+		local x,z,h,d=s[1]*scale,s[2]*scale,s[3]*scale,s[4]*scale
+		h*=rng:NextNumber(0.90,1.12)
+		local localFrame=frame*CFrame.new(x,0,z)
+		local color=STEM[(i-1)%#STEM+1]
+		block(model,"Stalk"..i,Vector3.new(d,h,d),localFrame*CFrame.new(0,h/2,0),color,false,if brick then "Bark" else nil)
+		for j=1,4 do
+			block(model,"Node"..i.."_"..j,Vector3.new(d*1.14,0.16*scale,d*1.14),
+				localFrame*CFrame.new(0,h*j/5,0),NODE,false)
+		end
+		-- Two small staggered sprays rather than a single thin top canopy.
+		for j=1,2 do
+			local angle=(i*2.399+j*2.2)+rng:NextNumber(-0.28,0.28)
+			local spray=localFrame*CFrame.new(0,h*(if j==1 then 0.77 else 0.98),0)*CFrame.Angles(0,angle,0)
+			block(model,"Branch",Vector3.new(1.3*scale,0.13*scale,0.13*scale),
+				spray*CFrame.new(0.64*scale,0.12*scale,0)*CFrame.Angles(0,0,0.18),NODE,false)
+			for k=1,2 do
+				local leafFrame=spray*CFrame.new((0.8+k*0.40)*scale,(0.22+k*0.08)*scale,(k==1 and -0.38 or 0.38)*scale)
+					*CFrame.Angles(0,k==1 and -0.48 or 0.48,k==1 and 0.16 or -0.12)
+				block(model,"LeafSpray",Vector3.new(1.7*scale,0.24*scale,0.67*scale),leafFrame,
+					LEAF[(i+j+k-1)%#LEAF+1],false,if brick then "Leaf" else nil)
+			end
+		end
+	end
+	return model
+end
+
+function Study.Build(parent,center,brick)
+	assert(RunService:IsStudio(),"Bamboo gallery is Studio-only")
+	local config
+	for _,f in ipairs(Layout.FORESTS) do if f.ForestId=="Forest2" then config=f;break end end
+	assert(config,"Missing Forest2 layout")
+	local width,depth=config.GroundSize.X,config.GroundSize.Z
+	local x,z=width/2,depth/2
+	local scene=Instance.new("Model")
+	scene.Name=if brick then "StuddedBambooForest" else "MeshBambooForest"
+	scene.ModelStreamingMode=Enum.ModelStreamingMode.Atomic
+	scene:SetAttribute("DevGalleryOwner","Forest")
+	scene:SetAttribute("DevOnly",true)
+	scene:SetAttribute("VisualOnly",true)
+	scene:SetAttribute("NonHarvestable",true)
+	scene:SetAttribute("BuildStatus","Building")
+	scene:SetAttribute("ForestStudySpecies","Bamboo")
+	scene:SetAttribute("SurfaceTreatment",if brick then "Brick" else "Mesh")
+	scene.Parent=parent
+	-- A continuous walkable foundation covers the forest and all visual
+	-- boundary approaches. Invisible perimeter blockers close the void.
+	local floor=block(scene,"WalkableGrass",Vector3.new(width+30,0.5,depth+30),
+		CFrame.new(center-Vector3.yAxis*0.25),GRASS,true)
+	floor:SetAttribute("WalkableUtilitySurface",true)
+	if brick then
+		local tiles=folder(scene,"GrassTiles")
+		local nx,nz=14,14
+		local dx,dz=(width+30)/nx,(depth+30)/nz
+		floor.Transparency=1
+		floor.CastShadow=false
+		for i=1,nx do for j=1,nz do
+			local pos=center+Vector3.new(-(width+30)/2+(i-0.5)*dx,0.035,-(depth+30)/2+(j-0.5)*dz)
+			block(tiles,"GrassTile",Vector3.new(dx,0.07,dz),CFrame.new(pos),
+				if (i+j)%2==0 then GRASS else GRASS_LIGHT,false,"Ground")
+		end end
+	else
+		cartoonGrass(floor)
+	end
+	local collision=folder(scene,"GallerySafetyCollision")
+	local function edge(name,size,position)
+		local p=block(collision,name,size,CFrame.new(center+position),EARTH,true)
+		p.Transparency=1;p.CastShadow=false
+	end
+	local h=64
+	edge("West",Vector3.new(1,h,depth+29),Vector3.new(-x-14,h/2-1,0))
+	edge("East",Vector3.new(1,h,depth+29),Vector3.new(x+14,h/2-1,0))
+	edge("Front",Vector3.new(width+29,h,1),Vector3.new(0,h/2-1,-z-14))
+	edge("Rear",Vector3.new(width+29,h,1),Vector3.new(0,h/2-1,z+14))
+	scene:SetAttribute("SafetyCollisionReady",true)
+
+	-- A gentle narrow garden trail, shared geometry across both variants.
+	-- A continuous native ribbon supports traversal even if the baked mesh fails.
+	local start=center+Vector3.new(0,0,-z-13)
+	local finish=center+Vector3.new(0,0,z+13)
+	local pathWidth=14
+	local route=Kit.CurvedTrail(scene,"BambooTrailCollision",start,finish,pathWidth,center.Y+0.15,0.20,5,
+		PATH,Enum.Material.Plastic,false)
+	for _,p in ipairs(route:GetDescendants()) do
+		if p:IsA("BasePart") then
+			surfaces(p,nil)
+			mark(p,p.CanCollide)
+			if brick then
+				-- Ribbon triangles are wedges; choose the face actually
+				-- pointing upward rather than studding every triangle side.
+				local dirs={TopSurface=p.CFrame.UpVector,BottomSurface=-p.CFrame.UpVector,
+					RightSurface=p.CFrame.RightVector,LeftSurface=-p.CFrame.RightVector,
+					BackSurface=-p.CFrame.LookVector,FrontSurface=p.CFrame.LookVector}
+				local best,bestY
+				for face,v in pairs(dirs) do if not bestY or v.Y>bestY then best,bestY=face,v.Y end end
+				if best and bestY>0.95 then p[best]=Enum.SurfaceType.Studs end
+			end
+		end
+	end
+	if not brick then
+		local mesh,reason=Trail.Create(scene,"BambooTexturedTrail",start,finish,pathWidth,center.Y+0.15,0.20,5,
+			{Color=PATH,Seed=20261202,FacetSize=5.5,Pattern="WornGoldenSand",VisualLift=0.035})
+		if mesh then
+			for _,p in ipairs(route:GetDescendants()) do
+				if p:IsA("BasePart") then p.Transparency=1;p.CastShadow=false end
+			end
+			scene:SetAttribute("TrailStatus","BakedMesh")
+		else
+			warn("[BambooStudy] Trail fallback: "..tostring(reason))
+			scene:SetAttribute("TrailStatus","NativeFallback")
+		end
+	end
+
+	local trees=folder(scene,"BambooClumps")
+	for index,record in ipairs(config.Trees) do
+		local d=record.Position-config.GroundCenter
+		clump(trees,center+Vector3.new(d.X,0.08,d.Z),1403+index*173,brick,1.1,false)
+	end
+	scene:SetAttribute("TreeCount",#config.Trees)
+
+	-- A few small border clumps, arranged in pockets, build depth without
+	-- obstructing the ordinary harvest field. No tall decorative landmarks.
+	local dressing=folder(scene,"BambooDressing")
+	for index,site in ipairs({{-49,-24},{49,-6},{-48,21},{48,34},{-30,46},{30,46}}) do
+		clump(dressing,center+Vector3.new(site[1],0.08,site[2]),3819+index*191,brick,0.54,true)
+	end
+	for i,site in ipairs({{-17,-32},{18,-12},{-22,11},{22,29},{-35,-41},{35,43}}) do
+		local origin=center+Vector3.new(site[1],0.08,site[2])
+		Kit.Rock04(dressing,origin,i*0.81,0.78,"ground_rock_b",Color3.fromRGB(134,151,128))
+	end
+	-- Short golden-green bamboo shoots, sparse and clustered, not flowers
+	-- copied from Sapwood. Noncollidable secondary silhouettes.
+	for i,site in ipairs({{-22,-38},{20,-27},{-19,4},{23,17},{-25,34},{21,40}}) do
+		local origin=center+Vector3.new(site[1],0.08,site[2])
+		for j=1,3 do
+			local yaw=i*0.7+j*2.1
+			local height=0.7+j*0.22
+			local pos=origin+Vector3.new(math.cos(yaw)*0.55,height/2,math.sin(yaw)*0.55)
+			block(dressing,"BambooShoot",Vector3.new(0.33,height,0.33),
+				CFrame.new(pos)*CFrame.Angles(0,yaw,0.12),STEM[j],false)
+		end
+	end
+	for _,p in ipairs(dressing:GetDescendants()) do
+		if p:IsA("BasePart") then
+			if p.Material==Enum.Material.SmoothPlastic then p.Material=Enum.Material.Plastic end
+			p.Reflectance=0
+			mark(p,false)
+		end
+	end
+
+	local backdrop=folder(scene,"BambooBackdrop")
+	local runs={
+		{"West",Vector3.new(-x,0,-z),Vector3.new(-x,0,z+9),Vector3.xAxis,183},
+		{"East",Vector3.new(x,0,-z),Vector3.new(x,0,z+9),-Vector3.xAxis,237},
+		{"RearWest",Vector3.new(-x-8,0,z),Vector3.new(-11,0,z),-Vector3.zAxis,297},
+		{"RearEast",Vector3.new(11,0,z),Vector3.new(x+8,0,z),-Vector3.zAxis,351},
+	}
+	local fallback=0
+	for _,run in ipairs(runs) do
+		local name,a,b,inward,seed=run[1],center+run[2],center+run[3],run[4],run[5]
+		if brick then
+			local len=(b-a).Magnitude
+			local n=math.ceil(len/12)
+			for i=1,n do
+				local pos=a:Lerp(b,(i-0.5)/n)-inward*3
+				local frame=CFrame.fromMatrix(pos,inward,Vector3.yAxis,inward:Cross(Vector3.yAxis))
+				local wallH=10+((i%3==0) and 1 or 0)
+				block(backdrop,name.."Earth",Vector3.new(6,wallH,len/n),frame*CFrame.new(0,wallH/2,0),
+					EARTH:Lerp(Color3.fromRGB(165,135,99),0.25*(i%3)),true,"Wall")
+				block(backdrop,name.."Turf",Vector3.new(6.25,1.35,len/n),frame*CFrame.new(0,wallH+0.675,0),
+					TURF,true,"Wall")
+			end
+		else
+			if not Cliff.CreateGalleryRun(backdrop,name,a,b,inward,seed,
+				{RockColor=EARTH,TurfColor=TURF,HeightScale=0.82}) then fallback+=1 end
+		end
+	end
+	-- Both views retain open sky and matched access. Mesh visual slopes are
+	-- backed by simple hidden collision (no walking through cliff faces).
+	edge("WestCliff",Vector3.new(1,h,depth+6),Vector3.new(-x-2,h/2-1,0))
+	edge("EastCliff",Vector3.new(1,h,depth+6),Vector3.new(x+2,h/2-1,0))
+	for _,sign in ipairs({-1,1}) do
+		edge("RearCliff",Vector3.new(x-9,h,1),Vector3.new(sign*(x+13)/2,h/2-1,z+2))
+	end
+	scene:SetAttribute("BackdropFallbackCount",fallback)
+	local landing=CFrame.lookAt(center+Vector3.new(0,3.5,-z+9),center+Vector3.new(0,3.5,0))
+	local focus=center+Vector3.new(0,6,7)
+	scene:SetAttribute("LandingCFrame",landing)
+	scene:SetAttribute("FocusPosition",focus)
+	scene:SetAttribute("BuildStatus","Ready")
+	local parts=0
+	for _,p in ipairs(scene:GetDescendants()) do if p:IsA("BasePart") then parts+=1 end end
+	scene:SetAttribute("BasePartCount",parts)
+	return scene,landing,focus,#scene:GetDescendants()+1,parts
+end
+return Study
