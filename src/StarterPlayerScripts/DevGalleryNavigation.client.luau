@@ -18,7 +18,7 @@ local REFERENCE_OWNER = "DevStudioReferenceGallery.server"
 local RETURN_TIMEOUT = 8
 local TARGET_TIMEOUT = 8
 local FOREST_OWNER = "Forest"
-local FOREST_DESIGN_LAB_SCHEMA_VERSION = 5
+local FOREST_DESIGN_LAB_SCHEMA_VERSION = 6
 local CONTROLLED_COMPARISON_SCHEMA_VERSION = 1
 local CONTROLLED_COMPARISON_TARGETS = {
 	Test1 = { TargetName = "ForestContrastTest1", TestId = "Test1" },
