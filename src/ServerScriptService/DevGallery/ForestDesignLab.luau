@@ -1644,20 +1644,38 @@ function ForestDesignLab.Build(parent: Instance, center: Vector3)
 			warn("[ForestDesignLab] Forest C unavailable; A/B retained: " .. tostring(cScene))
 		end
 		stage:Destroy()
-		root:SetAttribute("VariationCount", if cLanding then 3 else 2)
+		local dLanding: CFrame? = nil
+		local dFocus: Vector3? = nil
+		local dCount, dParts = 0, 0
+		local dStage = Instance.new("Model")
+		dStage.Name = "ForestDStaging"
+		dStage.Parent = root
+		local dOk,dScene,destination,direction,instances,baseParts = pcall(function()
+			local builder = require(script.Parent:WaitForChild("MeshSapwoodForest",10))
+			-- Isolate the actual mesh backdrop tiles from all other samples.
+			return builder.Build(dStage,center+Vector3.new(550,0,290))
+		end)
+		if dOk and dScene and dScene:IsA("Model") and isValidCFrame(destination) and isValidVector3(direction) then
+			dScene.Parent=root
+			dLanding,dFocus,dCount,dParts=destination,direction,instances,baseParts
+		else
+			warn("[ForestDesignLab] Forest D unavailable; other variants retained: "..tostring(dScene))
+		end
+		dStage:Destroy()
+		root:SetAttribute("VariationCount", 2+(if cLanding then 1 else 0)+(if dLanding then 1 else 0))
 		root:SetAttribute("BuildStatus", "Ready")
-		root:SetAttribute("TotalInstanceCount", softerCount + chunkierCount + cCount + 1)
-		root:SetAttribute("TotalBasePartCount", softerParts + chunkierParts + cParts)
+		root:SetAttribute("TotalInstanceCount", softerCount + chunkierCount + cCount + dCount + 1)
+		root:SetAttribute("TotalBasePartCount", softerParts + chunkierParts + cParts + dParts)
 		root:SetAttribute("SofterStorybookInstanceCount", softerCount)
 		root:SetAttribute("ChunkierStorybookInstanceCount", chunkierCount)
 		root:SetAttribute("SofterStorybookBasePartCount", softerParts)
 		root:SetAttribute("ChunkierStorybookBasePartCount", chunkierParts)
 		return {
-			Variations = {Softer=softerLanding,Chunkier=chunkierLanding,Studded=cLanding},
-			FocusByVariation = {Softer=softerFocus,Chunkier=chunkierFocus,Studded=cFocus},
+			Variations = {Softer=softerLanding,Chunkier=chunkierLanding,Studded=cLanding,Mesh=dLanding},
+			FocusByVariation = {Softer=softerFocus,Chunkier=chunkierFocus,Studded=cFocus,Mesh=dFocus},
 			Focus = (softerFocus + chunkierFocus)*0.5,
-			InstanceCounts = {Softer=softerCount,Chunkier=chunkierCount,Studded=cCount,Total=softerCount+chunkierCount+cCount+1},
-			BasePartCounts = {Softer=softerParts,Chunkier=chunkierParts,Studded=cParts,Total=softerParts+chunkierParts+cParts},
+			InstanceCounts = {Softer=softerCount,Chunkier=chunkierCount,Studded=cCount,Mesh=dCount,Total=softerCount+chunkierCount+cCount+dCount+1},
+			BasePartCounts = {Softer=softerParts,Chunkier=chunkierParts,Studded=cParts,Mesh=dParts,Total=softerParts+chunkierParts+cParts+dParts},
 		}
 	end)
 	if not ok then root:Destroy(); error(result,2) end
