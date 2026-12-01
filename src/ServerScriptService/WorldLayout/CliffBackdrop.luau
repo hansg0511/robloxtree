@@ -157,7 +157,11 @@ end
 -- A self-contained gallery boundary. Unlike a batch of overlapping mesas,
 -- each run is a connected strip with shared cross-sections and closed ends.
 -- The inner toe meets the field edge; all variation grows outward.
-function Cliff.CreateGalleryRun(parent,name,startPoint,endPoint,inward,seed)
+function Cliff.CreateGalleryRun(parent,name,startPoint,endPoint,inward,seed,options)
+	options=options or {}
+	local rockColor=options.RockColor or ROCK
+	local turfColor=options.TurfColor or TURF
+	local heightScale=options.HeightScale or 1
 	local delta=endPoint-startPoint
 	local length=delta.Magnitude
 	assert(length>0.1,"Empty cliff run")
@@ -168,7 +172,7 @@ function Cliff.CreateGalleryRun(parent,name,startPoint,endPoint,inward,seed)
 	local rockFaces,turfFaces={},{}
 	for i=0,count do
 		local point=startPoint+forward*(length*i/count)
-		local height=15+3.1*math.sin(i*0.74+seed%7)+random:NextNumber(-1.2,1.2)
+		local height=(15+3.1*math.sin(i*0.74+seed%7)+random:NextNumber(-1.2,1.2))*heightScale
 		local depth=12+random:NextNumber(-1.1,1.1)
 		-- Front and rear toes, broad faceted shoulders, and a thick turf lip.
 		local function at(distance,y)
@@ -222,8 +226,8 @@ function Cliff.CreateGalleryRun(parent,name,startPoint,endPoint,inward,seed)
 	end
 	local rock,turf
 	local ok,err=pcall(function()
-		rock=bake(rockFaces,name.."_Rock",ROCK)
-		turf=bake(turfFaces,name.."_Turf",TURF)
+		rock=bake(rockFaces,name.."_Rock",rockColor)
+		turf=bake(turfFaces,name.."_Turf",turfColor)
 	end)
 	if ok then
 		rock.Parent=parent
@@ -236,8 +240,8 @@ function Cliff.CreateGalleryRun(parent,name,startPoint,endPoint,inward,seed)
 	warn("[ForestD] "..name.." mesh unavailable; using solid native wall: "..tostring(err))
 	local frame=CFrame.fromMatrix((startPoint+endPoint)/2,inward,Vector3.yAxis,inward:Cross(Vector3.yAxis))
 	for _,spec in ipairs({
-		{"RockFallback",Vector3.new(12,14,length),-5.8,6.8,ROCK},
-		{"TurfFallback",Vector3.new(12.4,2,length),-5.8,14.8,TURF},
+		{"RockFallback",Vector3.new(12,14,length),-5.8,6.8,rockColor},
+		{"TurfFallback",Vector3.new(12.4,2,length),-5.8,14.8,turfColor},
 	}) do
 		local p=Instance.new("Part")
 		p.Name=name.."_"..spec[1]
