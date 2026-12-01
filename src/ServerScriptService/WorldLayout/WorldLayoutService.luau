@@ -997,7 +997,11 @@ local function buildWorld()
 				sapwoodGrassGround = forestGround
 			end
 		end
-		createForestEntrance(forestFolder, forestConfiguration)
+		-- Sapwood opens naturally into the trail; the decorative arch is
+		-- unnecessary. All access/Guardian logic is independent of this frame.
+		if forestConfiguration.ForestId ~= "Forest1" then
+			createForestEntrance(forestFolder, forestConfiguration)
+		end
 		-- Keep Forest1's approved Oaks and Forest2's trees clear of the perimeter;
 		-- reserved later footprints use noncolliding corner rocks for scale.
 		if #forestConfiguration.Trees == 0 then
