@@ -276,7 +276,7 @@ function SpeciesVisuals.GetBackpackLayoutScale(logRecord)
 	local _, width, height = SpeciesVisuals.GetBackpackDimensions(logRecord)
 	return math.max(width, height) / CARRY_LOG_DIAMETER
 end
-function SpeciesVisuals.CreateCarryLogParts(logRecord, harvestedAppearance)
+function SpeciesVisuals.CreateCarryLogParts(logRecord, harvestedAppearance, slotCFrame)
 	assert(type(logRecord) == "table", "A server-owned log record is required")
 	local palette = SpeciesVisuals.GetPalette(logRecord.SpeciesId)
 	local length, diameter, height = SpeciesVisuals.GetBackpackDimensions(logRecord)
@@ -296,16 +296,21 @@ function SpeciesVisuals.CreateCarryLogParts(logRecord, harvestedAppearance)
 	if harvestedAppearance then
 		local ok,parts=pcall(function()
 			local fit=HarvestLogAppearance.FitScale(harvestedAppearance,body.Size)
-			return HarvestLogAppearance.Build(harvestedAppearance,body,CFrame.identity,fit,false)
+			-- Construct the copied parts directly in the final slot frame.
+			-- Avoid moving a pre-welded assembly part by part afterwards.
+			body.CFrame=slotCFrame or CFrame.identity
+			return HarvestLogAppearance.Build(harvestedAppearance,body,body.CFrame,fit,false)
 		end)
 		if ok and #parts>0 then
 			harvestedParts=parts
+			body:SetAttribute("HarvestedAppearanceBuilt",true)
 			body.Transparency=1
 			body.CastShadow=false
 		else
 			-- A cosmetic failure must not prevent the cargo from appearing.
 			for _,child in ipairs(body:GetChildren()) do child:Destroy() end
 			harvestedAppearance=nil
+			body.CFrame=CFrame.identity
 		end
 	end
 	body:SetAttribute("SpeciesId", logRecord.SpeciesId)
@@ -336,8 +341,12 @@ function SpeciesVisuals.CreateCarryLogParts(logRecord, harvestedAppearance)
 	end
 	if harvestedParts then
 		for _, entry in ipairs(harvestedParts) do
-			local weld=Instance.new("WeldConstraint")
+			-- Explicit local rotation/offset; do not rely on a constraint
+			-- inferring the rest pose when the assembly enters Workspace.
+			local weld=Instance.new("Weld")
 			weld.Name="HarvestAppearanceWeld"
+			weld.C0=body.CFrame:ToObjectSpace(entry.Part.CFrame)
+			weld.C1=CFrame.identity
 			weld.Part0=body
 			weld.Part1=entry.Part
 			weld.Parent=entry.Part
