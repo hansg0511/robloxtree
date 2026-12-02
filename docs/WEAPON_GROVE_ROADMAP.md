@@ -23,6 +23,8 @@
 
 **Latest gallery refinement:** Bamboo Brick floor now matches Sapwood C's exact saturated checkerboard colours; Mesh remains unchanged. Forest A/B removed from active generation and navigation, legacy builder retained in source. Four active forest destinations remain. Studio verification pending.
 
+**Latest visual pass (gallery schema 13):** user prefers Bamboo Mesh because its natural detail reduces the plain appearance seen in Sapwood Mesh; both Bamboo scenes need dressing. Make chamfers the default for all appropriate tree geometry. Source-implemented all Sapwood gallery trees and all 12 main + 6 decorative Bamboo clumps per scene using shared cached chamfer mesh templates; brick retains raised/recessed classic surface relief, mesh matte. Added shared deterministic Bamboo accents (up to 12 bushes, 22 grass clusters, 4 fallen poles, 12 leaf-litter patches), avoiding trees and trail. Original native geometry remains fallback on API failure; explicit status/counts support Studio verification. No live harvesting or Grove geometry change. Review this pass, then Forest 3 Oak paired studies, with chamfer standard from the start. Defer final Sapwood texture/detail refinements and production migration until art review.
+
 This is the recommended next visual sequence, not approval of any particular Bamboo palette, geometry or new species design. The existing Forest 2 Bamboo and Forest 3 Oak gameplay remain unchanged. No economy, balance, progression or production changes in this documentation checkpoint. Previous gameplay checkpoints below retain their original scope; visual review does not constitute a full Studio regression pass.
 
 ## Current economy and progression checkpoint — 2026-11-28
