@@ -27,6 +27,8 @@
 
 **Bamboo terrain/dressing revision (gallery schema 14):** both gallery scenes have ten Sapwood-inspired perimeter terrace profiles (1.7/2.2/4.4 studs), an expanded gallery-only field of 134 × 124 studs retaining existing tree coordinates, and the same 14-stud trail width. Shared seeded accents add up to 20 stones and 30 colourful flower patches with clearance and terrain-height checks. Preserve flat central harvest space, saturation of Brick floor and existing chamfered trees. No live gameplay changes. Review both variants in Studio, then proceed to Forest 3 Oak.
 
+**Bamboo screenshot refinement (schema 15):** enlarge bushes roughly 1.8× and distribute dressing across the woodland interior, perimeter/terraces and roadside (target proportions 45/30/25%, per category). Increase decoration counts, retain flat clear trail and tree/edge clearance; record realized counts. Explicitly smooth all six faces of mesh terrace wedges and native dressing, preserving grass texture and matte soil, to remove unintended inlets. Brick treatment unchanged. Review both gallery scenes before proceeding to Oak; no live gameplay changes.
+
 This is the recommended next visual sequence, not approval of any particular Bamboo palette, geometry or new species design. The existing Forest 2 Bamboo and Forest 3 Oak gameplay remain unchanged. No economy, balance, progression or production changes in this documentation checkpoint. Previous gameplay checkpoints below retain their original scope; visual review does not constitute a full Studio regression pass.
 
 ## Current economy and progression checkpoint — 2026-11-28
