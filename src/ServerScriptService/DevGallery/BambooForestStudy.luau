@@ -67,6 +67,100 @@ local function block(parent,name,size,frame,color,collidable,style)
 	return p
 end
 
+-- Clip the convex terrace outline to each rectangular floor-grid cell.
+-- This preserves the authored angled silhouette without overhanging tiles.
+local function clipPolygon(points,axis,bound,keepGreater)
+	local result={}
+	if #points==0 then return result end
+	local function inside(p)
+		return if keepGreater then p[axis]>=bound else p[axis]<=bound
+	end
+	local prev=points[#points]
+	local prevInside=inside(prev)
+	for _,curr in ipairs(points) do
+		local currInside=inside(curr)
+		if currInside~=prevInside then
+			local t=(bound-prev[axis])/(curr[axis]-prev[axis])
+			local hit={prev[1]+(curr[1]-prev[1])*t,prev[2]+(curr[2]-prev[2])*t}
+			hit[axis]=bound
+			table.insert(result,hit)
+		end
+		if currInside then table.insert(result,curr) end
+		prev,prevInside=curr,currInside
+	end
+	-- Remove repeated vertices when a corner sits exactly on a grid line.
+	local clean={}
+	for _,p in ipairs(result) do
+		local last=clean[#clean]
+		if not last or math.abs(last[1]-p[1])+math.abs(last[2]-p[2])>0.00001 then
+			table.insert(clean,p)
+		end
+	end
+	if #clean>1 and math.abs(clean[1][1]-clean[#clean][1])+math.abs(clean[1][2]-clean[#clean][2])<=0.00001 then
+		table.remove(clean)
+	end
+	return clean
+end
+
+local function checkerColor(i,j)
+	return if (i+j)%2==0 then BRICK_GRASS else BRICK_GRASS_LIGHT
+end
+
+-- Thin noncolliding checker finish above the existing solid grass cap.
+-- Full rectangular cells use Parts; clipped edge cells use the same
+-- polygon-prism kit as the terrace itself. Only upward faces are studded.
+local function addBrickCheckerCap(parent,outline,center,height,grid)
+	local tiles=folder(parent,"CheckerGrassTop")
+	local count=0
+	local thickness=0.04
+	for i=1,grid.NX do
+		local x0=grid.X0+(i-1)*grid.DX
+		local x1=x0+grid.DX
+		for j=1,grid.NZ do
+			local z0=grid.Z0+(j-1)*grid.DZ
+			local z1=z0+grid.DZ
+			local clipped=clipPolygon(outline,1,x0,true)
+			clipped=clipPolygon(clipped,1,x1,false)
+			clipped=clipPolygon(clipped,2,z0,true)
+			clipped=clipPolygon(clipped,2,z1,false)
+			if #clipped>=3 then
+				local area=0
+				local minX,maxX,minZ,maxZ=math.huge,-math.huge,math.huge,-math.huge
+				for k,p in ipairs(clipped) do
+					local q=clipped[k%#clipped+1]
+					area+=p[1]*q[2]-q[1]*p[2]
+					minX,maxX=math.min(minX,p[1]),math.max(maxX,p[1])
+					minZ,maxZ=math.min(minZ,p[2]),math.max(maxZ,p[2])
+				end
+				area=math.abs(area)*0.5
+				if area>0.0001 then
+					local color=checkerColor(i,j)
+					local tileName="Checker_"..i.."_"..j
+					local w,d=maxX-minX,maxZ-minZ
+					if w>0.002 and d>0.002 and math.abs(area-w*d)<0.00001 then
+						block(tiles,tileName,Vector3.new(w,thickness,d),
+							CFrame.new(center+Vector3.new((minX+maxX)/2,height+thickness/2,(minZ+maxZ)/2)),
+							color,false,"Ground")
+					else
+						local tile=folder(tiles,tileName)
+						Kit.PolygonLayer(tile,"Checker",clipped,center,height,height+thickness,color,false)
+						for _,p in ipairs(tile:GetChildren()) do
+							if p:IsA("BasePart") then
+								surfaces(p,nil)
+								p[if p.CFrame.RightVector.Y>0 then "RightSurface" else "LeftSurface"]=Enum.SurfaceType.Studs
+								mark(p,false)
+							end
+						end
+					end
+					count+=1
+				end
+			end
+		end
+	end
+	parent:SetAttribute("CheckerGrassCellCount",count)
+	return count
+end
+
 local function cartoonGrass(part)
 	part.Material=Enum.Material.Sand
 	local texture=Instance.new("Texture")
@@ -170,16 +264,17 @@ function Study.Build(parent,center,brick)
 	local floor=block(scene,"WalkableGrass",Vector3.new(width+30,0.5,depth+30),
 		CFrame.new(center-Vector3.yAxis*0.25),if brick then BRICK_GRASS else GRASS,true)
 	floor:SetAttribute("WalkableUtilitySurface",true)
+	local grid={NX=14,NZ=14,DX=(width+30)/14,DZ=(depth+30)/14,X0=-(width+30)/2,Z0=-(depth+30)/2}
 	if brick then
 		local tiles=folder(scene,"GrassTiles")
-		local nx,nz=14,14
-		local dx,dz=(width+30)/nx,(depth+30)/nz
+		local nx,nz=grid.NX,grid.NZ
+		local dx,dz=grid.DX,grid.DZ
 		floor.Transparency=1
 		floor.CastShadow=false
 		for i=1,nx do for j=1,nz do
-			local pos=center+Vector3.new(-(width+30)/2+(i-0.5)*dx,0.035,-(depth+30)/2+(j-0.5)*dz)
+			local pos=center+Vector3.new(grid.X0+(i-0.5)*dx,0.035,grid.Z0+(j-0.5)*dz)
 			block(tiles,"GrassTile",Vector3.new(dx,0.07,dz),CFrame.new(pos),
-				if (i+j)%2==0 then BRICK_GRASS else BRICK_GRASS_LIGHT,false,"Ground")
+				checkerColor(i,j),false,"Ground")
 		end end
 	else
 		cartoonGrass(floor)
@@ -188,6 +283,7 @@ function Study.Build(parent,center,brick)
 	-- Sapwood terrain kit. Keep the original tree field and corridor clear.
 	local shelves=folder(scene,"BambooPerimeterTerraces")
 	local profiles={}
+	local checkerCells=0
 	local function addShelf(name,height,outline,bottom)
 		local model=Instance.new("Model")
 		model.Name=name
@@ -206,12 +302,9 @@ function Study.Build(parent,center,brick)
 						if child:IsA("Texture") then child:Destroy() end
 					end
 					surfaces(p,nil)
-					if grass then
-						local face=if p.CFrame.RightVector.Y>0 then "RightSurface" else "LeftSurface"
-						p[face]=Enum.SurfaceType.Studs
-					else
-						surfaces(p,"Wall")
-					end
+					-- The original grass cap remains solid and plain; the
+					-- checker overlay provides its visible top studs.
+					if not grass then surfaces(p,"Wall") end
 				else
 					-- WedgeParts can inherit native surface defaults (including
 					-- inlets). Explicitly smooth all six faces; keep the grass
@@ -223,6 +316,7 @@ function Study.Build(parent,center,brick)
 				mark(p,true)
 			end
 		end
+		if brick then checkerCells+=addBrickCheckerCap(model,outline,center,height,grid) end
 		table.insert(profiles,{Height=height,Outline=outline})
 	end
 	for _,sign in ipairs({-1,1}) do
@@ -240,6 +334,7 @@ function Study.Build(parent,center,brick)
 		addShelf(prefix.."FrontLanding",1.7,mirror({{37,-57},{52,-57},{54,-54},{52,-50},{39,-50}}),-0.10)
 	end
 	scene:SetAttribute("PerimeterTerraceCount",#profiles)
+	scene:SetAttribute("PerimeterCheckerCellCount",checkerCells)
 	local function contains(outline,px,pz)
 		local inside=false
 		local j=#outline
