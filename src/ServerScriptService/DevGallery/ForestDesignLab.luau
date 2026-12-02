@@ -1677,19 +1677,45 @@ function ForestDesignLab.Build(parent: Instance, center: Vector3)
 			stage:Destroy()
 			return nil,nil,0,0
 		end
-		bambooBrickLanding,bambooBrickFocus,bambooBrickCount,bambooBrickParts=buildBamboo(true,center+Vector3.new(0,0,650))
+		local brickCenter=center+Vector3.new(0,0,650)
+		-- Connect to the actual Sapwood exit, preserving the existing
+		-- 134x124 Bamboo field and its 13-stud entrance path extension.
+		local exit=cScene and cOk and cScene:IsA("Model") and cScene:GetAttribute("RouteExitPosition")
+		if typeof(exit)=="Vector3" and cLanding then
+			local layout=require(script.Parent.Parent.WorldLayout.WorldLayoutConfiguration)
+			for _,f in ipairs(layout.FORESTS) do
+				if f.ForestId=="Forest2" then
+					brickCenter=Vector3.new(exit.X,center.Y,exit.Z+24+(f.GroundSize.Z+20)/2+13)
+					break
+				end
+			end
+		end
+		bambooBrickLanding,bambooBrickFocus,bambooBrickCount,bambooBrickParts=buildBamboo(true,brickCenter)
+		local linkCount,linkParts=0,0
+		local brickBamboo=root:FindFirstChild("StuddedBambooForest")
+		if cLanding and bambooBrickLanding and brickBamboo then
+			local linked,link,instances,parts=pcall(function()
+				return require(script.Parent.BrickForestConnection).Build(root,cScene,brickBamboo)
+			end)
+			if linked then
+				linkCount,linkParts=instances,parts
+				root:SetAttribute("BrickConnectionReady",true)
+			else
+				warn("[ForestDesignLab] Brick connector unavailable; keep both teleport destinations: "..tostring(link))
+			end
+		end
 		bambooMeshLanding,bambooMeshFocus,bambooMeshCount,bambooMeshParts=buildBamboo(false,center+Vector3.new(550,0,650))
 		root:SetAttribute("VariationCount", (if cLanding then 1 else 0)+(if dLanding then 1 else 0)
 			+(if bambooBrickLanding then 1 else 0)+(if bambooMeshLanding then 1 else 0))
 		root:SetAttribute("BuildStatus", "Ready")
-		root:SetAttribute("TotalInstanceCount", cCount + dCount + bambooBrickCount + bambooMeshCount + 1)
-		root:SetAttribute("TotalBasePartCount", cParts + dParts + bambooBrickParts + bambooMeshParts)
+		root:SetAttribute("TotalInstanceCount", cCount + dCount + bambooBrickCount + bambooMeshCount + linkCount + 1)
+		root:SetAttribute("TotalBasePartCount", cParts + dParts + bambooBrickParts + bambooMeshParts + linkParts)
 		return {
 			Variations = {Studded=cLanding,Mesh=dLanding,BambooBrick=bambooBrickLanding,BambooMesh=bambooMeshLanding},
 			FocusByVariation = {Studded=cFocus,Mesh=dFocus,BambooBrick=bambooBrickFocus,BambooMesh=bambooMeshFocus},
 			Focus = cFocus or dFocus or bambooBrickFocus or bambooMeshFocus or center,
-			InstanceCounts = {Studded=cCount,Mesh=dCount,BambooBrick=bambooBrickCount,BambooMesh=bambooMeshCount,Total=cCount+dCount+bambooBrickCount+bambooMeshCount+1},
-			BasePartCounts = {Studded=cParts,Mesh=dParts,BambooBrick=bambooBrickParts,BambooMesh=bambooMeshParts,Total=cParts+dParts+bambooBrickParts+bambooMeshParts},
+			InstanceCounts = {Studded=cCount,Mesh=dCount,BambooBrick=bambooBrickCount,BambooMesh=bambooMeshCount,Total=cCount+dCount+bambooBrickCount+bambooMeshCount+linkCount+1},
+			BasePartCounts = {Studded=cParts,Mesh=dParts,BambooBrick=bambooBrickParts,BambooMesh=bambooMeshParts,Total=cParts+dParts+bambooBrickParts+bambooMeshParts+linkParts},
 		}
 	end)
 	if not ok then root:Destroy(); error(result,2) end
