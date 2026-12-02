@@ -388,20 +388,16 @@ function ForestC.Build(parent,center)
 	trees.Parent=scene
 	local treeCount=0
 	local ChamferedStudy=require(script.Parent.ChamferedSapwoodStudy)
-	local selected=ChamferedStudy.Select(source,sourceGround)
-	local studyStatus="NoEligibleTree"
+	local cache={}
+	local chamferedCount=0
+	local lastError
 	for _,model in ipairs(source:GetChildren()) do
 		if model:IsA("Model") and model:GetAttribute("DefinitionId")=="SapwoodTree" then
-			local visual
-			if model==selected then
-				visual,studyStatus=ChamferedStudy.Build(model,offset,true,function(p) return if green(p.Color) then p.Color:Lerp(TURF,0.23) else p.Color end)
-				if visual then
-					scene:SetAttribute("ChamferedTreePosition",model:GetPivot().Position+offset)
-				end
-			end
-			-- Keep the existing tree if mesh/texture generation fails; never
-			-- substitute a different shape and call it the chamfered study.
-			if not visual then
+			local visual,status=ChamferedStudy.Build(model,offset,true,function(p) return if green(p.Color) then p.Color:Lerp(TURF,0.23) else p.Color end,cache)
+			if visual then
+				chamferedCount+=1
+			else
+				lastError=status
 				visual=Instance.new("Model")
 				visual.Name="DecorativeSapwood"
 				visual:SetAttribute("NonHarvestable",true)
@@ -413,7 +409,10 @@ function ForestC.Build(parent,center)
 			treeCount+=1
 		end
 	end
-	scene:SetAttribute("ChamferedTreeStatus",studyStatus)
+	ChamferedStudy.DestroyCache(cache)
+	scene:SetAttribute("ChamferedTreeCount",chamferedCount)
+	scene:SetAttribute("ChamferedTreeStatus",if treeCount>0 and chamferedCount==treeCount then "Ready" else "PartialFallback")
+	if lastError then scene:SetAttribute("ChamferedTreeError",lastError) end
 	scene:SetAttribute("TreeCount",treeCount)
 
 	-- Rebuild the identical curved native ribbon rather than copy the baked
