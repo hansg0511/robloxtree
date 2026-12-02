@@ -41,6 +41,8 @@
 
 **Bamboo review corrections (schema 21):** replace spherical path pebbles with existing Sapwood path_pebble_a/b/c kit, use shared integer checker boundaries and one-stud lattice on floor and raised tops, lower spring water to surrounding visible ground and chamfer the filled rear-west corner. Preserve spring pocket, decoration distribution, connected route and gameplay. Studio visual/performance validation pending.
 
+**Approved raised connected Bamboo hot spring (schema 22):** replace flat pond with hollow raised corner basin, exact physical terrace connections on both sides, continuous varied Rock04b rim, corner waterfall, lily pads, sparse plants and warm lantern. Waterline 3.38 studs, retaining wall 3.75, adjacent terraces 2.2. Paired brick/mesh geometry and collision, static stylized water effects; no live gameplay changes. Studio review pending.
+
 This is the recommended next visual sequence, not approval of any particular Bamboo palette, geometry or new species design. The existing Forest 2 Bamboo and Forest 3 Oak gameplay remain unchanged. No economy, balance, progression or production changes in this documentation checkpoint. Previous gameplay checkpoints below retain their original scope; visual review does not constitute a full Studio regression pass.
 
 ## Current economy and progression checkpoint — 2026-11-28

@@ -443,11 +443,13 @@ function Study.Build(parent,center,brick)
 		local prefix=if sign<0 then "West" else "East"
 		-- Two-tier side shelves with broad angled ends, plus offset rear landings.
 		-- West rear shelves meet through a diagonal inner corner, with
-		-- exact integer seams at z=43 and z=53. The east pocket is unchanged.
+		-- exact integer seams at z=43 and z=53. The east shelves terminate
+		-- on the two straight sides of the taller spring retaining wall:
+		-- z=39, x=55..66 and x=44, z=53..61. No lower-floor gaps.
 		local sideOutline=if sign<0 then {{54,-48},{60,-55},{67,-51},{67,43},{55,43}}
-			else {{54,-48},{60,-55},{66,-51},{66,38},{61,43},{55,38}}
+			else {{54,-48},{60,-55},{66,-51},{66,39},{55,39}}
 		local rearOutline=if sign<0 then {{16,53},{67,53},{67,62},{16,62},{14,57}}
-			else {{16,53},{44,53},{50,57},{48,61},{16,61},{14,57}}
+			else {{16,53},{44,53},{44,61},{16,61},{14,57}}
 		addShelf(prefix.."Lower",2.2,mirror(sideOutline),-0.10)
 		if sign<0 then
 			addShelf("WestCornerChamfer",2.2,mirror({{55,43},{67,43},{67,53},{45,53}}),-0.10)
@@ -457,7 +459,7 @@ function Study.Build(parent,center,brick)
 		addShelf(prefix.."RearUpper",4.4,mirror({{25,56},{42,56},{46,58},{44,61},{25,61}}),2.2)
 		addShelf(prefix.."FrontLanding",1.7,mirror({{37,-57},{52,-57},{54,-54},{52,-50},{39,-50}}),-0.10)
 	end
-	scene:SetAttribute("CornerLayout","RearWestFilled_RearEastSpring_FrontWestQuiet_FrontEastLanding")
+	scene:SetAttribute("CornerLayout","RearWestFilled_RearEastRaisedConnectedSpring_FrontWestQuiet_FrontEastLanding")
 	scene:SetAttribute("PerimeterTerraceCount",#profiles)
 	scene:SetAttribute("PerimeterCheckerCellCount",checkerCells)
 	local function contains(outline,px,pz)
@@ -592,47 +594,193 @@ function Study.Build(parent,center,brick)
 				CFrame.new(pos)*CFrame.Angles(0,yaw,0.12),STEM[j],false)
 		end
 	end
-	-- One deliberately composed spring corner. Water is now flush with
-	-- the surrounding visible floor, with a minimal lift to avoid z-fighting.
-	-- Foundation remains intact; no swimming terrain or gameplay changes.
+	-- Approved raised corner hot spring: a hollow, chamfered retaining
+	-- basin, physically joined to the two lower grassy terraces. Keep its
+	-- exposed forest-facing soil wall and water higher than the 2.2 ledges.
+	-- The rear/east faces are flush to the existing perimeter walls.
 	local spring=folder(dressing,"RearEastSpring")
-	local springX,springZ=58.5,54
-	local springY=surfaceHeight(springX,springZ)+(if brick then 0.07 else 0)
-	local springCenter=center+Vector3.new(springX,springY,springZ)
-	local function springOutline(rx,rz)
-		local points={}
-		for i=0,9 do
-			local a=i*math.pi*2/10
-			local variation=({1,0.94,1.02,0.97,1.03})[i%5+1]
-			table.insert(points,{math.cos(a)*rx*variation,math.sin(a)*rz*variation})
+	local springStructure=folder(scene,"RaisedSpringStructure")
+	local springOutline={{44,53},{46,48},{50,43},{55,39},{67,39},{67,62},{44,62}}
+	local springX,springZ=56.5,51.5
+	local rimY,waterY=3.75,3.38
+	local inner={}
+	for i,p in ipairs(springOutline) do
+		inner[i]={springX+(p[1]-springX)*0.79,springZ+(p[2]-springZ)*0.79}
+	end
+	local function styleSpringParts(root,collidable,studs)
+		for _,p in ipairs(root:GetDescendants()) do
+			if p:IsA("BasePart") then
+				surfaces(p,if brick and studs then "Wall" else nil)
+				mark(p,collidable)
+			end
 		end
-		return points
 	end
-	Kit.PolygonLayer(spring,"SpringRim",springOutline(5.45,4.65),springCenter,-0.06,0.010,Color3.fromRGB(149,143,116),false)
-	Kit.PolygonLayer(spring,"SpringWater",springOutline(4.75,3.95),springCenter,-0.04,0.018,Color3.fromRGB(81,182,179),false)
-	Kit.PolygonLayer(spring,"SpringShallow",springOutline(3.65,2.95),springCenter,-0.02,0.026,Color3.fromRGB(102,201,192),false)
-	for _,p in ipairs(spring:GetDescendants()) do
-		if p:IsA("BasePart") then surfaces(p,nil);mark(p,false) end
+	-- True hollow ring (not a solid raised disk). Each convex sector
+	-- shares its radial edges exactly with its neighbours. A low floor
+	-- provides collision inside and a dark teal bottom visible through water.
+	local wall=folder(springStructure,"RetainingWall")
+	for i,a in ipairs(springOutline) do
+		local j=i%#springOutline+1
+		Kit.PolygonLayer(wall,"Soil"..i,{a,springOutline[j],inner[j],inner[i]},
+			center,-0.10,rimY,EARTH,true)
 	end
-	for i=1,9 do
-		local a=i*math.pi*2/9+0.11
-		local pos=springCenter+Vector3.new(math.cos(a)*5.05,0.015,math.sin(a)*4.25)
-		local rock=Kit.Rock04(spring,pos,a,0.65+(i%3)*0.13,
-			if i%2==0 then "sculpted_flat_a" else "ground_rock_b",Color3.fromRGB(137,147,135))
+	styleSpringParts(wall,true,true)
+	local bottom=folder(springStructure,"BasinFloor")
+	Kit.PolygonLayer(bottom,"TealBed",inner,center,0.075,0.19,Color3.fromRGB(44,105,105),true)
+	styleSpringParts(bottom,true,true)
+	-- Two broad interior steps beside the east approach allow leaving
+	-- the basin without relying on swimming or a new gameplay mechanic.
+	for i,step in ipairs({{61.9,42.4,2.32},{60.7,44.8,1.20}}) do
+		local p=block(springStructure,"ExitStep"..i,Vector3.new(3.0,step[3],2.3),
+			CFrame.new(center+Vector3.new(step[1],step[3]/2,step[2])),
+			Color3.fromRGB(82,126,119),true,if brick then "Wall" else nil)
+		p.CastShadow=false
+	end
+	local water=folder(spring,"SpringWater")
+	Kit.PolygonLayer(water,"WaterSurface",inner,center,waterY-0.025,waterY,Color3.fromRGB(44,166,177),false)
+	styleSpringParts(water,false,false)
+	for _,p in ipairs(water:GetDescendants()) do
+		if p:IsA("BasePart") then p.Transparency=0.28;p.CastShadow=false end
+	end
+	-- Continuous irregular rock rim. Use the existing approved Rock04b
+	-- faceted shapes, not a uniform tiled coping or a circle of spheres.
+	local springRng=Random.new(20261208)
+	local stoneColors={Color3.fromRGB(137,143,132),Color3.fromRGB(151,151,139),Color3.fromRGB(123,136,128)}
+	local rimVariants={"medium_rock_a","sculpted_flat_b","medium_rock_b","sculpted_flat_a"}
+	local rimCount=0
+	local function springRock(parent,pos,yaw,scale,variant,color)
+		local rock=Kit.Rock04(parent,pos,yaw,scale,variant,color)
 		if brick then brickRock(rock) end
+		return rock
 	end
-	-- Short calm water glints, not realistic reflections or emissive effects.
-	for i,offset in ipairs({{-1.8,-1.1},{1.25,0.65},{-0.3,1.8}}) do
-		local glint=block(spring,"WaterGlint",Vector3.new(1.2+i*0.25,0.016,0.10),
-			CFrame.new(springCenter+Vector3.new(offset[1],0.038,offset[2]))*CFrame.Angles(0,0.12*i,0),
-			Color3.fromRGB(158,224,210),false)
-		glint.CastShadow=false
+	for i,a in ipairs(springOutline) do
+		local j=i%#springOutline+1
+		local b=springOutline[j]
+		local ax,az=(a[1]+inner[i][1])/2,(a[2]+inner[i][2])/2
+		local bx,bz=(b[1]+inner[j][1])/2,(b[2]+inner[j][2])/2
+		local length=Vector2.new(bx-ax,bz-az).Magnitude
+		local count=math.max(1,math.ceil(length/2.25))
+		local yaw=-math.atan2(bz-az,bx-ax)
+		for k=1,count do
+			local t=(k-0.5)/count
+			local px,pz=ax+(bx-ax)*t,az+(bz-az)*t
+			local n=rimCount+1
+			local variant=rimVariants[(n-1)%#rimVariants+1]
+			local scale=springRng:NextNumber(0.79,1.03)
+			springRock(spring,center+Vector3.new(px,rimY-0.10,pz),
+				yaw+springRng:NextNumber(-0.18,0.18),scale,variant,stoneColors[(n-1)%#stoneColors+1])
+			rimCount+=1
+			-- Sparse plants tucked into the irregular rock gaps.
+			if n%5==2 then
+				Kit.GrassTuft(spring,center+Vector3.new(px,rimY+0.65,pz),yaw,0.72,LEAF[2],LEAF[3],1.1)
+			elseif n%7==3 then
+				Kit.Flower(spring,center+Vector3.new(px,rimY+0.65,pz),Color3.fromRGB(244,111,161),0.9,LEAF[2])
+			end
+		end
 	end
-	-- Keep the spring clear and deliberately retain one quiet front corner.
-	reserve(springX,springZ,7.1)
+	-- Waterfall tucked into the actual rear-east corner, facing inward
+	-- diagonally. Taller rocks rise out of the rim to hide its source.
+	for i,spec in ipairs({{64.5,59.5,1.25,0.4},{62.0,59.7,1.08,1.4},{64.5,57.1,1.04,2.1}}) do
+		springRock(spring,center+Vector3.new(spec[1],rimY+0.45,spec[2]),spec[4],spec[3],
+			if i==2 then "medium_rock_b" else "medium_rock_a",stoneColors[i])
+	end
+	local source=center+Vector3.new(63.0,5.65,58.3)
+	local lip=center+Vector3.new(61.8,5.58,57.1)
+	local splash=center+Vector3.new(60.5,waterY+0.04,55.8)
+	local across=Vector3.new(1,0,-1).Unit
+	local function waterSheet(name,a,b,width,thickness,color,alpha)
+		local along=(a-b).Unit
+		local normal=across:Cross(along).Unit
+		local p=block(spring,name,Vector3.new(width,(a-b).Magnitude,thickness),
+			CFrame.fromMatrix((a+b)/2,across,along,normal),color,false)
+		p.Transparency=alpha;p.CastShadow=false
+		return p
+	end
+	waterSheet("WaterfallSpill",source,lip,2.5,0.09,Color3.fromRGB(86,190,198),0.12)
+	waterSheet("WaterfallCurtain",lip,splash,2.5,0.11,Color3.fromRGB(104,207,214),0.14)
+	for i=1,5 do
+		local shift=across*((i-3)*0.42)
+		waterSheet("WaterfallStreak",lip+shift+Vector3.new(-0.065,0,-0.065),
+			splash+shift+Vector3.new(-0.065,0,-0.065),0.08+(i%2)*0.045,0.025,
+			Color3.fromRGB(191,239,235),0.28)
+	end
+	for i=1,11 do
+		local a=i*2.399
+		local r=0.25+0.14*i
+		local p=block(spring,"SplashFoam",Vector3.new(0.38+(i%3)*0.13,0.045,0.22+(i%2)*0.15),
+			CFrame.new(splash+Vector3.new(math.cos(a)*r,0.015,math.sin(a)*r*0.65))*CFrame.Angles(0,a,0),
+			Color3.fromRGB(206,242,231),false)
+		p.CastShadow=false
+	end
+	-- A few broad, quiet surface glints and faceted lily pads, no fountain.
+	for i,site in ipairs({{52,51},{57,47},{56,57},{61,50},{50,54},{59,53}}) do
+		local p=block(spring,"WaterGlint",Vector3.new(0.9+(i%3)*0.38,0.018,0.075),
+			CFrame.new(center+Vector3.new(site[1],waterY+0.018,site[2]))*CFrame.Angles(0,0.20*i,0),
+			Color3.fromRGB(159,226,218),false)
+		p.Transparency=0.28;p.CastShadow=false
+	end
+	for i,site in ipairs({{52.7,51.8},{53.8,52.4},{60.2,49.3},{61.2,49.8}}) do
+		local radius=if i%2==0 then 0.50 else 0.78
+		local outline={}
+		for j=0,7 do
+			local a=j*math.pi/4
+			table.insert(outline,{math.cos(a)*radius,math.sin(a)*radius})
+		end
+		local pad=folder(spring,"LilyPad"..i)
+		Kit.PolygonLayer(pad,"LilyLeaf",outline,center+Vector3.new(site[1],waterY+0.025,site[2]),
+			0,0.055,Color3.fromRGB(126,190,66),false)
+		styleSpringParts(pad,false,false)
+	end
+	-- Corner bamboo and a compact warm stone lantern, hand-authored rather
+	-- than importing an unrelated asset. No gameplay trees on the terraces.
+	for i,site in ipairs({{65.3,60.5},{64.1,60.9},{65.8,59.4}}) do
+		local h=3.3+i*0.52
+		local foot=center+Vector3.new(site[1],rimY,site[2])
+		block(spring,"SpringBamboo",Vector3.new(0.46,h,0.46),CFrame.new(foot+Vector3.new(0,h/2,0)),
+			STEM[i],false,if brick then "Bark" else nil)
+		for j=1,3 do
+			block(spring,"SpringBambooNode",Vector3.new(0.54,0.10,0.54),
+				CFrame.new(foot+Vector3.new(0,h*j/4,0)),NODE,false)
+		end
+		for j=1,2 do
+			local frame=CFrame.new(foot+Vector3.new(0,h-0.24*j,0))*CFrame.Angles(0,i*2.2+j*2.7,0)
+			block(spring,"SpringBambooLeaf",Vector3.new(1.4,0.15,0.48),frame*CFrame.new(0.65,0,0)*CFrame.Angles(0,0,0.20),
+				LEAF[j+1],false,if brick then "Leaf" else nil)
+		end
+	end
+	local lantern=center+Vector3.new(65.0,rimY+0.8,53.6)
+	local stone=Color3.fromRGB(112,118,110)
+	block(spring,"LanternBase",Vector3.new(1.6,0.35,1.6),CFrame.new(lantern),stone,false,if brick then "Ground" else nil)
+	local lamp=block(spring,"LanternWarmCore",Vector3.new(0.86,0.92,0.86),CFrame.new(lantern+Vector3.new(0,0.65,0)),
+		Color3.fromRGB(255,211,113),false)
+	lamp.Material=Enum.Material.Neon
+	for _,sx in ipairs({-1,1}) do for _,sz in ipairs({-1,1}) do
+		block(spring,"LanternPost",Vector3.new(0.14,1.05,0.14),CFrame.new(lantern+Vector3.new(sx*0.48,0.65,sz*0.48)),stone,false)
+	end end
+	block(spring,"LanternRoof",Vector3.new(1.44,0.24,1.44),CFrame.new(lantern+Vector3.new(0,1.28,0)),stone,false)
+	block(spring,"LanternRoofCap",Vector3.new(0.88,0.20,0.88),CFrame.new(lantern+Vector3.new(0,1.50,0)),stone,false)
+
+	-- Protect the complete pool footprint (including rocks) from random
+	-- dressing without reserving an oversized circular patch of the forest.
+	local function springClear(px,pz,radius)
+		if contains(springOutline,px,pz) then return false end
+		local point=Vector2.new(px,pz)
+		for i,a in ipairs(springOutline) do
+			local b=springOutline[i%#springOutline+1]
+			local av,bv=Vector2.new(a[1],a[2]),Vector2.new(b[1],b[2])
+			local delta=bv-av
+			local t=math.clamp((point-av):Dot(delta)/delta:Dot(delta),0,1)
+			if (point-(av+delta*t)).Magnitude<radius+1.25 then return false end
+		end
+		return true
+	end
 	reserve(-60,-55,5.2)
 	scene:SetAttribute("SpringFeatureCount",1)
-	scene:SetAttribute("SpringWaterSurfaceY",springCenter.Y+0.026)
+	scene:SetAttribute("SpringStyle","RaisedConnectedRockRim")
+	scene:SetAttribute("SpringWaterSurfaceY",center.Y+waterY)
+	scene:SetAttribute("SpringRimBaseY",center.Y+rimY)
+	scene:SetAttribute("SpringRimRockCount",rimCount)
+	scene:SetAttribute("SpringTerraceConnectionCount",2)
 
 	-- Shared path dressing, with a separate seed so it does not consume
 	-- the existing woodland scatter RNG. Pebbles are small and low, never
@@ -719,6 +867,7 @@ function Study.Build(parent,center,brick)
 	local counts={Bush=0,Grass=0,FallenBamboo=0,LeafLitter=0,Rock=0,FlowerPatch=0}
 	local zoneTotals={Roadside=0,Interior=0,Perimeter=0}
 	local function clear(px,pz,radius)
+		if not springClear(px,pz,radius) then return false end
 		if math.abs(px)>x-radius-2 or math.abs(pz)>z-radius-2 then return false end
 		local t=(pz+z+13)/(2*z+26)
 		local pathX=Kit.TrailOffset(t,5)
