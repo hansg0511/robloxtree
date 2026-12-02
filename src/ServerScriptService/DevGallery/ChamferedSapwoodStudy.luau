@@ -1,4 +1,4 @@
--- Shared C/D study: original Sapwood dimensions, genuine single-segment
+-- Shared gallery tree geometry: original proportions, genuine single-segment
 -- chamfers with actual raised studs and recessed inlets for the brick treatment.
 -- No third-party mesh read permission required. Studio visual only.
 local AssetService=game:GetService("AssetService")
@@ -38,8 +38,9 @@ local function buildPart(source,offset,color,kind,studded)
 	local ok,err=pcall(function()
 		local half=source.Size/2
 		local minimum=math.min(half.X,half.Y,half.Z)
-		local bevel=math.min(minimum*(if kind=="Leaf" then 0.19 else 0.13),
-			if kind=="Leaf" then 0.28 else 0.11)
+		local isLeaf=kind=="Leaf" or kind=="BambooLeaf"
+		local bevel=math.min(minimum*(if isLeaf then 0.19 else 0.13),
+			if isLeaf then 0.28 else 0.11)
 		local h={half.X,half.Y,half.Z}
 		local inner={h[1]-bevel,h[2]-bevel,h[3]-bevel}
 		local mesh=assert(AssetService:CreateEditableMesh(),"Study mesh budget exhausted")
@@ -135,9 +136,11 @@ local function buildPart(source,offset,color,kind,studded)
 					if kind=="Trunk" then
 						-- Keep cut ends plain; alternate side pairs.
 						if axis==1 then treatment="Studs" elseif axis==3 then treatment="Inlets" end
-					elseif axis==1 or (axis==2 and sign==1) then
+					elseif kind=="BambooLeaf" then
+						if axis==2 and sign==1 then treatment="Studs" end
+					elseif kind=="Leaf" and (axis==1 or (axis==2 and sign==1)) then
 						treatment="Studs"
-					elseif axis==3 then
+					elseif kind=="Leaf" and axis==3 then
 						treatment="Inlets"
 					end
 				end
@@ -198,7 +201,44 @@ local function buildPart(source,offset,color,kind,studded)
 	return part
 end
 
-function Study.Build(source,offset,studded,palette)
+-- A scene-local template cache avoids rebaking identical nodes, leaves and
+-- trunks for every tree. Only Bamboo stalk height is bucketed for the template;
+-- cloned meshes are scaled back to the exact authored size and center.
+function Study.CreatePart(source,offset,color,kind,studded,cache)
+	if not cache then return buildPart(source,offset,color,kind,studded) end
+	local size=source.Size
+	local templateSize=size
+	if kind=="Trunk" and string.match(source.Name,"^Stalk%d+$") then
+		templateSize=Vector3.new(size.X,math.max(0.25,math.round(size.Y*4)/4),size.Z)
+	end
+	local key=string.format("%s:%s:%.5f:%.5f:%.5f",kind,tostring(studded),templateSize.X,templateSize.Y,templateSize.Z)
+	local entry=cache[key]
+	if not entry then
+		local ok,result=pcall(buildPart,{Name=source.Name,Size=templateSize,CFrame=CFrame.new(),CastShadow=source.CastShadow},
+			Vector3.zero,Color3.new(1,1,1),kind,studded)
+		entry=if ok then {Part=result} else {Error=tostring(result)}
+		cache[key]=entry
+	end
+	if not entry.Part then error(entry.Error,2) end
+	local template=entry.Part
+	local ratio=size/templateSize
+	local part=assert(template:Clone(),"Unable to clone baked chamfer template")
+	part.Name=source.Name
+	part.Size=template.Size*ratio
+	part.CFrame=(source.CFrame+offset)*CFrame.new(template.Position*ratio)
+	part.Color=color
+	part.CastShadow=source.CastShadow
+	return part
+end
+
+function Study.DestroyCache(cache)
+	for _,entry in pairs(cache) do
+		if entry.Part then entry.Part:Destroy() end
+	end
+	table.clear(cache)
+end
+
+function Study.Build(source,offset,studded,palette,cache)
 	local model=Instance.new("Model")
 	model.Name=if studded then "ChamferedSapwood_Studded" else "ChamferedSapwood_Matte"
 	model:SetAttribute("DevOnly",true)
@@ -209,7 +249,7 @@ function Study.Build(source,offset,studded,palette)
 		for _,p in ipairs(source:GetDescendants()) do
 			local kind=classify(p)
 			if kind then
-				local part=buildPart(p,offset,if palette then palette(p) else p.Color,kind,studded)
+				local part=Study.CreatePart(p,offset,if palette then palette(p) else p.Color,kind,studded,cache)
 				part.Parent=model
 				count+=1
 			end
