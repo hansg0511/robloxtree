@@ -75,6 +75,10 @@ User approved the corrected checkerboard but reported missing studs/inlets. Do n
 
 User reports missing studs on rocks and some bushes. Apply brick-only native studs to both fixed and scattered Rock04 props, on the two broad local X faces of their existing native wedge prisms; keep thin edges clean. Both cuboid bush variants now receive native studs on LeafBlock, HedgeBody and HedgeCap faces; small twigs and triangular fringe accents remain clean. Preserve approved prop geometry, sizes, placement, colours, terrace checkerboard and connected route. Mesh counterpart and live gameplay remain unchanged. Studio appearance pending.
 
+### Bamboo corner, path and terrace dressing — schema 20
+
+User requests asymmetric corners, dirt wear/pebbles and vegetation on raised tops. Both paired Bamboo studies now fill the rear-west corner with joined checker/faceted lower shelves, leave the front-west outer corner quiet, retain the front-east landing, and open a rear-east pocket for a small shallow decorative spring (no swimming or new gameplay). Keep the existing trail connection, centre harvest field, tree positions and prior brick stud restoration. Brick dirt retains native studs with a subtle compacted centre band and scattered low-contrast scuffs; mesh retains its baked worn sand. Shared seeded grey pebble clusters and isolated stones sit on the trail; occasional grass pockets break shoulders. Dedicated terrace-top sampling adds grass, flowers, compact bushes, rocks and short fallen bamboo, with same-height footprint and occupied clearance checks. Realized counts are exposed on the scene; do not force every narrow ledge to be crowded. Studio appearance, traversal and performance still require verification.
+
 Historical notes below are retained for provenance; this current checkpoint supersedes conflicting visual experiment descriptions.
 
 ## 2. Visual grammar

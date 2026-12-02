@@ -424,7 +424,7 @@ function Study.Build(parent,center,brick)
 			end
 		end
 		if brick then checkerCells+=addBrickCheckerCap(model,outline,center,height,grid) end
-		table.insert(profiles,{Height=height,Outline=outline})
+		table.insert(profiles,{Name=name,Height=height,Outline=outline})
 	end
 	for _,sign in ipairs({-1,1}) do
 		local function mirror(points)
@@ -434,12 +434,19 @@ function Study.Build(parent,center,brick)
 		end
 		local prefix=if sign<0 then "West" else "East"
 		-- Two-tier side shelves with broad angled ends, plus offset rear landings.
-		addShelf(prefix.."Lower",2.2,mirror({{54,-48},{60,-55},{66,-51},{66,43},{61,51},{55,44}}),-0.10)
+		-- West rear shelves meet at z=53 and fill the boundary corner;
+		-- the east rear shelf ends early to leave room for the spring.
+		local sideOutline=if sign<0 then {{54,-48},{60,-55},{67,-51},{67,53},{55,53}}
+			else {{54,-48},{60,-55},{66,-51},{66,38},{61,43},{55,38}}
+		local rearOutline=if sign<0 then {{16,53},{67,53},{67,62},{16,62},{14,57}}
+			else {{16,53},{44,53},{50,57},{48,61},{16,61},{14,57}}
+		addShelf(prefix.."Lower",2.2,mirror(sideOutline),-0.10)
 		addShelf(prefix.."Upper",4.4,mirror({{60,-31},{65,-35},{66,-30},{66,25},{64,32},{60,27}}),2.2)
-		addShelf(prefix.."RearLower",2.2,mirror({{16,53},{44,53},{50,57},{48,61},{16,61},{14,57}}),-0.10)
+		addShelf(prefix.."RearLower",2.2,mirror(rearOutline),-0.10)
 		addShelf(prefix.."RearUpper",4.4,mirror({{25,56},{42,56},{46,58},{44,61},{25,61}}),2.2)
 		addShelf(prefix.."FrontLanding",1.7,mirror({{37,-57},{52,-57},{54,-54},{52,-50},{39,-50}}),-0.10)
 	end
+	scene:SetAttribute("CornerLayout","RearWestFilled_RearEastSpring_FrontWestQuiet_FrontEastLanding")
 	scene:SetAttribute("PerimeterTerraceCount",#profiles)
 	scene:SetAttribute("PerimeterCheckerCellCount",checkerCells)
 	local function contains(outline,px,pz)
@@ -499,7 +506,22 @@ function Study.Build(parent,center,brick)
 			end
 		end
 	end
-	if not brick then
+	if brick then
+		-- Native studded, slightly darker compacted centre; keep the main
+		-- route and its collision unchanged. This is only a thin visual skin.
+		local wear=Kit.CurvedTrail(scene,"BrickTrailWearBand",start,finish,5.8,center.Y+0.174,0.018,5,
+			PATH:Lerp(Color3.fromRGB(158,116,66),0.22),Enum.Material.Plastic,false)
+		for _,p in ipairs(wear:GetDescendants()) do
+			if p:IsA("BasePart") then
+				surfaces(p,nil)
+				if p.CFrame.RightVector.Y>0 then p.RightSurface=Enum.SurfaceType.Studs
+				else p.LeftSurface=Enum.SurfaceType.Studs end
+				mark(p,false)
+				p.CastShadow=false
+			end
+		end
+		scene:SetAttribute("TrailStatus","NativeStuddedWearBand")
+	else
 		local mesh,reason=Trail.Create(scene,"BambooTexturedTrail",start,finish,pathWidth,center.Y+0.15,0.20,5,
 			{Color=PATH,Seed=20261202,FacetSize=5.5,Pattern="WornGoldenSand",VisualLift=0.035})
 		if mesh then
@@ -559,6 +581,101 @@ function Study.Build(parent,center,brick)
 				CFrame.new(pos)*CFrame.Angles(0,yaw,0.12),STEM[j],false)
 		end
 	end
+	-- One deliberately composed spring corner. The foundation remains
+	-- intact: this is a shallow decorative basin, not swimming terrain.
+	local spring=folder(dressing,"RearEastSpring")
+	local springX,springZ=58.5,54
+	local springCenter=center+Vector3.new(springX,0,springZ)
+	local function springOutline(rx,rz)
+		local points={}
+		for i=0,9 do
+			local a=i*math.pi*2/10
+			local variation=({1,0.94,1.02,0.97,1.03})[i%5+1]
+			table.insert(points,{math.cos(a)*rx*variation,math.sin(a)*rz*variation})
+		end
+		return points
+	end
+	Kit.PolygonLayer(spring,"SpringRim",springOutline(5.45,4.65),springCenter,0.075,0.23,Color3.fromRGB(149,143,116),false)
+	Kit.PolygonLayer(spring,"SpringWater",springOutline(4.75,3.95),springCenter,0.23,0.285,Color3.fromRGB(81,182,179),false)
+	Kit.PolygonLayer(spring,"SpringShallow",springOutline(3.65,2.95),springCenter,0.285,0.30,Color3.fromRGB(102,201,192),false)
+	for _,p in ipairs(spring:GetDescendants()) do
+		if p:IsA("BasePart") then surfaces(p,nil);mark(p,false) end
+	end
+	for i=1,9 do
+		local a=i*math.pi*2/9+0.11
+		local pos=springCenter+Vector3.new(math.cos(a)*5.05,0.16,math.sin(a)*4.25)
+		local rock=Kit.Rock04(spring,pos,a,0.65+(i%3)*0.13,
+			if i%2==0 then "sculpted_flat_a" else "ground_rock_b",Color3.fromRGB(137,147,135))
+		if brick then brickRock(rock) end
+	end
+	-- Short calm water glints, not realistic reflections or emissive effects.
+	for i,offset in ipairs({{-1.8,-1.1},{1.25,0.65},{-0.3,1.8}}) do
+		local glint=block(spring,"WaterGlint",Vector3.new(1.2+i*0.25,0.016,0.10),
+			CFrame.new(springCenter+Vector3.new(offset[1],0.309,offset[2]))*CFrame.Angles(0,0.12*i,0),
+			Color3.fromRGB(158,224,210),false)
+		glint.CastShadow=false
+	end
+	-- Keep the spring clear and deliberately retain one quiet front corner.
+	reserve(springX,springZ,7.1)
+	reserve(-60,-55,5.2)
+	scene:SetAttribute("SpringFeatureCount",1)
+
+	-- Shared path dressing, with a separate seed so it does not consume
+	-- the existing woodland scatter RNG. Pebbles are small and low, never
+	-- arranged as symmetrical nails along either shoulder.
+	local pathDetails=folder(dressing,"BambooPathDetails")
+	local pathRandom=Random.new(20261204)
+	local function pathPoint(t,offset,y)
+		return center+Vector3.new(Kit.TrailOffset(t,5)+offset,y,-z-13+(2*z+26)*t)
+	end
+	local function pathSurface(offset)
+		if not brick then
+			return if scene:GetAttribute("TrailStatus")=="BakedMesh" then 0.185 else 0.15
+		end
+		return if math.abs(offset)<2.9 then 0.174 else 0.15
+	end
+	if brick or scene:GetAttribute("TrailStatus")=="NativeFallback" then
+		for i=1,46 do
+			local t=pathRandom:NextNumber(0.11,0.89)
+			local offset=if i%3==0 then (if i%2==0 then -1 else 1)*pathRandom:NextNumber(4,5.6)
+				else pathRandom:NextNumber(-1.9,1.9)
+			local diameter=pathRandom:NextNumber(0.46,1.25)
+			local shade=PATH:Lerp(if i%4==0 then Color3.fromRGB(242,217,160) else Color3.fromRGB(160,114,64),
+				pathRandom:NextNumber(0.18,0.34))
+			local p=block(pathDetails,"DirtScuff",Vector3.new(0.018,diameter,diameter*pathRandom:NextNumber(0.65,1.15)),
+				CFrame.new(pathPoint(t,offset,pathSurface(offset)+0.011))*CFrame.Angles(0,pathRandom:NextNumber(0,math.pi*2),0)
+					*CFrame.Angles(0,0,math.pi/2),shade,false)
+			p.Shape=Enum.PartType.Cylinder
+			p.CastShadow=false
+		end
+	end
+	local pebbleColors={Color3.fromRGB(145,151,148),Color3.fromRGB(165,167,156),Color3.fromRGB(123,135,138)}
+	local pebbleCount=0
+	local function pebble(t,offset)
+		local w=pathRandom:NextNumber(0.27,0.66)
+		local h=w*pathRandom:NextNumber(0.30,0.48)
+		local p=block(pathDetails,"PathPebble",Vector3.new(w,h,w*pathRandom:NextNumber(0.68,1.16)),
+			CFrame.new(pathPoint(t,offset,pathSurface(offset)+h*0.42))*CFrame.Angles(0,pathRandom:NextNumber(0,math.pi*2),0),
+			pebbleColors[pathRandom:NextInteger(1,#pebbleColors)],false)
+		p.Shape=Enum.PartType.Ball
+		pebbleCount+=1
+	end
+	-- A separate seed at the shared pebble seam guarantees paired positions
+	-- regardless of whether either variant needed native scuff geometry.
+	pathRandom=Random.new(20261205)
+	for i=1,30 do
+		local t=pathRandom:NextNumber(0.115,0.885)
+		local side=if pathRandom:NextInteger(0,1)==0 then -1 else 1
+		local offset=side*pathRandom:NextNumber(3.4,5.5)
+		for j=1,pathRandom:NextInteger(2,4) do
+			pebble(t+pathRandom:NextNumber(-0.009,0.009),offset+pathRandom:NextNumber(-0.7,0.7))
+		end
+	end
+	for i=1,22 do
+		pebble(pathRandom:NextNumber(0.11,0.89),pathRandom:NextNumber(-5.8,5.8))
+	end
+	scene:SetAttribute("PathPebbleCount",pebbleCount)
+
 	-- Shared dressing pass: separate roadside, woodland interior and
 	-- perimeter budgets so props cannot collapse into two roadside strips.
 	-- Preserve tree clearances and a generous unobstructed route.
@@ -582,6 +699,96 @@ function Study.Build(parent,center,brick)
 		end
 		return true
 	end
+	-- Explicit raised-surface pass, rather than hoping perimeter scatter
+	-- happens to land on a ledge. Sample each profile independently with
+	-- same-height footprint clearance, including higher overlapping tiers.
+	local terraceDressing=folder(dressing,"TerraceTopDressing")
+	local terraceRandom=Random.new(20261206)
+	local terraceCounts={Bush=0,Grass=0,Rock=0,FlowerPatch=0,FallenBamboo=0}
+	local function onTerrace(profile,kind,radius,callback)
+		local minX,maxX,minZ,maxZ=math.huge,-math.huge,math.huge,-math.huge
+		for _,v in ipairs(profile.Outline) do
+			minX=math.min(minX,v[1]);maxX=math.max(maxX,v[1])
+			minZ=math.min(minZ,v[2]);maxZ=math.max(maxZ,v[2])
+		end
+		for attempt=1,160 do
+			local px=terraceRandom:NextNumber(minX,maxX)
+			local pz=terraceRandom:NextNumber(minZ,maxZ)
+			if contains(profile.Outline,px,pz) and surfaceHeight(px,pz)==profile.Height and clear(px,pz,radius) then
+				-- Stay inside the specific ledge even where the same-height
+				-- adjoining west shelves form a single continuous corner.
+				local fits=true
+				for i=0,7 do
+					local a=i*math.pi/4
+					if not contains(profile.Outline,px+math.cos(a)*radius,pz+math.sin(a)*radius) then fits=false;break end
+				end
+				if fits then
+					callback(center+Vector3.new(px,profile.Height+0.09,pz),terraceRandom:NextNumber(0,math.pi*2))
+					reserve(px,pz,radius)
+					terraceCounts[kind]+=1
+					return true
+				end
+			end
+		end
+		return false
+	end
+	for i,profile in ipairs(profiles) do
+		-- Compact bushes only on the broader ledges, grass and flowers on
+		-- narrower tops. No tall trees or obstacles on the optional steps.
+		if string.find(profile.Name,"Lower",1,true) or string.find(profile.Name,"Landing",1,true) then
+			onTerrace(profile,"Bush",2.65,function(pos,yaw)
+				local bush=Kit.Bush(terraceDressing,pos,yaw,1.18,if i%2==0 then 2 else 1,Color3.fromRGB(77,156,76))
+				if brick then brickBush(bush) end
+			end)
+		end
+		for j=1,2 do
+			onTerrace(profile,"Grass",0.85,function(pos,yaw)
+				Kit.GrassTuft(terraceDressing,pos,yaw,0.95+j*0.16,LEAF[2],LEAF[3],0.85+j*0.28)
+			end)
+		end
+		onTerrace(profile,"FlowerPatch",0.95,function(pos,yaw)
+			local color=({Color3.fromRGB(255,209,64),Color3.fromRGB(244,111,161),Color3.fromRGB(250,244,226),Color3.fromRGB(178,122,242)})[(i-1)%4+1]
+			for j=1,3 do
+				local a=yaw+j*2.399
+				Kit.Flower(terraceDressing,pos+Vector3.new(math.cos(a)*0.42,0,math.sin(a)*0.42),color,0.82+j*0.11,LEAF[2])
+			end
+		end)
+		if i%2==0 then
+			onTerrace(profile,"Rock",1.4,function(pos,yaw)
+				local rock=Kit.Rock04(terraceDressing,pos,yaw,0.82,"sculpted_flat_b",Color3.fromRGB(143,152,144))
+				if brick then brickRock(rock) end
+			end)
+		end
+		if profile.Name=="WestRearLower" or profile.Name=="EastLower" then
+			onTerrace(profile,"FallenBamboo",2.25,function(pos,yaw)
+				local frame=CFrame.new(pos+Vector3.new(0,0.25,0))*CFrame.Angles(0,yaw,0)*CFrame.Angles(0,0,math.pi/2)
+				block(terraceDressing,"TerraceFallenBamboo",Vector3.new(0.42,3.6,0.42),frame,STEM[1],false,if brick then "Bark" else nil)
+				for j=1,3 do
+					block(terraceDressing,"TerraceFallenNode",Vector3.new(0.49,0.12,0.49),
+						frame*CFrame.new(0,3.6*(j/4-0.5),0),NODE,false)
+				end
+			end)
+		end
+	end
+	for kind,count in pairs(terraceCounts) do scene:SetAttribute("Terrace"..kind.."Count",count) end
+
+	-- Uneven clusters of grass at selected shoulders; no continuous row.
+	for i=1,12 do
+		local t=pathRandom:NextNumber(0.14,0.86)
+		local side=if pathRandom:NextInteger(0,1)==0 then -1 else 1
+		local offset=side*pathRandom:NextNumber(7.9,9.7)
+		local pos=pathPoint(t,offset,0.08)
+		local px,pz=pos.X-center.X,pos.Z-center.Z
+		local fits=surfaceHeight(px,pz)==0
+		for _,o in ipairs(occupied) do
+			if (px-o.X)^2+(pz-o.Z)^2<(0.85+o.Radius+0.25)^2 then fits=false;break end
+		end
+		if fits then
+			Kit.GrassTuft(pathDetails,pos,pathRandom:NextNumber(0,math.pi*2),0.8,LEAF[2],LEAF[3],0.85)
+			reserve(px,pz,0.85)
+		end
+	end
+
 	-- Separate quotas for each zone and side, with a fresh random position
 	-- for each candidate. No linear rows, repeated spacing or fallback that
 	-- sends unplaced perimeter props back to the trail.

@@ -37,6 +37,8 @@
 
 **Bamboo Brick prop studs (schema 19):** restore native studs to both fixed and scattered Rock04 wedge faces and both cuboid bush variants (LeafBlock, HedgeBody and HedgeCap). Keep tiny twigs/fringes and thin rock edges clean. Geometry, placement, colours, mesh counterpart and live gameplay unchanged. Studio visual confirmation pending.
 
+**Bamboo corner/path/terrace polish (schema 20):** paired scenes now vary corners (filled rear-west, shallow decorative spring rear-east, quiet front-west, front-east landing), add a native studded wear band/scuffs to the brick route and shared grey pebble clusters/shoulder grass, and reserve dedicated terrace-top vegetation/prop budgets with footprint clearance. Keep mesh worn-sand trail, original tree positions, connected brick route and gameplay unchanged. Studio verification pending.
+
 This is the recommended next visual sequence, not approval of any particular Bamboo palette, geometry or new species design. The existing Forest 2 Bamboo and Forest 3 Oak gameplay remain unchanged. No economy, balance, progression or production changes in this documentation checkpoint. Previous gameplay checkpoints below retain their original scope; visual review does not constitute a full Studio regression pass.
 
 ## Current economy and progression checkpoint — 2026-11-28
