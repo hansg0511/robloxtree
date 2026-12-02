@@ -7,6 +7,7 @@ local Layout=require(WorldLayout.WorldLayoutConfiguration)
 local Kit=require(WorldLayout.ForestBuildingKit)
 local Cliff=require(WorldLayout.CliffBackdrop)
 local Trail=require(WorldLayout.ContinuousDirtTrail)
+local Chamfer=require(script.Parent.ChamferedSapwoodStudy)
 local Study={}
 local GRASS=Color3.fromRGB(129,183,103)
 -- Match Sapwood C exactly; keep the mesh palette separate.
@@ -82,7 +83,7 @@ end
 -- gallery-only variant makes the stalk silhouette more vertical and adds
 -- small angular branch/leaf sprays near the upper nodes. All foliage remains
 -- geometric; the exact same seeded sizes and positions appear in both scenes.
-local function clump(parent,base,seed,brick,scale,decorative)
+local function clump(parent,base,seed,brick,scale,decorative,cache)
 	local rng=Random.new(seed)
 	local model=Instance.new("Model")
 	model.Name=if decorative then "DecorativeBamboo" else "BambooClumpStudy"
@@ -116,7 +117,32 @@ local function clump(parent,base,seed,brick,scale,decorative)
 			end
 		end
 	end
-	return model
+	-- Convert the entire clump as one transaction: if any template fails,
+	-- retain the original full clump rather than a partly missing tree.
+	local replacements={}
+	local ok,err=pcall(function()
+		for _,p in ipairs(model:GetChildren()) do
+			if p:IsA("Part") then
+				local kind=if string.match(p.Name,"^Stalk%d+$") then "Trunk"
+					elseif p.Name=="LeafSpray" then "BambooLeaf" else "Detail"
+				local chamfered=Chamfer.CreatePart(p,Vector3.zero,p.Color,kind,brick,cache)
+				table.insert(replacements,{Original=p,Mesh=chamfered})
+			end
+		end
+	end)
+	if ok then
+		for _,pair in ipairs(replacements) do
+			pair.Mesh.Parent=model
+			pair.Original:Destroy()
+		end
+		model:SetAttribute("ChamferedPartCount",#replacements)
+		model:SetAttribute("ChamferedTreeStatus","Ready")
+	else
+		for _,pair in ipairs(replacements) do pair.Mesh:Destroy() end
+		warn("[BambooStudy] Chamfer fallback: "..tostring(err))
+		model:SetAttribute("ChamferedTreeStatus","NativeFallback")
+	end
+	return model,ok
 end
 
 function Study.Build(parent,center,brick)
@@ -206,9 +232,17 @@ function Study.Build(parent,center,brick)
 	end
 
 	local trees=folder(scene,"BambooClumps")
+	local cache={}
+	local chamferedTrees,chamferedDecor=0,0
+	local occupied={}
+	local function reserve(px,pz,radius)
+		table.insert(occupied,{X=px,Z=pz,Radius=radius})
+	end
 	for index,record in ipairs(config.Trees) do
 		local d=record.Position-config.GroundCenter
-		clump(trees,center+Vector3.new(d.X,0.08,d.Z),1403+index*173,brick,1.1,false)
+		local _,ok=clump(trees,center+Vector3.new(d.X,0.08,d.Z),1403+index*173,brick,1.1,false,cache)
+		if ok then chamferedTrees+=1 end
+		reserve(d.X,d.Z,4.5)
 	end
 	scene:SetAttribute("TreeCount",#config.Trees)
 
@@ -216,16 +250,24 @@ function Study.Build(parent,center,brick)
 	-- obstructing the ordinary harvest field. No tall decorative landmarks.
 	local dressing=folder(scene,"BambooDressing")
 	for index,site in ipairs({{-49,-24},{49,-6},{-48,21},{48,34},{-30,46},{30,46}}) do
-		clump(dressing,center+Vector3.new(site[1],0.08,site[2]),3819+index*191,brick,0.54,true)
+		local _,ok=clump(dressing,center+Vector3.new(site[1],0.08,site[2]),3819+index*191,brick,0.54,true,cache)
+		if ok then chamferedDecor+=1 end
+		reserve(site[1],site[2],2.8)
 	end
+	Chamfer.DestroyCache(cache)
+	scene:SetAttribute("ChamferedTreeCount",chamferedTrees)
+	scene:SetAttribute("ChamferedDecorativeTreeCount",chamferedDecor)
+	scene:SetAttribute("ChamferedTreeStatus",if chamferedTrees==#config.Trees and chamferedDecor==6 then "Ready" else "PartialFallback")
 	for i,site in ipairs({{-17,-32},{18,-12},{-22,11},{22,29},{-35,-41},{35,43}}) do
 		local origin=center+Vector3.new(site[1],0.08,site[2])
 		Kit.Rock04(dressing,origin,i*0.81,0.78,"ground_rock_b",Color3.fromRGB(134,151,128))
+		reserve(site[1],site[2],1.6)
 	end
 	-- Short golden-green bamboo shoots, sparse and clustered, not flowers
 	-- copied from Sapwood. Noncollidable secondary silhouettes.
 	for i,site in ipairs({{-22,-38},{20,-27},{-19,4},{23,17},{-25,34},{21,40}}) do
 		local origin=center+Vector3.new(site[1],0.08,site[2])
+		reserve(site[1],site[2],1.2)
 		for j=1,3 do
 			local yaw=i*0.7+j*2.1
 			local height=0.7+j*0.22
@@ -234,6 +276,80 @@ function Study.Build(parent,center,brick)
 				CFrame.new(pos)*CFrame.Angles(0,yaw,0.12),STEM[j],false)
 		end
 	end
+	-- Shared secondary dressing pass: keep the center open, put accents
+	-- along the path shoulders and at the perimeter, with a deliberate mix
+	-- of low cuboid bushes, tapered grass-like blades and fallen bamboo.
+	local accents=folder(dressing,"ForestAccents")
+	local random=Random.new(20261203)
+	local counts={Bush=0,Grass=0,FallenBamboo=0,LeafLitter=0}
+	local function clear(px,pz,radius)
+		if math.abs(px)>x-radius-2 or math.abs(pz)>z-radius-2 then return false end
+		local t=(pz+z+13)/(2*z+26)
+		local pathX=Kit.TrailOffset(t,5)
+		if math.abs(px-pathX)<pathWidth/2+radius+1.1 then return false end
+		for _,o in ipairs(occupied) do
+			if (px-o.X)^2+(pz-o.Z)^2<(radius+o.Radius+0.25)^2 then return false end
+		end
+		return true
+	end
+	local function place(kind,amount,radius,callback)
+		for attempt=1,amount*45 do
+			if counts[kind]>=amount then break end
+			local sign=if random:NextInteger(0,1)==0 then -1 else 1
+			local pz=random:NextNumber(-z+4,z-5)
+			local t=(pz+z+13)/(2*z+26)
+			local px=if attempt%3==0 then sign*random:NextNumber(x-12,x-4)
+				else Kit.TrailOffset(t,5)+sign*random:NextNumber(10.5,23)
+			if clear(px,pz,radius) then
+				callback(center+Vector3.new(px,0.08,pz),random:NextNumber(0,math.pi*2),counts[kind]+1)
+				reserve(px,pz,radius)
+				counts[kind]+=1
+			end
+		end
+	end
+	place("FallenBamboo",4,3.0,function(pos,yaw,i)
+		local frame=CFrame.new(pos+Vector3.new(0,0.32,0))*CFrame.Angles(0,yaw,0)*CFrame.Angles(0,0,math.pi/2)
+		local length=if i%2==0 then 4.4 else 5.1
+		block(accents,"FallenBamboo",Vector3.new(0.52,length,0.52),frame,
+			Color3.fromRGB(163,184,89),false,if brick then "Bark" else nil)
+		for j=1,3 do
+			block(accents,"FallenNode",Vector3.new(0.59,0.13,0.59),frame*CFrame.new(0,length*(j/4-0.5),0),NODE,false)
+		end
+		for _,sign in ipairs({-1,1}) do
+			block(accents,"CutEnd",Vector3.new(0.40,0.035,0.40),frame*CFrame.new(0,sign*(length/2+0.012),0),
+				Color3.fromRGB(225,213,143),false)
+		end
+	end)
+	place("Bush",12,2.1,function(pos,yaw,i)
+		local bush=Kit.Bush(accents,pos,yaw,if i%3==0 then 1.02 else 0.78,if i%2==0 then 2 else 1,
+			Color3.fromRGB(77,156,76))
+		if brick then
+			for _,p in ipairs(bush:GetDescendants()) do
+				if p:IsA("Part") and string.find(p.Name,"LeafBlock",1,true) then
+					surfaces(p,"Leaf")
+				end
+			end
+		end
+	end)
+	place("Grass",22,0.85,function(pos,yaw,i)
+		local frame=CFrame.new(pos)*CFrame.Angles(0,yaw,0)
+		for j=1,5 do
+			local a=j*math.pi*2/5
+			local height=0.42+0.18*((i+j)%4)
+			local bladeFrame=frame*CFrame.Angles(0,a,0)*CFrame.new(0,height/2,0.15)*CFrame.Angles(0.30,0,0)
+			block(accents,"BambooGrassBlade",Vector3.new(0.13,height,0.09),bladeFrame,
+				LEAF[(i+j)%#LEAF+1],false)
+		end
+	end)
+	place("LeafLitter",12,0.65,function(pos,yaw,i)
+		local frame=CFrame.new(pos)*CFrame.Angles(0,yaw,0)
+		for j=1,3 do
+			block(accents,"FallenLeaf",Vector3.new(0.48+0.09*j,0.045,0.19),
+				frame*CFrame.new((j-2)*0.32,0.025,(j%2)*0.29)*CFrame.Angles(0,j*0.5,0),
+				if (i+j)%3==0 then Color3.fromRGB(198,186,91) else Color3.fromRGB(126,161,69),false)
+		end
+	end)
+	for kind,count in pairs(counts) do scene:SetAttribute("Accent"..kind.."Count",count) end
 	for _,p in ipairs(dressing:GetDescendants()) do
 		if p:IsA("BasePart") then
 			if p.Material==Enum.Material.SmoothPlastic then p.Material=Enum.Material.Plastic end
