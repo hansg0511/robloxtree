@@ -67,6 +67,10 @@ User screenshot exposed rotated native studs on clipped triangular checker tiles
 
 Brick Sapwood and Bamboo are now built sequentially on the same +Z corridor in the Dev Gallery. Place each subsequent brick forest after the actual previous trail exit; join routes with solid walkable ground, saturated checker grass shoulders, studded soil boundary walls and a gradual path width/colour transition. Bamboo is placed with a 24-stud trail-end gap from Sapwood; the connector opens its front safety barrier only after building the replacement flank barriers and route. Use a single Brick World navigation entry when connected, retaining individual fallback destinations if construction fails. Do not mix brick and mesh scenes or modify live gameplay. Future brick forests (including Oak) should extend this continuous walkable layout rather than create independent teleport destinations. Mesh comparisons remain separate until user approves joining them.
 
+### Restore native terrace studs — schema 18
+
+User approved the corrected checkerboard but reported missing studs/inlets. Do not alter the approved checker colours, grid or clipped polygon outlines. Replace the editable-mesh relief pass with native Roblox Studs on thin, axis-aligned rectangular overlays: admit whole one-stud cells inside the terrace outline and their checker colour cell, then merge adjoining cells into rectangles. Smooth clipped edge strips retain their exact checker colour rather than rotating wedge studs. Geometry check for all ten profiles produced 3,494 unit cells merged into 132 rectangles; actual appearance awaits Studio review. This removes the relief generator's silent-looking matte mesh fallback and uses the same native surface treatment as the floor. Existing soil faces, mesh world, connected Brick World route and collision stay unchanged.
+
 Historical notes below are retained for provenance; this current checkpoint supersedes conflicting visual experiment descriptions.
 
 ## 2. Visual grammar
