@@ -9,7 +9,9 @@ local Cliff=require(WorldLayout.CliffBackdrop)
 local Trail=require(WorldLayout.ContinuousDirtTrail)
 local Study={}
 local GRASS=Color3.fromRGB(129,183,103)
-local GRASS_LIGHT=Color3.fromRGB(139,191,111)
+-- Match Sapwood C exactly; keep the mesh palette separate.
+local BRICK_GRASS=Color3.fromRGB(124,211,55)
+local BRICK_GRASS_LIGHT=Color3.fromRGB(136,221,66)
 local TURF=Color3.fromRGB(114,169,91)
 local EARTH=Color3.fromRGB(153,123,87)
 local PATH=Color3.fromRGB(206,183,125)
@@ -138,7 +140,7 @@ function Study.Build(parent,center,brick)
 	-- A continuous walkable foundation covers the forest and all visual
 	-- boundary approaches. Invisible perimeter blockers close the void.
 	local floor=block(scene,"WalkableGrass",Vector3.new(width+30,0.5,depth+30),
-		CFrame.new(center-Vector3.yAxis*0.25),GRASS,true)
+		CFrame.new(center-Vector3.yAxis*0.25),if brick then BRICK_GRASS else GRASS,true)
 	floor:SetAttribute("WalkableUtilitySurface",true)
 	if brick then
 		local tiles=folder(scene,"GrassTiles")
@@ -149,7 +151,7 @@ function Study.Build(parent,center,brick)
 		for i=1,nx do for j=1,nz do
 			local pos=center+Vector3.new(-(width+30)/2+(i-0.5)*dx,0.035,-(depth+30)/2+(j-0.5)*dz)
 			block(tiles,"GrassTile",Vector3.new(dx,0.07,dz),CFrame.new(pos),
-				if (i+j)%2==0 then GRASS else GRASS_LIGHT,false,"Ground")
+				if (i+j)%2==0 then BRICK_GRASS else BRICK_GRASS_LIGHT,false,"Ground")
 		end end
 	else
 		cartoonGrass(floor)
