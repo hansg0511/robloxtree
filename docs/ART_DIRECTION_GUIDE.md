@@ -61,6 +61,12 @@ User screenshot feedback: bushes are too small; decorations visibly form deliber
 
 Use the same saturated two-green checkerboard on horizontal raised grass tops as on the brick floor, including terraces and small landings. Keep soil/vertical/sloped/underside faces free of checker patterns and preserve their existing surface treatment. Bamboo Brick now clips its original 14 × 14 floor grid against each of the ten authored terrace outlines: matching colours, scale and alignment at all elevations, no overhanging full square tiles. Thin noncolliding native Parts/polygon prisms provide the checkered finish and studs on upward faces only; underlying collision caps, terrain shapes, props and Bamboo Mesh remain unchanged. A geometry-area check covered all ten outlines (82 nonempty cells); Studio render/seams still need review. Apply this rule to future brick forest terraces; Sapwood C is not migrated in this pass.
 
+### Aligned terrace studs and continuous brick world — schema 17
+
+User screenshot exposed rotated native studs on clipped triangular checker tiles. Preserve the checker colours and grid but smooth every underlying tile; add a world-axis-aligned square relief lattice at approximately one-stud pitch, clipped to the terrace outline. Bake up to two colour-batched mesh parts per terrace, matching the native stud silhouette with shallow bevels. On mesh API failure retain clean checker caps and expose a warning/status rather than restoring rotated studs. Studio appearance and performance need verification.
+
+Brick Sapwood and Bamboo are now built sequentially on the same +Z corridor in the Dev Gallery. Place each subsequent brick forest after the actual previous trail exit; join routes with solid walkable ground, saturated checker grass shoulders, studded soil boundary walls and a gradual path width/colour transition. Bamboo is placed with a 24-stud trail-end gap from Sapwood; the connector opens its front safety barrier only after building the replacement flank barriers and route. Use a single Brick World navigation entry when connected, retaining individual fallback destinations if construction fails. Do not mix brick and mesh scenes or modify live gameplay. Future brick forests (including Oak) should extend this continuous walkable layout rather than create independent teleport destinations. Mesh comparisons remain separate until user approves joining them.
+
 Historical notes below are retained for provenance; this current checkpoint supersedes conflicting visual experiment descriptions.
 
 ## 2. Visual grammar
