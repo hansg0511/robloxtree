@@ -45,6 +45,8 @@
 
 **Bamboo hot spring cleanup (schema 23):** user approves raised connected pool; enlarge/sink rim rocks and overlap inner lip with low spill stones, provide low-rock pockets and supported lantern/bamboo, and raise corner waterfall. Keep basin, waterline, terrace connections, exits and both art directions. Studio review pending.
 
+**Oak paired study (schema 24):** Bamboo spring cleanup accepted for moving on. Quick Oak using existing procedural trees at all eight configured locations, shared chamfers, asymmetric terraces, woodland dressing, oversized acorns as early playful cues, paired brick/mesh and continuous Bamboo-to-Oak brick route with safe exit opening. Next review Oak briefly, then move toward stronger brainrot-lite tree/forest concepts; final art choice and gameplay integration remain open. Studio verification pending.
+
 This is the recommended next visual sequence, not approval of any particular Bamboo palette, geometry or new species design. The existing Forest 2 Bamboo and Forest 3 Oak gameplay remain unchanged. No economy, balance, progression or production changes in this documentation checkpoint. Previous gameplay checkpoints below retain their original scope; visual review does not constitute a full Studio regression pass.
 
 ## Current economy and progression checkpoint — 2026-11-28

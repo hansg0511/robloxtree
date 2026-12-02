@@ -1705,17 +1705,48 @@ function ForestDesignLab.Build(parent: Instance, center: Vector3)
 			end
 		end
 		bambooMeshLanding,bambooMeshFocus,bambooMeshCount,bambooMeshParts=buildBamboo(false,center+Vector3.new(550,0,650))
+		local function buildOak(brick,location)
+			local stage=Instance.new("Model");stage.Name="OakStudyStaging";stage.Parent=root
+			local ok,scene,landing,focus,count,parts=pcall(function()
+				return require(script.Parent:WaitForChild("OakForestStudy",10)).Build(stage,location,brick)
+			end)
+			if ok and scene and scene:IsA("Model") and isValidCFrame(landing) and isValidVector3(focus) then
+				scene.Parent=root;stage:Destroy();return landing,focus,count,parts
+			end
+			warn("[ForestDesignLab] Oak study unavailable: "..tostring(scene))
+			stage:Destroy();return nil,nil,0,0
+		end
+		local oakCenter=center+Vector3.new(0,0,1010)
+		local bambooExit=brickBamboo and brickBamboo:GetAttribute("RouteExitPosition")
+		if typeof(bambooExit)=="Vector3" then
+			local layout=require(script.Parent.Parent.WorldLayout.WorldLayoutConfiguration)
+			for _,f in ipairs(layout.FORESTS) do if f.ForestId=="Forest3" then
+				oakCenter=Vector3.new(bambooExit.X,center.Y,bambooExit.Z+24+(f.GroundSize.Z+20)/2+15);break
+			end end
+		end
+		local oakBrickLanding,oakBrickFocus,oakBrickCount,oakBrickParts=buildOak(true,oakCenter)
+		local oakMeshLanding,oakMeshFocus,oakMeshCount,oakMeshParts=buildOak(false,center+Vector3.new(550,0,1010))
+		local brickOak=root:FindFirstChild("StuddedOakForest")
+		if brickBamboo and brickOak and bambooBrickLanding and oakBrickLanding then
+			local linked,link,instances,parts=pcall(function()
+				return require(script.Parent.BrickForestConnection).Build(root,brickBamboo,brickOak)
+			end)
+			if linked then
+				linkCount+=instances;linkParts+=parts;root:SetAttribute("BrickOakConnectionReady",true)
+			else warn("[ForestDesignLab] Oak connector unavailable: "..tostring(link)) end
+		end
 		root:SetAttribute("VariationCount", (if cLanding then 1 else 0)+(if dLanding then 1 else 0)
-			+(if bambooBrickLanding then 1 else 0)+(if bambooMeshLanding then 1 else 0))
+			+(if bambooBrickLanding then 1 else 0)+(if bambooMeshLanding then 1 else 0)
+			+(if oakBrickLanding then 1 else 0)+(if oakMeshLanding then 1 else 0))
 		root:SetAttribute("BuildStatus", "Ready")
-		root:SetAttribute("TotalInstanceCount", cCount + dCount + bambooBrickCount + bambooMeshCount + linkCount + 1)
-		root:SetAttribute("TotalBasePartCount", cParts + dParts + bambooBrickParts + bambooMeshParts + linkParts)
+		root:SetAttribute("TotalInstanceCount", cCount + dCount + bambooBrickCount + bambooMeshCount + oakBrickCount + oakMeshCount + linkCount + 1)
+		root:SetAttribute("TotalBasePartCount", cParts + dParts + bambooBrickParts + bambooMeshParts + oakBrickParts + oakMeshParts + linkParts)
 		return {
-			Variations = {Studded=cLanding,Mesh=dLanding,BambooBrick=bambooBrickLanding,BambooMesh=bambooMeshLanding},
-			FocusByVariation = {Studded=cFocus,Mesh=dFocus,BambooBrick=bambooBrickFocus,BambooMesh=bambooMeshFocus},
+			Variations = {Studded=cLanding,Mesh=dLanding,BambooBrick=bambooBrickLanding,BambooMesh=bambooMeshLanding,OakBrick=oakBrickLanding,OakMesh=oakMeshLanding},
+			FocusByVariation = {Studded=cFocus,Mesh=dFocus,BambooBrick=bambooBrickFocus,BambooMesh=bambooMeshFocus,OakBrick=oakBrickFocus,OakMesh=oakMeshFocus},
 			Focus = cFocus or dFocus or bambooBrickFocus or bambooMeshFocus or center,
-			InstanceCounts = {Studded=cCount,Mesh=dCount,BambooBrick=bambooBrickCount,BambooMesh=bambooMeshCount,Total=cCount+dCount+bambooBrickCount+bambooMeshCount+linkCount+1},
-			BasePartCounts = {Studded=cParts,Mesh=dParts,BambooBrick=bambooBrickParts,BambooMesh=bambooMeshParts,Total=cParts+dParts+bambooBrickParts+bambooMeshParts+linkParts},
+			InstanceCounts = {Studded=cCount,Mesh=dCount,BambooBrick=bambooBrickCount,BambooMesh=bambooMeshCount,OakBrick=oakBrickCount,OakMesh=oakMeshCount,Total=cCount+dCount+bambooBrickCount+bambooMeshCount+oakBrickCount+oakMeshCount+linkCount+1},
+			BasePartCounts = {Studded=cParts,Mesh=dParts,BambooBrick=bambooBrickParts,BambooMesh=bambooMeshParts,OakBrick=oakBrickParts,OakMesh=oakMeshParts,Total=cParts+dParts+bambooBrickParts+bambooMeshParts+oakBrickParts+oakMeshParts+linkParts},
 		}
 	end)
 	if not ok then root:Destroy(); error(result,2) end

@@ -39,12 +39,16 @@ function Connection.Build(parent,fromScene,toScene)
 	assert(math.abs(floorY-(toFloor.Position.Y+toFloor.Size.Y/2))<0.02,"Gallery floor heights differ")
 	local near=fromFloor.Position.Z+fromFloor.Size.Z/2
 	local far=toFloor.Position.Z-toFloor.Size.Z/2
-	assert(far>near and math.abs(near-a.Z)<0.1 and b.Z>=far,"Invalid connector floor boundaries")
+	-- Bamboo's route stops two studs before its floor ends; the new
+	-- connector overlaps that short shoulder without a walkable gap.
+	assert(far>near and near-a.Z>=-0.1 and near-a.Z<=3 and b.Z>=far-0.1 and b.Z-far<=3,"Invalid connector floor boundaries")
 	local corridor=Instance.new("Model")
-	corridor.Name="BrickSapwoodToBamboo"
+	corridor.Name=if toScene.Name=="StuddedBambooForest" then "BrickSapwoodToBamboo" else "BrickBambooToOak"
 	corridor:SetAttribute("DevOnly",true)
 	corridor:SetAttribute("NonHarvestable",true)
 	local replacements={}
+	local fromSafety=fromScene:FindFirstChild("GallerySafetyCollision")
+	local rear=fromSafety and fromSafety:FindFirstChild("Rear")
 	local ok,err=pcall(function()
 		local halfWidth=12
 		local length=far-near
@@ -91,22 +95,36 @@ function Connection.Build(parent,fromScene,toScene)
 			p.Name=if sign<0 then "FrontWest" else "FrontEast"
 			p.Size=Vector3.new(span,front.Size.Y,front.Size.Z)
 			p.Position=front.Position+Vector3.new(sign*(halfWidth+span/2),0,0)
-			table.insert(replacements,p)
+			table.insert(replacements,{Part=p,Parent=safety})
+		end
+		-- Bamboo has a rear blocker across its entire floor. Split it
+		-- transactionally too, only after the onward corridor is built.
+		if rear and rear:IsA("BasePart") then
+			local rearSpan=rear.Size.X/2-halfWidth
+			assert(rearSpan>0,"Exit blocker narrower than connection")
+			for _,sign in ipairs({-1,1}) do
+				local p=rear:Clone()
+				p.Name=if sign<0 then "RearWest" else "RearEast"
+				p.Size=Vector3.new(rearSpan,rear.Size.Y,rear.Size.Z)
+				p.Position=rear.Position+Vector3.new(sign*(halfWidth+rearSpan/2),0,0)
+				table.insert(replacements,{Part=p,Parent=fromSafety})
+			end
 		end
 		corridor.Parent=parent
-		for _,p in ipairs(replacements) do p.Parent=safety end
+		for _,entry in ipairs(replacements) do entry.Part.Parent=entry.Parent end
 		front:Destroy()
+		if rear then rear:Destroy() end
 	end)
 	if not ok then
 		corridor:Destroy()
-		for _,p in ipairs(replacements) do p:Destroy() end
+		for _,entry in ipairs(replacements) do entry.Part:Destroy() end
 		error(err,2)
 	end
 	corridor:SetAttribute("BuildStatus","Ready")
 	corridor:SetAttribute("RouteStart",a)
 	corridor:SetAttribute("RouteEnd",b)
-	fromScene:SetAttribute("ConnectedNextForest","StuddedBambooForest")
-	toScene:SetAttribute("ConnectedPreviousForest","StuddedSapwoodForest")
+	fromScene:SetAttribute("ConnectedNextForest",toScene.Name)
+	toScene:SetAttribute("ConnectedPreviousForest",fromScene.Name)
 	local parts=0
 	for _,p in ipairs(corridor:GetDescendants()) do if p:IsA("BasePart") then parts+=1 end end
 	return corridor,#corridor:GetDescendants()+1,parts

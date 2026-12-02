@@ -1192,4 +1192,11 @@ function Study.Build(parent,center,brick)
 	scene:SetAttribute("BasePartCount",parts)
 	return scene,landing,focus,#scene:GetDescendants()+1,parts
 end
+-- Expose the approved gallery-only terrain primitives to later paired
+-- studies; one source for native checker pitch, clipped caps and prop style.
+Study.GalleryTerrain=table.freeze({
+	Folder=folder,Mark=mark,Surfaces=surfaces,Block=block,BrickRock=brickRock,BrickBush=brickBush,
+	CheckerAxis=checkerAxis,CheckerColor=checkerColor,AddBrickCheckerCap=addBrickCheckerCap,
+	CartoonGrass=cartoonGrass,GreenA=BRICK_GRASS,GreenB=BRICK_GRASS_LIGHT,
+})
 return Study

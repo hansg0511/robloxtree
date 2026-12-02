@@ -91,6 +91,10 @@ The user approved the concept with a raised above-ground basin higher than adjoi
 
 User approved the raised connected spring in Studio. Preserve basin shape, waterline, terrace seams and surrounding forest. Widen and sink existing rim rocks to overlap the retaining-wall cap, add low inner-edge spill stones (leave exit-step approach clear), reserve low-rock pockets and build dedicated stone lantern pedestal and rear bamboo planting support so props stand above rather than intersect boulders. Taller supported corner waterfall: lip 6.78 studs, water 3.38; drop approximately 3.36 studs. Keep original rock kit and brick/mesh surface distinction, no live gameplay change. Visual and traversal confirmation pending.
 
+### Oak paired woodland and playful direction — schema 24
+
+User approves moving beyond Bamboo after the spring cleanup. Build quick Forest 3 Oak paired studies from all eight configured Oak positions and existing procedural Oak generator, preserve branching silhouettes, apply cached shared chamfer generator in brick and mesh styles with native fallback. Shared integer checker terrain/mesh grass, simpler asymmetric terraces, warm woodland accents, existing flat pebbles and faceted rocks, no new water feature. Five oversized acorns are an early playful/brainrot-lite cue, not a finalized species redesign. Connect brick Oak to Bamboo via exact route endpoint and open Bamboo rear safety barrier transactionally; mesh Oak remains a separately accessible matching comparison. Existing Bamboo Mesh already uses the same approved spring and layout. User wants more substantial brainrot direction in following forests; revisit Conewood/Candybark ordering and new absurd tree silhouettes after quick Oak review, without locking names or changing gameplay. Studio appearance and performance pending.
+
 Historical notes below are retained for provenance; this current checkpoint supersedes conflicting visual experiment descriptions.
 
 ## 2. Visual grammar
