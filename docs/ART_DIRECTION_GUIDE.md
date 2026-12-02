@@ -87,6 +87,10 @@ User approved the spring and filled corner direction but requests existing non-s
 
 The user approved the concept with a raised above-ground basin higher than adjoining terrace tops, a continuous irregular rock rim, terraces physically touching both sides, and a waterfall tucked into the rear-east corner. Replace the rejected flat pond. Keep the exposed soil retaining wall facing the forest; do not recess the pool into the forest floor or disconnect the terraces. Shared paired geometry: convex chamfered outer footprint x44..67/z39..62, exact terrace seams at x44 and z39, 3.75-stud wall base/rim level and 3.38-stud waterline above the main floor, adjacent lower terraces 2.2 studs. Hollow wall sectors, submerged floor and exit steps, full ring of existing varied Rock04b stones, corner waterfall, sparse greenery/flowers, lily pads and warm lantern. Brick studs on native soil/rock faces; mesh matte. Waterfall is stylized native geometry with static foam/glints for this first pass; not a fluid simulation, no swim mechanics. Keep tree field, approved integer checker grid and pebbles, other corners and continuous Brick World unchanged. Source geometry checks passed; Studio rendering, traversal and cost still pending.
 
+### Bamboo hot spring visual cleanup — schema 23
+
+User approved the raised connected spring in Studio. Preserve basin shape, waterline, terrace seams and surrounding forest. Widen and sink existing rim rocks to overlap the retaining-wall cap, add low inner-edge spill stones (leave exit-step approach clear), reserve low-rock pockets and build dedicated stone lantern pedestal and rear bamboo planting support so props stand above rather than intersect boulders. Taller supported corner waterfall: lip 6.78 studs, water 3.38; drop approximately 3.36 studs. Keep original rock kit and brick/mesh surface distinction, no live gameplay change. Visual and traversal confirmation pending.
+
 Historical notes below are retained for provenance; this current checkpoint supersedes conflicting visual experiment descriptions.
 
 ## 2. Visual grammar

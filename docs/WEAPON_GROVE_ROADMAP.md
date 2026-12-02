@@ -43,6 +43,8 @@
 
 **Approved raised connected Bamboo hot spring (schema 22):** replace flat pond with hollow raised corner basin, exact physical terrace connections on both sides, continuous varied Rock04b rim, corner waterfall, lily pads, sparse plants and warm lantern. Waterline 3.38 studs, retaining wall 3.75, adjacent terraces 2.2. Paired brick/mesh geometry and collision, static stylized water effects; no live gameplay changes. Studio review pending.
 
+**Bamboo hot spring cleanup (schema 23):** user approves raised connected pool; enlarge/sink rim rocks and overlap inner lip with low spill stones, provide low-rock pockets and supported lantern/bamboo, and raise corner waterfall. Keep basin, waterline, terrace connections, exits and both art directions. Studio review pending.
+
 This is the recommended next visual sequence, not approval of any particular Bamboo palette, geometry or new species design. The existing Forest 2 Bamboo and Forest 3 Oak gameplay remain unchanged. No economy, balance, progression or production changes in this documentation checkpoint. Previous gameplay checkpoints below retain their original scope; visual review does not constitute a full Studio regression pass.
 
 ## Current economy and progression checkpoint — 2026-11-28

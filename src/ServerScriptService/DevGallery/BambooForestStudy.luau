@@ -647,7 +647,16 @@ function Study.Build(parent,center,brick)
 	local springRng=Random.new(20261208)
 	local stoneColors={Color3.fromRGB(137,143,132),Color3.fromRGB(151,151,139),Color3.fromRGB(123,136,128)}
 	local rimVariants={"medium_rock_a","sculpted_flat_b","medium_rock_b","sculpted_flat_a"}
-	local rimCount=0
+	local rimCount,spillCount=0,0
+	-- Dedicated low-rock pockets keep the lantern and bamboo clear of
+	-- tall boulders. Their supports are built below the props, not floating.
+	local lanternX,lanternZ=65.4,49.8
+	local bambooX,bambooZ=57.5,60.3
+	local supportTop=rimY+1.40
+	local function propPocket(px,pz)
+		return (px-lanternX)^2+(pz-lanternZ)^2<4.5^2
+			or (px-bambooX)^2+(pz-bambooZ)^2<4.5^2
+	end
 	local function springRock(parent,pos,yaw,scale,variant,color)
 		local rock=Kit.Rock04(parent,pos,yaw,scale,variant,color)
 		if brick then brickRock(rock) end
@@ -665,29 +674,65 @@ function Study.Build(parent,center,brick)
 			local t=(k-0.5)/count
 			local px,pz=ax+(bx-ax)*t,az+(bz-az)*t
 			local n=rimCount+1
-			local variant=rimVariants[(n-1)%#rimVariants+1]
-			local scale=springRng:NextNumber(0.79,1.03)
-			springRock(spring,center+Vector3.new(px,rimY-0.10,pz),
+			local pocket=propPocket(px,pz)
+			local variant=if pocket then "sculpted_flat_b" else rimVariants[(n-1)%#rimVariants+1]
+			local scale=springRng:NextNumber(1.14,1.36)
+			-- Broader silhouettes overlap both the exterior lip and the
+			-- water-facing edge. Sink their bases into the wall so no
+			-- coping strip is exposed between the rocks and retaining wall.
+			local rock=springRock(spring,center+Vector3.new(px,rimY-0.31,pz),
 				yaw+springRng:NextNumber(-0.18,0.18),scale,variant,stoneColors[(n-1)%#stoneColors+1])
 			rimCount+=1
-			-- Sparse plants tucked into the irregular rock gaps.
-			if n%5==2 then
-				Kit.GrassTuft(spring,center+Vector3.new(px,rimY+0.65,pz),yaw,0.72,LEAF[2],LEAF[3],1.1)
-			elseif n%7==3 then
-				Kit.Flower(spring,center+Vector3.new(px,rimY+0.65,pz),Color3.fromRGB(244,111,161),0.9,LEAF[2])
+			-- Use the rock's actual bounds to seat sparse vegetation above
+			-- its facets instead of burying it in the now taller stones.
+			if not pocket and (n%5==2 or n%7==3) then
+				local cf,size=rock:GetBoundingBox()
+				local top=cf.Position.Y+math.abs(cf.RightVector.Y)*size.X/2
+					+math.abs(cf.UpVector.Y)*size.Y/2+math.abs(cf.LookVector.Y)*size.Z/2
+				local pos=Vector3.new(px+center.X,top-0.08,pz+center.Z)
+				if n%5==2 then
+					Kit.GrassTuft(spring,pos,yaw,0.72,LEAF[2],LEAF[3],1.1)
+				else
+					Kit.Flower(spring,pos,Color3.fromRGB(244,111,161),0.9,LEAF[2])
+				end
+			end
+		end
+		-- Lower interlocking stones straddle the inner lip and spill into
+		-- the water. Keep the original exit-step approach clear.
+		local innerLength=Vector2.new(inner[j][1]-inner[i][1],inner[j][2]-inner[i][2]).Magnitude
+		local fillers=math.max(1,math.ceil(innerLength/3.4))
+		for k=1,fillers do
+			local t=(k-0.5)/fillers
+			local px=inner[i][1]+(inner[j][1]-inner[i][1])*t
+			local pz=inner[i][2]+(inner[j][2]-inner[i][2])*t
+			if not (i==4 and px>59 and px<65) then
+				local scale=springRng:NextNumber(0.84,1.04)
+				springRock(spring,center+Vector3.new(px,waterY-0.03,pz),
+					yaw+springRng:NextNumber(-0.22,0.22),scale,
+					if k%2==0 then "sculpted_flat_b" else "ground_rock_a",
+					stoneColors[(k+i-1)%#stoneColors+1])
+				spillCount+=1
 			end
 		end
 	end
 	-- Waterfall tucked into the actual rear-east corner, facing inward
 	-- diagonally. Taller rocks rise out of the rim to hide its source.
-	for i,spec in ipairs({{64.5,59.5,1.25,0.4},{62.0,59.7,1.08,1.4},{64.5,57.1,1.04,2.1}}) do
-		springRock(spring,center+Vector3.new(spec[1],rimY+0.45,spec[2]),spec[4],spec[3],
-			if i==2 then "medium_rock_b" else "medium_rock_a",stoneColors[i])
+	for i,spec in ipairs({{65.0,60.2,1.40,0.35},{62.6,60.4,1.23,1.25},{65.0,57.5,1.18,2.05},{64.1,60.3,0.84,0.95}}) do
+		local baseY=if i==4 then rimY+2.05 else rimY+0.45
+		springRock(spring,center+Vector3.new(spec[1],baseY,spec[2]),spec[4],spec[3],
+			if i==2 then "medium_rock_b" else "medium_rock_a",stoneColors[(i-1)%#stoneColors+1])
 	end
-	local source=center+Vector3.new(63.0,5.65,58.3)
-	local lip=center+Vector3.new(61.8,5.58,57.1)
+	local source=center+Vector3.new(63.8,6.95,59.1)
+	local lip=center+Vector3.new(62.2,6.78,57.5)
 	local splash=center+Vector3.new(60.5,waterY+0.04,55.8)
 	local across=Vector3.new(1,0,-1).Unit
+	-- Solid stone outlet below the raised spillway. It joins the taller
+	-- corner rock stack and keeps the visible waterfall lip supported.
+	local outletMid=(source+lip)/2-Vector3.new(0,0.26,0)
+	local outlet=block(spring,"WaterfallStoneOutlet",Vector3.new(2.75,0.38,(source-lip).Magnitude+0.12),
+		CFrame.fromMatrix(outletMid,across,Vector3.yAxis,across:Cross(Vector3.yAxis)),
+		stoneColors[1],false,if brick then "Ground" else nil)
+	outlet.CastShadow=true
 	local function waterSheet(name,a,b,width,thickness,color,alpha)
 		local along=(a-b).Unit
 		local normal=across:Cross(along).Unit
@@ -733,9 +778,18 @@ function Study.Build(parent,center,brick)
 	end
 	-- Corner bamboo and a compact warm stone lantern, hand-authored rather
 	-- than importing an unrelated asset. No gameplay trees on the terraces.
-	for i,site in ipairs({{65.3,60.5},{64.1,60.9},{65.8,59.4}}) do
+	-- A compact raised planting pocket on the rear rim, just left of
+	-- the waterfall. The low rocks under it stay below the planting cap.
+	local plantHeight=supportTop-(rimY-0.12)
+	block(spring,"BambooPlanterStone",Vector3.new(3.9,plantHeight,1.8),
+		CFrame.new(center+Vector3.new(bambooX,supportTop-plantHeight/2,bambooZ)),
+		stoneColors[1],false,if brick then "Wall" else nil)
+	block(spring,"BambooPlanterTurf",Vector3.new(3.7,0.16,1.65),
+		CFrame.new(center+Vector3.new(bambooX,supportTop+0.08,bambooZ)),
+		if brick then BRICK_GRASS else GRASS,false,if brick then "Ground" else nil)
+	for i,site in ipairs({{56.3,60.0},{57.5,60.6},{58.7,60.1}}) do
 		local h=3.3+i*0.52
-		local foot=center+Vector3.new(site[1],rimY,site[2])
+		local foot=center+Vector3.new(site[1],supportTop+0.16,site[2])
 		block(spring,"SpringBamboo",Vector3.new(0.46,h,0.46),CFrame.new(foot+Vector3.new(0,h/2,0)),
 			STEM[i],false,if brick then "Bark" else nil)
 		for j=1,3 do
@@ -748,8 +802,13 @@ function Study.Build(parent,center,brick)
 				LEAF[j+1],false,if brick then "Leaf" else nil)
 		end
 	end
-	local lantern=center+Vector3.new(65.0,rimY+0.8,53.6)
 	local stone=Color3.fromRGB(112,118,110)
+	-- Raise the lantern onto a distinct stone pedestal above its reserved
+	-- low-rock pocket; the lantern base touches, rather than intersects, it.
+	block(spring,"LanternStonePedestal",Vector3.new(1.95,plantHeight,1.95),
+		CFrame.new(center+Vector3.new(lanternX,supportTop-plantHeight/2,lanternZ)),
+		stoneColors[2],false,if brick then "Wall" else nil)
+	local lantern=center+Vector3.new(lanternX,supportTop+0.175,lanternZ)
 	block(spring,"LanternBase",Vector3.new(1.6,0.35,1.6),CFrame.new(lantern),stone,false,if brick then "Ground" else nil)
 	local lamp=block(spring,"LanternWarmCore",Vector3.new(0.86,0.92,0.86),CFrame.new(lantern+Vector3.new(0,0.65,0)),
 		Color3.fromRGB(255,211,113),false)
@@ -770,7 +829,7 @@ function Study.Build(parent,center,brick)
 			local av,bv=Vector2.new(a[1],a[2]),Vector2.new(b[1],b[2])
 			local delta=bv-av
 			local t=math.clamp((point-av):Dot(delta)/delta:Dot(delta),0,1)
-			if (point-(av+delta*t)).Magnitude<radius+1.25 then return false end
+			if (point-(av+delta*t)).Magnitude<radius+1.85 then return false end
 		end
 		return true
 	end
@@ -780,6 +839,9 @@ function Study.Build(parent,center,brick)
 	scene:SetAttribute("SpringWaterSurfaceY",center.Y+waterY)
 	scene:SetAttribute("SpringRimBaseY",center.Y+rimY)
 	scene:SetAttribute("SpringRimRockCount",rimCount)
+	scene:SetAttribute("SpringSpillRockCount",spillCount)
+	scene:SetAttribute("SpringWaterfallDrop",lip.Y-splash.Y)
+	scene:SetAttribute("SpringPropSupportY",center.Y+supportTop)
 	scene:SetAttribute("SpringTerraceConnectionCount",2)
 
 	-- Shared path dressing, with a separate seed so it does not consume
