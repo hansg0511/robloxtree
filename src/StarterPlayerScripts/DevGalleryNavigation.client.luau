@@ -18,7 +18,7 @@ local REFERENCE_OWNER = "DevStudioReferenceGallery.server"
 local RETURN_TIMEOUT = 8
 local TARGET_TIMEOUT = 8
 local FOREST_OWNER = "Forest"
-local FOREST_DESIGN_LAB_SCHEMA_VERSION = 11
+local FOREST_DESIGN_LAB_SCHEMA_VERSION = 12
 local CONTROLLED_COMPARISON_SCHEMA_VERSION = 1
 local CONTROLLED_COMPARISON_TARGETS = {
 	Test1 = { TargetName = "ForestContrastTest1", TestId = "Test1" },
@@ -63,13 +63,11 @@ local NAV_ORDER = {
 	MesaFaceted = 6,
 	MesaMixed = 7,
 	References = 8,
-	ForestSofter = 9,
-	ForestChunkier = 10,
-	ForestStudded = 11,
-	ForestMesh = 12,
-	BambooBrick = 13,
-	BambooMesh = 14,
-	Archive = 15,
+	ForestStudded = 9,
+	ForestMesh = 10,
+	BambooBrick = 11,
+	BambooMesh = 12,
+	Archive = 13,
 }
 
 local screenGui = Instance.new("ScreenGui")
@@ -378,7 +376,7 @@ local function resolveTarget(entry)
 	if not target or (target ~= targetRoot and not target:IsDescendantOf(targetRoot)) then
 		return nil
 	end
-	if targetName == "SofterStorybookClearing" or targetName == "ChunkierStorybookClearing" or targetName == "StuddedSapwoodForest" or targetName == "MeshSapwoodForest" or targetName == "StuddedBambooForest" or targetName == "MeshBambooForest" then
+	if targetName == "StuddedSapwoodForest" or targetName == "MeshSapwoodForest" or targetName == "StuddedBambooForest" or targetName == "MeshBambooForest" then
 		if not target:IsA("Model") then
 			return nil
 		end
