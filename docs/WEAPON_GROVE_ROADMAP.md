@@ -29,6 +29,8 @@
 
 **Bamboo screenshot refinement (schema 15):** enlarge bushes roughly 1.8× and distribute dressing across the woodland interior, perimeter/terraces and roadside (target proportions 45/30/25%, per category). Increase decoration counts, retain flat clear trail and tree/edge clearance; record realized counts. Explicitly smooth all six faces of mesh terrace wedges and native dressing, preserving grass texture and matte soil, to remove unintended inlets. Brick treatment unchanged. Review both gallery scenes before proceeding to Oak; no live gameplay changes.
 
+**Brick grass refinement (schema 16):** Bamboo Brick terrace tops now share the exact floor checker grid and native upward studs, clipped to all ten existing terrace profiles. Keep soil sides uncheckered; preserve collision and mesh counterpart. Geometry clipping checked (82 cells across ten profiles), Studio appearance pending. Reuse the checker standard on future brick forest terraces; no production or Sapwood C change in this pass.
+
 This is the recommended next visual sequence, not approval of any particular Bamboo palette, geometry or new species design. The existing Forest 2 Bamboo and Forest 3 Oak gameplay remain unchanged. No economy, balance, progression or production changes in this documentation checkpoint. Previous gameplay checkpoints below retain their original scope; visual review does not constitute a full Studio regression pass.
 
 ## Current economy and progression checkpoint — 2026-11-28
