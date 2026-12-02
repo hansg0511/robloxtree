@@ -35,6 +35,8 @@
 
 **Native terrace stud restoration (schema 18):** retain approved checkerboard and replace baked relief (which could fall back to matte) with world-aligned native studded rectangles. Geometry check: 3,494 whole cells merged into 132 rectangles over ten terrace profiles. Clipped edge strips remain smooth; no rotated wedge studs or mesh baking required. Studio appearance pending.
 
+**Bamboo Brick prop studs (schema 19):** restore native studs to both fixed and scattered Rock04 wedge faces and both cuboid bush variants (LeafBlock, HedgeBody and HedgeCap). Keep tiny twigs/fringes and thin rock edges clean. Geometry, placement, colours, mesh counterpart and live gameplay unchanged. Studio visual confirmation pending.
+
 This is the recommended next visual sequence, not approval of any particular Bamboo palette, geometry or new species design. The existing Forest 2 Bamboo and Forest 3 Oak gameplay remain unchanged. No economy, balance, progression or production changes in this documentation checkpoint. Previous gameplay checkpoints below retain their original scope; visual review does not constitute a full Studio regression pass.
 
 ## Current economy and progression checkpoint — 2026-11-28

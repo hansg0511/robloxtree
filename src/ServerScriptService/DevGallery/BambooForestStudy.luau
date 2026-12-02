@@ -55,6 +55,32 @@ local function surfaces(p,style)
 	end
 end
 
+-- Match Sapwood C's native brick treatment on the existing prop geometry.
+-- Rock04 uses thin native wedge prisms, not MeshParts. Both broad local
+-- X faces are studded so the outward facet is covered regardless of winding.
+-- Leave thin wedge edges and tiny hedge fringes/twigs clean.
+local function brickRock(model)
+	for _,p in ipairs(model:GetDescendants()) do
+		if p:IsA("WedgePart") then
+			surfaces(p,nil)
+			p.LeftSurface=Enum.SurfaceType.Studs
+			p.RightSurface=Enum.SurfaceType.Studs
+		elseif p:IsA("Part") then
+			surfaces(p,"Wall")
+		end
+	end
+end
+
+local function brickBush(model)
+	for _,p in ipairs(model:GetDescendants()) do
+		if p:IsA("Part") and (string.find(p.Name,"LeafBlock",1,true)
+			or string.find(p.Name,"HedgeBody",1,true)
+			or string.find(p.Name,"HedgeCap",1,true)) then
+			surfaces(p,"Wall")
+		end
+	end
+end
+
 local function block(parent,name,size,frame,color,collidable,style)
 	local p=Instance.new("Part")
 	p.Name=name
@@ -516,7 +542,8 @@ function Study.Build(parent,center,brick)
 	scene:SetAttribute("ChamferedTreeStatus",if chamferedTrees==#config.Trees and chamferedDecor==6 then "Ready" else "PartialFallback")
 	for i,site in ipairs({{-17,-32},{18,-12},{-22,11},{22,29},{-35,-41},{35,43}}) do
 		local origin=center+Vector3.new(site[1],0.08,site[2])
-		Kit.Rock04(dressing,origin,i*0.81,0.78,"ground_rock_b",Color3.fromRGB(134,151,128))
+		local rock=Kit.Rock04(dressing,origin,i*0.81,0.78,"ground_rock_b",Color3.fromRGB(134,151,128))
+		if brick then brickRock(rock) end
 		reserve(site[1],site[2],1.6)
 	end
 	-- Short golden-green bamboo shoots, sparse and clustered, not flowers
@@ -614,13 +641,7 @@ function Study.Build(parent,center,brick)
 	place("Bush",22,3.85,function(pos,yaw,i)
 		local bush=Kit.Bush(accents,pos,yaw,if i%3==0 then 1.80 else 1.45,if i%2==0 then 2 else 1,
 			Color3.fromRGB(77,156,76))
-		if brick then
-			for _,p in ipairs(bush:GetDescendants()) do
-				if p:IsA("Part") and string.find(p.Name,"LeafBlock",1,true) then
-					surfaces(p,"Leaf")
-				end
-			end
-		end
+		if brick then brickBush(bush) end
 	end)
 	place("Grass",38,0.85,function(pos,yaw,i)
 		local frame=CFrame.new(pos)*CFrame.Angles(0,yaw,0)
@@ -646,7 +667,8 @@ function Study.Build(parent,center,brick)
 	local stoneColors={Color3.fromRGB(140,151,145),Color3.fromRGB(160,157,140),Color3.fromRGB(127,142,143)}
 	place("Rock",32,1.65,function(pos,yaw,i)
 		local scale=if i%4==0 then 1.35 else 0.82+(i%3)*0.15
-		Kit.Rock04(accents,pos,yaw,scale,stoneVariants[(i-1)%#stoneVariants+1],stoneColors[(i-1)%#stoneColors+1])
+		local rock=Kit.Rock04(accents,pos,yaw,scale,stoneVariants[(i-1)%#stoneVariants+1],stoneColors[(i-1)%#stoneColors+1])
+		if brick then brickRock(rock) end
 	end)
 	local flowerColors={Color3.fromRGB(255,209,64),Color3.fromRGB(244,111,161),
 		Color3.fromRGB(250,244,226),Color3.fromRGB(178,122,242),Color3.fromRGB(255,157,66)}

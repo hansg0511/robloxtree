@@ -71,6 +71,10 @@ Brick Sapwood and Bamboo are now built sequentially on the same +Z corridor in t
 
 User approved the corrected checkerboard but reported missing studs/inlets. Do not alter the approved checker colours, grid or clipped polygon outlines. Replace the editable-mesh relief pass with native Roblox Studs on thin, axis-aligned rectangular overlays: admit whole one-stud cells inside the terrace outline and their checker colour cell, then merge adjoining cells into rectangles. Smooth clipped edge strips retain their exact checker colour rather than rotating wedge studs. Geometry check for all ten profiles produced 3,494 unit cells merged into 132 rectangles; actual appearance awaits Studio review. This removes the relief generator's silent-looking matte mesh fallback and uses the same native surface treatment as the floor. Existing soil faces, mesh world, connected Brick World route and collision stay unchanged.
 
+### Restore Bamboo Brick prop studs — schema 19
+
+User reports missing studs on rocks and some bushes. Apply brick-only native studs to both fixed and scattered Rock04 props, on the two broad local X faces of their existing native wedge prisms; keep thin edges clean. Both cuboid bush variants now receive native studs on LeafBlock, HedgeBody and HedgeCap faces; small twigs and triangular fringe accents remain clean. Preserve approved prop geometry, sizes, placement, colours, terrace checkerboard and connected route. Mesh counterpart and live gameplay remain unchanged. Studio appearance pending.
+
 Historical notes below are retained for provenance; this current checkpoint supersedes conflicting visual experiment descriptions.
 
 ## 2. Visual grammar
