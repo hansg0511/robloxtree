@@ -94,32 +94,31 @@ function MeshForest.Build(parent,center)
 	local trees=folder(scene,"DecorativeSapwoodTrees")
 	local treeCount=0
 	local ChamferedStudy=require(script.Parent.ChamferedSapwoodStudy)
-	local selected=ChamferedStudy.Select(source,ground)
-	local studyStatus="NoEligibleTree"
+	local cache={}
+	local chamferedCount=0
+	local lastError
 	for _,model in ipairs(source:GetChildren()) do
 		if model:IsA("Model") and model:GetAttribute("DefinitionId")=="SapwoodTree" then
-			local visual
-			if model==selected then
-				visual,studyStatus=ChamferedStudy.Build(model,offset,false,nil)
-				if visual then
-					scene:SetAttribute("ChamferedTreePosition",model:GetPivot().Position+offset)
-				end
-			end
-			-- Keep the existing tree if mesh/texture generation fails; never
-			-- substitute a different shape and call it the chamfered study.
-			if not visual then
+			local visual,status=ChamferedStudy.Build(model,offset,false,nil,cache)
+			if visual then
+				chamferedCount+=1
+			else
+				lastError=status
 				visual=Instance.new("Model")
 				visual.Name="DecorativeSapwood"
 				visual:SetAttribute("NonHarvestable",true)
 				for _,p in ipairs(model:GetDescendants()) do
-					if p:IsA("BasePart") then copyPart(p,visual,offset,false,false) end
+					if p:IsA("BasePart") then local copy=copyPart(p,visual,offset,false,false); if copy and copy.Material==Enum.Material.SmoothPlastic then copy.Material=Enum.Material.Plastic end end
 				end
 			end
 			visual.Parent=trees
 			treeCount+=1
 		end
 	end
-	scene:SetAttribute("ChamferedTreeStatus",studyStatus)
+	ChamferedStudy.DestroyCache(cache)
+	scene:SetAttribute("ChamferedTreeCount",chamferedCount)
+	scene:SetAttribute("ChamferedTreeStatus",if treeCount>0 and chamferedCount==treeCount then "Ready" else "PartialFallback")
+	if lastError then scene:SetAttribute("ChamferedTreeError",lastError) end
 	scene:SetAttribute("TreeCount",treeCount)
 
 	local trail=folder(scene,"SapwoodCurvedPath")
