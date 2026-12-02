@@ -2,7 +2,6 @@
 -- Forest2 tree locations, deterministic geometry and dressing. No gameplay
 -- tree registration, interaction, progression or live-world mutation.
 local RunService=game:GetService("RunService")
-local AssetService=game:GetService("AssetService")
 local WorldLayout=script.Parent.Parent.WorldLayout
 local Layout=require(WorldLayout.WorldLayoutConfiguration)
 local Kit=require(WorldLayout.ForestBuildingKit)
@@ -107,116 +106,90 @@ local function checkerColor(i,j)
 	return if (i+j)%2==0 then BRICK_GRASS else BRICK_GRASS_LIGHT
 end
 
--- Draw each stud on a shared world-aligned one-stud lattice. Native studs
--- on rotated WedgeParts rotate with the triangle, which caused the
--- scrambled pattern in the first checker-cap pass. Bake two small relief
--- meshes per shelf (one per checker colour) rather than thousands of Parts.
+-- Native stud surfaces on world-aligned rectangular runs. A full one-stud
+-- cell must fit inside both the terrace polygon and its checker colour cell.
+-- Merge adjacent cells into strips/rectangles so native studs retain the
+-- exact Roblox appearance without a mesh bake, or rotated wedge faces.
 local function alignedCapStuds(parent,outline,center,height,grid)
 	local function inside(px,pz)
-		local hit=false
-		local j=#outline
+		-- Convex outlines can run clockwise or counterclockwise.
+		local positive,negative=false,false
 		for i,a in ipairs(outline) do
-			local b=outline[j]
-			if (a[2]>pz)~=(b[2]>pz) and px<(b[1]-a[1])*(pz-a[2])/(b[2]-a[2])+a[1] then hit=not hit end
-			j=i
+			local b=outline[i%#outline+1]
+			local cross=(b[1]-a[1])*(pz-a[2])-(b[2]-a[2])*(px-a[1])
+			if cross>0.00001 then positive=true elseif cross< -0.00001 then negative=true end
+			if positive and negative then return false end
 		end
-		return hit
+		return true
 	end
 	local minX,maxX,minZ,maxZ=math.huge,-math.huge,math.huge,-math.huge
 	for _,p in ipairs(outline) do
 		minX,maxX=math.min(minX,p[1]),math.max(maxX,p[1])
 		minZ,maxZ=math.min(minZ,p[2]),math.max(maxZ,p[2])
 	end
-	local cells={{},{}}
-	local rim,cap=0.29,0.235
-	for ix=math.floor(minX),math.ceil(maxX) do
-		for iz=math.floor(minZ),math.ceil(maxZ) do
-			local px,pz=ix+0.5,iz+0.5
-			local valid=true
-			for _,sx in ipairs({-1,1}) do for _,sz in ipairs({-1,1}) do
-				if not inside(px+sx*rim,pz+sz*rim) then valid=false end
-			end end
+	local layer=folder(parent,"NativeAlignedStudSurfaces")
+	local total,rectangles=0,0
+	local active={}
+	local function emit(run)
+		local w,d=run.X1-run.X0,run.Z1-run.Z0
+		-- Keep the checker overlay underneath intact. Only 0.025 studs of
+		-- additional height; the top face uses Roblox's native stud render.
+		local p=block(layer,"AlignedStudTile",Vector3.new(w,0.025,d),
+			CFrame.new(center+Vector3.new((run.X0+run.X1)/2,height+0.0525,(run.Z0+run.Z1)/2)),
+			checkerColor(run.I,run.J),false,"Ground")
+		p.CastShadow=false
+		rectangles+=1
+	end
+	for iz=math.floor(minZ),math.ceil(maxZ)-1 do
+		local row={}
+		local run
+		for ix=math.floor(minX),math.ceil(maxX)-1 do
+			local i=math.floor((ix+0.5-grid.X0)/grid.DX)+1
+			local j=math.floor((iz+0.5-grid.Z0)/grid.DZ)+1
+			local cx=grid.X0+(i-1)*grid.DX
+			local cz=grid.Z0+(j-1)*grid.DZ
+			local valid=i>=1 and i<=grid.NX and j>=1 and j<=grid.NZ
+				and ix>=cx-0.00001 and ix+1<=cx+grid.DX+0.00001
+				and iz>=cz-0.00001 and iz+1<=cz+grid.DZ+0.00001
+				and inside(ix,iz) and inside(ix+1,iz)
+				and inside(ix,iz+1) and inside(ix+1,iz+1)
 			if valid then
-				local i=math.floor((px-grid.X0)/grid.DX)+1
-				local j=math.floor((pz-grid.Z0)/grid.DZ)+1
-				table.insert(cells[(i+j)%2+1],Vector2.new(px,pz))
+				total+=1
+				if run and run.X1==ix and run.I==i and run.J==j then
+					run.X1=ix+1
+				else
+					run={X0=ix,X1=ix+1,Z0=iz,Z1=iz+1,I=i,J=j}
+					table.insert(row,run)
+				end
+			else
+				run=nil
 			end
 		end
-	end
-	local made={}
-	local total=0
-	local ok,err=pcall(function()
-		for colorIndex,positions in ipairs(cells) do
-			if #positions==0 then continue end
-			local mesh=assert(AssetService:CreateEditableMesh(),"Terrace stud mesh budget exhausted")
-			local part
-			local success,reason=pcall(function()
-				local lo=Vector3.new(math.huge,math.huge,math.huge)
-				local hi=-lo
-				local function vertex(v)
-					lo=Vector3.new(math.min(lo.X,v.X),math.min(lo.Y,v.Y),math.min(lo.Z,v.Z))
-					hi=Vector3.new(math.max(hi.X,v.X),math.max(hi.Y,v.Y),math.max(hi.Z,v.Z))
-					return mesh:AddVertex(v)
-				end
-				local function ring(p,r,y)
-					return {Vector3.new(p.X-r,y,p.Y-r),Vector3.new(p.X-r,y,p.Y+r),
-						Vector3.new(p.X+r,y,p.Y+r),Vector3.new(p.X+r,y,p.Y-r)}
-				end
-				local function quad(a,b,c,d,desired)
-					local n=(b-a):Cross(c-a)
-					if n:Dot(desired)<0 then b,d=d,b;n=(b-a):Cross(c-a) end
-					local normal=mesh:AddNormal(n.Unit)
-					local va,vb,vc,vd=vertex(a),vertex(b),vertex(c),vertex(d)
-					local f1=mesh:AddTriangle(va,vb,vc)
-					local f2=mesh:AddTriangle(va,vc,vd)
-					mesh:SetFaceNormals(f1,{normal,normal,normal})
-					mesh:SetFaceNormals(f2,{normal,normal,normal})
-				end
-				for _,p in ipairs(positions) do
-					local base,top=ring(p,rim,0),ring(p,cap,0.075)
-					for i=1,4 do
-						local j=i%4+1
-						local desired=(base[i]+base[j])*0.5-Vector3.new(p.X,0,p.Y)
-						quad(base[i],base[j],top[j],top[i],desired)
-					end
-					quad(top[1],top[2],top[3],top[4],Vector3.yAxis)
-				end
-				local result,content=AssetService:CreateDataModelContentAsync(Content.fromObject(mesh))
-				assert(result==Enum.CreateContentResult.Success,"Terrace stud bake failed: "..tostring(result))
-				part=assert(AssetService:CreateMeshPartAsync(content,{CollisionFidelity=Enum.CollisionFidelity.Box,
-					RenderFidelity=Enum.RenderFidelity.Precise}),"Terrace stud MeshPart failed")
-				part.Name="AlignedStudGrid"..colorIndex
-				part.Size=hi-lo
-				part.CFrame=CFrame.new(center+Vector3.new(0,height+0.04,0)+(lo+hi)/2)
-				part.Color=if colorIndex==1 then BRICK_GRASS else BRICK_GRASS_LIGHT
-				part.Material=Enum.Material.Plastic
-				part.Reflectance=0
-				mark(part,false)
-				part.Parent=parent
-				table.insert(made,part)
-				total+=#positions
-			end)
-			mesh:Destroy()
-			if not success then
-				if part then part:Destroy() end
-				error(reason,2)
+		local nextActive={}
+		for _,r in ipairs(row) do
+			local key=string.format("%d:%d:%d:%d",r.X0,r.X1,r.I,r.J)
+			local previous=active[key]
+			if previous then
+				previous.Z1=r.Z1
+				nextActive[key]=previous
+				active[key]=nil
+			else
+				nextActive[key]=r
 			end
 		end
-	end)
-	if not ok then
-		for _,p in ipairs(made) do p:Destroy() end
-		warn("[BambooStudy] Aligned terrace studs unavailable; clean checker fallback: "..tostring(err))
-		parent:SetAttribute("AlignedStudStatus","MatteFallback")
-		return 0
+		for _,r in pairs(active) do emit(r) end
+		active=nextActive
 	end
-	parent:SetAttribute("AlignedStudStatus","Ready")
+	for _,r in pairs(active) do emit(r) end
+	parent:SetAttribute("AlignedStudStatus","NativeStudSurfaces")
 	parent:SetAttribute("AlignedStudCount",total)
+	parent:SetAttribute("AlignedStudRectangleCount",rectangles)
 	return total
 end
 
 -- Thin noncolliding checker finish above the existing solid grass cap.
--- Both full and clipped cells stay smooth; aligned relief is independent
--- of the triangulation and uses the same checker colours.
+-- Full and clipped checker cells stay smooth underneath native aligned
+-- stud rectangles. Narrow clipped edge strips retain the checker colour.
 local function addBrickCheckerCap(parent,outline,center,height,grid)
 	local tiles=folder(parent,"CheckerGrassTop")
 	local count=0
