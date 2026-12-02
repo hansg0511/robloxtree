@@ -212,8 +212,12 @@ function Study.Build(parent,center,brick)
 					else
 						surfaces(p,"Wall")
 					end
-				elseif not grass then
-					p.Material=Enum.Material.Plastic
+				else
+					-- WedgeParts can inherit native surface defaults (including
+					-- inlets). Explicitly smooth all six faces; keep the grass
+					-- cap's matte Sand and cartoon Texture intact.
+					for _,face in ipairs(FACES) do p[face]=Enum.SurfaceType.Smooth end
+					if not grass then p.Material=Enum.Material.Plastic end
 				end
 				p.Reflectance=0
 				mark(p,true)
@@ -349,12 +353,13 @@ function Study.Build(parent,center,brick)
 				CFrame.new(pos)*CFrame.Angles(0,yaw,0.12),STEM[j],false)
 		end
 	end
-	-- Shared secondary dressing pass: keep the center open, put accents
-	-- along the path shoulders and at the perimeter, with a deliberate mix
-	-- of low cuboid bushes, tapered grass-like blades and fallen bamboo.
+	-- Shared dressing pass: separate roadside, woodland interior and
+	-- perimeter budgets so props cannot collapse into two roadside strips.
+	-- Preserve tree clearances and a generous unobstructed route.
 	local accents=folder(dressing,"ForestAccents")
 	local random=Random.new(20261203)
 	local counts={Bush=0,Grass=0,FallenBamboo=0,LeafLitter=0,Rock=0,FlowerPatch=0}
+	local zoneTotals={Roadside=0,Interior=0,Perimeter=0}
 	local function clear(px,pz,radius)
 		if math.abs(px)>x-radius-2 or math.abs(pz)>z-radius-2 then return false end
 		local t=(pz+z+13)/(2*z+26)
@@ -371,22 +376,50 @@ function Study.Build(parent,center,brick)
 		end
 		return true
 	end
+	-- Separate quotas for each zone and side, with a fresh random position
+	-- for each candidate. No linear rows, repeated spacing or fallback that
+	-- sends unplaced perimeter props back to the trail.
 	local function place(kind,amount,radius,callback)
-		for attempt=1,amount*45 do
-			if counts[kind]>=amount then break end
-			local sign=if random:NextInteger(0,1)==0 then -1 else 1
-			local pz=random:NextNumber(-z+4,z-5)
-			local t=(pz+z+13)/(2*z+26)
-			local px=if attempt%3==0 then sign*random:NextNumber(x-12,x-4)
-				else Kit.TrailOffset(t,5)+sign*random:NextNumber(10.5,23)
-			if clear(px,pz,radius) then
-				callback(center+Vector3.new(px,surfaceHeight(px,pz)+0.08,pz),random:NextNumber(0,math.pi*2),counts[kind]+1)
-				reserve(px,pz,radius)
-				counts[kind]+=1
+		local roadside=math.floor(amount*0.25+0.5)
+		local perimeter=math.floor(amount*0.30+0.5)
+		local zones={{"Roadside",roadside},{"Interior",amount-roadside-perimeter},{"Perimeter",perimeter}}
+		for _,zone in ipairs(zones) do
+			local zoneName,quota=zone[1],zone[2]
+			local placed=0
+			local initialSide=if random:NextInteger(0,1)==0 then -1 else 1
+			for attempt=1,quota*150 do
+				if placed>=quota then break end
+				local sign=if placed%2==0 then initialSide else -initialSide
+				local pz=random:NextNumber(-z+radius+2,z-radius-2)
+				local t=(pz+z+13)/(2*z+26)
+				local pathX=Kit.TrailOffset(t,5)
+				local px
+				if zoneName=="Roadside" then
+					px=pathX+sign*random:NextNumber(pathWidth/2+radius+1.3,21)
+				elseif zoneName=="Interior" then
+					px=sign*random:NextNumber(23,49)
+					pz=random:NextNumber(-z+8,z-8)
+				else
+					-- Alternate side shelves/feet with front and rear landings.
+					if attempt%3==0 then
+						px=sign*random:NextNumber(18,x-radius-2)
+						pz=(if random:NextInteger(0,1)==0 then -1 else 1)*random:NextNumber(z-12,z-radius-2)
+					else
+						px=sign*random:NextNumber(50,x-radius-2)
+					end
+				end
+				if clear(px,pz,radius) then
+					callback(center+Vector3.new(px,surfaceHeight(px,pz)+0.08,pz),random:NextNumber(0,math.pi*2),counts[kind]+1)
+					reserve(px,pz,radius)
+					counts[kind]+=1
+					placed+=1
+					zoneTotals[zoneName]+=1
+				end
 			end
+			scene:SetAttribute("Accent"..kind..zoneName.."Count",placed)
 		end
 	end
-	place("FallenBamboo",4,3.0,function(pos,yaw,i)
+	place("FallenBamboo",6,3.0,function(pos,yaw,i)
 		local frame=CFrame.new(pos+Vector3.new(0,0.32,0))*CFrame.Angles(0,yaw,0)*CFrame.Angles(0,0,math.pi/2)
 		local length=if i%2==0 then 4.4 else 5.1
 		block(accents,"FallenBamboo",Vector3.new(0.52,length,0.52),frame,
@@ -399,8 +432,8 @@ function Study.Build(parent,center,brick)
 				Color3.fromRGB(225,213,143),false)
 		end
 	end)
-	place("Bush",12,2.1,function(pos,yaw,i)
-		local bush=Kit.Bush(accents,pos,yaw,if i%3==0 then 1.02 else 0.78,if i%2==0 then 2 else 1,
+	place("Bush",22,3.85,function(pos,yaw,i)
+		local bush=Kit.Bush(accents,pos,yaw,if i%3==0 then 1.80 else 1.45,if i%2==0 then 2 else 1,
 			Color3.fromRGB(77,156,76))
 		if brick then
 			for _,p in ipairs(bush:GetDescendants()) do
@@ -410,7 +443,7 @@ function Study.Build(parent,center,brick)
 			end
 		end
 	end)
-	place("Grass",22,0.85,function(pos,yaw,i)
+	place("Grass",38,0.85,function(pos,yaw,i)
 		local frame=CFrame.new(pos)*CFrame.Angles(0,yaw,0)
 		for j=1,5 do
 			local a=j*math.pi*2/5
@@ -420,7 +453,7 @@ function Study.Build(parent,center,brick)
 				LEAF[(i+j)%#LEAF+1],false)
 		end
 	end)
-	place("LeafLitter",12,0.65,function(pos,yaw,i)
+	place("LeafLitter",20,0.65,function(pos,yaw,i)
 		local frame=CFrame.new(pos)*CFrame.Angles(0,yaw,0)
 		for j=1,3 do
 			block(accents,"FallenLeaf",Vector3.new(0.48+0.09*j,0.045,0.19),
@@ -432,13 +465,13 @@ function Study.Build(parent,center,brick)
 	-- Sapwood rock/flower kit. Deliberately avoid spherical boulders.
 	local stoneVariants={"ground_rock_a","ground_rock_b","sculpted_flat_a","sculpted_flat_b","medium_rock_a","medium_rock_b"}
 	local stoneColors={Color3.fromRGB(140,151,145),Color3.fromRGB(160,157,140),Color3.fromRGB(127,142,143)}
-	place("Rock",20,1.65,function(pos,yaw,i)
+	place("Rock",32,1.65,function(pos,yaw,i)
 		local scale=if i%4==0 then 1.35 else 0.82+(i%3)*0.15
 		Kit.Rock04(accents,pos,yaw,scale,stoneVariants[(i-1)%#stoneVariants+1],stoneColors[(i-1)%#stoneColors+1])
 	end)
 	local flowerColors={Color3.fromRGB(255,209,64),Color3.fromRGB(244,111,161),
 		Color3.fromRGB(250,244,226),Color3.fromRGB(178,122,242),Color3.fromRGB(255,157,66)}
-	place("FlowerPatch",30,1.15,function(pos,yaw,i)
+	place("FlowerPatch",42,1.15,function(pos,yaw,i)
 		local frame=CFrame.new(pos)*CFrame.Angles(0,yaw,0)
 		local color=flowerColors[(i-1)%#flowerColors+1]
 		for j=1,3+(i%2) do
@@ -448,9 +481,13 @@ function Study.Build(parent,center,brick)
 		end
 	end)
 	for kind,count in pairs(counts) do scene:SetAttribute("Accent"..kind.."Count",count) end
+	for zone,count in pairs(zoneTotals) do scene:SetAttribute("AccentZone"..zone.."Count",count) end
 	for _,p in ipairs(dressing:GetDescendants()) do
 		if p:IsA("BasePart") then
 			if p.Material==Enum.Material.SmoothPlastic then p.Material=Enum.Material.Plastic end
+			if not brick and (p:IsA("Part") or p:IsA("WedgePart")) then
+				for _,face in ipairs(FACES) do p[face]=Enum.SurfaceType.Smooth end
+			end
 			p.Reflectance=0
 			mark(p,false)
 		end
