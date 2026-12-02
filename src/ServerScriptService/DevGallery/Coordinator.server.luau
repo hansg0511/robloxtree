@@ -15,7 +15,7 @@ local ROOT_NAME = "DevTreeGallery"
 local NAV_REGISTRY_NAME = "DevGalleryNavRegistry"
 local NAV_ENTRIES_NAME = "Entries"
 local COORDINATOR_VERSION = 2
-local FOREST_SHOWCASE_SCHEMA_VERSION = 16
+local FOREST_SHOWCASE_SCHEMA_VERSION = 17
 local CONTROLLED_COMPARISON_SCHEMA_VERSION = 1
 local FOREST_CONTROLLED_COMPARISONS = {
 	{
@@ -825,7 +825,7 @@ local function refreshNavigation()
 			addRootEntry(
 				wanted,
 				"ForestStudded",
-				"FOREST C · STUDDED SAPWOOD",
+				if forestLab:FindFirstChild("ForestDesignLab") and forestLab.ForestDesignLab:GetAttribute("BrickConnectionReady")==true then "BRICK WORLD · SAPWOOD + BAMBOO" else "FOREST C · STUDDED SAPWOOD",
 				"Forest",
 				gallery:GetAttribute("ForestStuddedTeleportCFrame"),
 				gallery:GetAttribute("ForestStuddedFocusPosition"),
@@ -842,9 +842,12 @@ local function refreshNavigation()
 				"MeshSapwoodForest",
 				"Current Sapwood layout · isolated mesh-style comparison"
 			)
-			addRootEntry(wanted,"BambooBrick","BAMBOO · BRICK","Forest",
-				gallery:GetAttribute("BambooBrickTeleportCFrame"),gallery:GetAttribute("BambooBrickFocusPosition"),
-				"StuddedBambooForest","Forest 2 · studded bamboo garden")
+			local designLab=forestLab:FindFirstChild("ForestDesignLab")
+			if not designLab or designLab:GetAttribute("BrickConnectionReady")~=true then
+				addRootEntry(wanted,"BambooBrick","BAMBOO · BRICK","Forest",
+					gallery:GetAttribute("BambooBrickTeleportCFrame"),gallery:GetAttribute("BambooBrickFocusPosition"),
+					"StuddedBambooForest","Forest 2 · studded bamboo garden")
+			end
 			addRootEntry(wanted,"BambooMesh","BAMBOO · MESH","Forest",
 				gallery:GetAttribute("BambooMeshTeleportCFrame"),gallery:GetAttribute("BambooMeshFocusPosition"),
 				"MeshBambooForest","Forest 2 · stylized bamboo garden")
