@@ -49,6 +49,10 @@ User prefers Bamboo Mesh in the current comparison: stalk/leaf silhouette and te
 
 Bamboo dressing pass is shared and seeded: up to 12 low bushes, 22 varied-height grass clusters, 4 fallen segmented bamboo poles and 12 leaf-litter patches per scene, placed around path shoulders and perimeter with clearance from trail, trees and other accents. Existing shoots/stones and grass palettes remain. No extra rivers, obstructive elevation or unrelated theme props. Inspect density and chamfer quality in Studio; then proceed to paired Forest 3 Oak unless further Bamboo revisions are needed. Improve Sapwood detail later without compromising its simple starter-forest identity.
 
+### Bamboo perimeter and colour-variety pass (gallery schema 14)
+
+User requests Sapwood-like uneven perimeter terrain, more rocks and flowers. Both Bamboo comparisons now share ten convex terrace profiles derived from the existing polygon-layer kit: side lower and upper shelves (2.2/4.4 studs), rear lower and upper landings (2.2/4.4 studs), and front corner landings (1.7 studs). Expanded gallery-only interior footprint from 110 × 104 to 134 × 124 studs to preserve the existing clump positions and provide room for shelves. The central field remains flat and the trail has its original 14-stud width; the longer footprint extends its endpoints. Brick terraces use the saturated Sapwood C greens and native surface treatment; mesh terraces use matching Bamboo soil and textured grass. Collision uses the existing polygon prisms. No trees moved onto ledges. Existing dressing retained, plus up to 20 varied faceted/flat/medium stones and 30 flower patches (3–4 blooms each, yellow/pink/white/purple/orange), seeded identically in both scenes. Placement checks tree/prop/path clearance and rejects uneven footing, including on terrace tops. Actual counts are exposed in scene attributes. Runtime appearance, mesh budget and terrace traversal remain to be reviewed; production layout unchanged.
+
 Historical notes below are retained for provenance; this current checkpoint supersedes conflicting visual experiment descriptions.
 
 ## 2. Visual grammar
