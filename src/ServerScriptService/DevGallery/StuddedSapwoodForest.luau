@@ -420,6 +420,8 @@ function ForestC.Build(parent,center)
 	for _,segment in ipairs(Layout.PATH_SEGMENTS) do
 		if segment.Name=="CorridorA" then
 			local join=Vector3.new(segment.Start.X,segment.Start.Y,sourceGround.Position.Z+depth/2)
+			scene:SetAttribute("RouteExitPosition",Vector3.new(join.X+offset.X,Layout.PATH_SURFACE_Y+Layout.STUDIO_SAPWOOD_PATH_RISE+offset.Y,join.Z+offset.Z))
+			scene:SetAttribute("RouteWidth",segment.Width)
 			local trail=Kit.CurvedTrail(scene,"StuddedSapwoodTrail",segment.Start+offset,join+offset,
 				segment.Width,Layout.PATH_SURFACE_Y+Layout.STUDIO_SAPWOOD_PATH_RISE+offset.Y,
 				Layout.PATH_THICKNESS+Layout.STUDIO_SAPWOOD_PATH_RISE,6.5,DIRT,Enum.Material.Plastic,false)
