@@ -15,7 +15,7 @@ local ROOT_NAME = "DevTreeGallery"
 local NAV_REGISTRY_NAME = "DevGalleryNavRegistry"
 local NAV_ENTRIES_NAME = "Entries"
 local COORDINATOR_VERSION = 2
-local FOREST_SHOWCASE_SCHEMA_VERSION = 11
+local FOREST_SHOWCASE_SCHEMA_VERSION = 12
 local CONTROLLED_COMPARISON_SCHEMA_VERSION = 1
 local FOREST_CONTROLLED_COMPARISONS = {
 	{
@@ -459,8 +459,6 @@ local function buildForestDesignLab(targetGallery)
 
 	local existingShowcase = forestLab:FindFirstChild("ForestDesignLab")
 	if existingShowcase then
-		local existingSofter = targetGallery:GetAttribute("ForestSofterTeleportCFrame")
-		local existingChunkier = targetGallery:GetAttribute("ForestChunkierTeleportCFrame")
 		local existingStudded = targetGallery:GetAttribute("ForestStuddedTeleportCFrame")
 		local existingStuddedReady = existingShowcase:FindFirstChild("StuddedSapwoodForest") ~= nil
 			and isValidCFrame(existingStudded) and isInsideGalleryBounds(existingStudded.Position)
@@ -483,10 +481,6 @@ local function buildForestDesignLab(targetGallery)
 			and bambooReady
 			and forestLab:GetAttribute("BuildStatus") == "Ready"
 			and targetGallery:GetAttribute("ForestLabReady") == true
-			and isValidCFrame(existingSofter)
-			and isValidCFrame(existingChunkier)
-			and isInsideGalleryBounds(existingSofter.Position)
-			and isInsideGalleryBounds(existingChunkier.Position)
 		then
 			return true
 		end
@@ -548,33 +542,7 @@ local function buildForestDesignLab(targetGallery)
 	end
 
 	local variations = metadata.Variations
-	local softerDestination = if type(variations) == "table" then variations.Softer else nil
-	local chunkierDestination = if type(variations) == "table" then variations.Chunkier else nil
 	local focusByVariation = metadata.FocusByVariation
-	local softerFocus = resolveForestFocus(
-		if type(focusByVariation) == "table" then focusByVariation.Softer else nil,
-		metadata.Focus,
-		if isValidCFrame(softerDestination) then softerDestination else CFrame.new()
-	)
-	local chunkierFocus = resolveForestFocus(
-		if type(focusByVariation) == "table" then focusByVariation.Chunkier else nil,
-		metadata.Focus,
-		if isValidCFrame(chunkierDestination) then chunkierDestination else CFrame.new()
-	)
-	local metadataValid = isValidCFrame(softerDestination)
-		and isValidCFrame(chunkierDestination)
-		and (softerDestination.Position - chunkierDestination.Position).Magnitude >= 20
-		and isInsideGalleryBounds(softerDestination.Position)
-		and isInsideGalleryBounds(chunkierDestination.Position)
-		and isInsideGalleryBounds(softerFocus)
-		and isInsideGalleryBounds(chunkierFocus)
-	if not metadataValid then
-		staging:Destroy()
-		forestLab:SetAttribute("BuildStatus", "Failed")
-		warn("[DevGalleryCoordinator] Forest Design Lab returned invalid variation destinations or focus positions.")
-		return false
-	end
-
 	local studdedDestination = if type(variations) == "table" then variations.Studded else nil
 	local studdedFocus = if type(focusByVariation) == "table" then focusByVariation.Studded else nil
 	local studdedTarget = showcase:FindFirstChild("StuddedSapwoodForest")
@@ -598,17 +566,6 @@ local function buildForestDesignLab(targetGallery)
 	staging:Destroy()
 	forestLab:SetAttribute("BuildStatus", "Ready")
 
-	targetGallery:SetAttribute("ForestSofterTeleportCFrame", softerDestination)
-	targetGallery:SetAttribute("ForestSofterFocusPosition", softerFocus)
-	targetGallery:SetAttribute("ForestChunkierTeleportCFrame", chunkierDestination)
-	targetGallery:SetAttribute("ForestChunkierFocusPosition", chunkierFocus)
-	local instanceCounts = metadata.InstanceCounts
-	if type(instanceCounts) == "table" then
-		local softerEstimate = instanceCounts.Softer
-		local chunkierEstimate = instanceCounts.Chunkier
-		targetGallery:SetAttribute("ForestSofterEstimatedInstances", if isFiniteNumber(softerEstimate) then softerEstimate else nil)
-		targetGallery:SetAttribute("ForestChunkierEstimatedInstances", if isFiniteNumber(chunkierEstimate) then chunkierEstimate else nil)
-	end
 	if studdedValid then
 		targetGallery:SetAttribute("ForestStuddedTeleportCFrame",studdedDestination)
 		targetGallery:SetAttribute("ForestStuddedFocusPosition",studdedFocus)
@@ -865,27 +822,6 @@ local function refreshNavigation()
 			and forestLab and isOwned(forestLab, FOREST_OWNER)
 			and forestLab:GetAttribute("BuildStatus") == "Ready"
 		then
-			addRootEntry(
-				wanted,
-				"ForestSofter",
-				"FOREST A · SOFTER STORYBOOK",
-				"Forest",
-				gallery:GetAttribute("ForestSofterTeleportCFrame"),
-				gallery:GetAttribute("ForestSofterFocusPosition"),
-				"SofterStorybookClearing",
-				"Warm, gentler World 1 clearing"
-			)
-			addRootEntry(
-				wanted,
-				"ForestChunkier",
-				"FOREST B · CHUNKIER STORYBOOK",
-				"Forest",
-				gallery:GetAttribute("ForestChunkierTeleportCFrame"),
-				gallery:GetAttribute("ForestChunkierFocusPosition"),
-				"ChunkierStorybookClearing",
-				"Chunkier toy forms · same World 1 theme"
-			)
-
 			addRootEntry(
 				wanted,
 				"ForestStudded",
