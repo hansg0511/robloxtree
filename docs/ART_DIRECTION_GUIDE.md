@@ -41,6 +41,14 @@ Both `BAMBOO · BRICK` and `BAMBOO · MESH` now build from `DevGallery/BambooFor
 
 **2026-12-02 update:** Bamboo Brick must use the exact saturated Sapwood C checkerboard greens (RGB 124,211,55 and 136,221,66), not the pale mesh-floor palette. Bamboo Mesh remains unchanged. Active gallery contains only Sapwood C/D and Bamboo Brick/Mesh; A/B are no longer built or listed. Gallery schema 12. Historical A/B references below are provenance, not instructions to restore them.
 
+### Chamfer standard and Bamboo dressing — latest checkpoint (gallery schema 13)
+
+User prefers Bamboo Mesh in the current comparison: stalk/leaf silhouette and textured terrain offer sufficient detail where Sapwood Mesh can feel too plain; both Bamboo versions still need dressing. This is species-specific feedback and further evidence toward mesh, not a final choice of the entire game's art direction. Prioritize actual silhouette, composition and controlled detail over adding studs everywhere or decorative clutter.
+
+**Tree edge standard: all appropriate cuboid tree geometry must be chamfered.** The approved Sapwood bevel proportions remain the baseline; adapt bevel widths to stalk diameter, thin leaves, node rings and small branches. For brick retain classic studs/inlets on primary surfaces with smooth bevels, and leave small nodes/branches clean. Mesh uses matching chamfered geometry and matte surfaces. Apply to future trees (including Oak), preserve distinctive forms and original dimensions, and do not bevel already-sculpted shapes blindly. All current Sapwood C/D trees and all Bamboo clumps (12 main and 6 border per scene) now use the shared chamfer generator in the gallery, with scene-local baked mesh templates and exact size/position restoration. Native fallback if generation/cloning fails, explicit ChamferedTreeCount/Status and Bamboo decorative tree counts; runtime/mesh budget verification remains necessary. This is not a production migration: live harvest sections, dropped logs and Grove visuals must be updated coherently in a separate integration pass.
+
+Bamboo dressing pass is shared and seeded: up to 12 low bushes, 22 varied-height grass clusters, 4 fallen segmented bamboo poles and 12 leaf-litter patches per scene, placed around path shoulders and perimeter with clearance from trail, trees and other accents. Existing shoots/stones and grass palettes remain. No extra rivers, obstructive elevation or unrelated theme props. Inspect density and chamfer quality in Studio; then proceed to paired Forest 3 Oak unless further Bamboo revisions are needed. Improve Sapwood detail later without compromising its simple starter-forest identity.
+
 Historical notes below are retained for provenance; this current checkpoint supersedes conflicting visual experiment descriptions.
 
 ## 2. Visual grammar
