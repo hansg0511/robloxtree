@@ -150,7 +150,9 @@ function Study.Build(parent,center,brick)
 	local config
 	for _,f in ipairs(Layout.FORESTS) do if f.ForestId=="Forest2" then config=f;break end end
 	assert(config,"Missing Forest2 layout")
-	local width,depth=config.GroundSize.X,config.GroundSize.Z
+	-- Extend only the gallery footprint to make room for Sapwood-like ledges.
+	-- Preserve every configured harvest clump position in the original field.
+	local width,depth=config.GroundSize.X+24,config.GroundSize.Z+20
 	local x,z=width/2,depth/2
 	local scene=Instance.new("Model")
 	scene.Name=if brick then "StuddedBambooForest" else "MeshBambooForest"
@@ -181,6 +183,77 @@ function Study.Build(parent,center,brick)
 		end end
 	else
 		cartoonGrass(floor)
+	end
+	-- Shared convex stepped perimeter profiles, adapted from the approved
+	-- Sapwood terrain kit. Keep the original tree field and corridor clear.
+	local shelves=folder(scene,"BambooPerimeterTerraces")
+	local profiles={}
+	local function addShelf(name,height,outline,bottom)
+		local model=Instance.new("Model")
+		model.Name=name
+		model:SetAttribute("StepTop",height)
+		model.Parent=shelves
+		local cap=0.42
+		Kit.PolygonLayer(model,"Rock",outline,center,bottom,height-cap,EARTH,true)
+		Kit.PolygonLayer(model,"Grass",outline,center,height-cap,height,
+			if brick then (if height>3 then BRICK_GRASS_LIGHT else BRICK_GRASS)
+			else (if height>3 then GRASS:Lerp(Color3.fromRGB(150,202,115),0.45) else GRASS),true)
+		for _,p in ipairs(model:GetDescendants()) do
+			if p:IsA("BasePart") then
+				local grass=string.sub(p.Name,1,5)=="Grass"
+				if brick then
+					for _,child in ipairs(p:GetChildren()) do
+						if child:IsA("Texture") then child:Destroy() end
+					end
+					surfaces(p,nil)
+					if grass then
+						local face=if p.CFrame.RightVector.Y>0 then "RightSurface" else "LeftSurface"
+						p[face]=Enum.SurfaceType.Studs
+					else
+						surfaces(p,"Wall")
+					end
+				elseif not grass then
+					p.Material=Enum.Material.Plastic
+				end
+				p.Reflectance=0
+				mark(p,true)
+			end
+		end
+		table.insert(profiles,{Height=height,Outline=outline})
+	end
+	for _,sign in ipairs({-1,1}) do
+		local function mirror(points)
+			local result={}
+			for _,p in ipairs(points) do table.insert(result,{p[1]*sign,p[2]}) end
+			return result
+		end
+		local prefix=if sign<0 then "West" else "East"
+		-- Two-tier side shelves with broad angled ends, plus offset rear landings.
+		addShelf(prefix.."Lower",2.2,mirror({{54,-48},{60,-55},{66,-51},{66,43},{61,51},{55,44}}),-0.10)
+		addShelf(prefix.."Upper",4.4,mirror({{60,-31},{65,-35},{66,-30},{66,25},{64,32},{60,27}}),2.2)
+		addShelf(prefix.."RearLower",2.2,mirror({{16,53},{44,53},{50,57},{48,61},{16,61},{14,57}}),-0.10)
+		addShelf(prefix.."RearUpper",4.4,mirror({{25,56},{42,56},{46,58},{44,61},{25,61}}),2.2)
+		addShelf(prefix.."FrontLanding",1.7,mirror({{37,-57},{52,-57},{54,-54},{52,-50},{39,-50}}),-0.10)
+	end
+	scene:SetAttribute("PerimeterTerraceCount",#profiles)
+	local function contains(outline,px,pz)
+		local inside=false
+		local j=#outline
+		for i,a in ipairs(outline) do
+			local b=outline[j]
+			if (a[2]>pz)~=(b[2]>pz) and px<(b[1]-a[1])*(pz-a[2])/(b[2]-a[2])+a[1] then
+				inside=not inside
+			end
+			j=i
+		end
+		return inside
+	end
+	local function surfaceHeight(px,pz)
+		local height=0
+		for _,profile in ipairs(profiles) do
+			if contains(profile.Outline,px,pz) then height=math.max(height,profile.Height) end
+		end
+		return height
 	end
 	local collision=folder(scene,"GallerySafetyCollision")
 	local function edge(name,size,position)
@@ -281,12 +354,18 @@ function Study.Build(parent,center,brick)
 	-- of low cuboid bushes, tapered grass-like blades and fallen bamboo.
 	local accents=folder(dressing,"ForestAccents")
 	local random=Random.new(20261203)
-	local counts={Bush=0,Grass=0,FallenBamboo=0,LeafLitter=0}
+	local counts={Bush=0,Grass=0,FallenBamboo=0,LeafLitter=0,Rock=0,FlowerPatch=0}
 	local function clear(px,pz,radius)
 		if math.abs(px)>x-radius-2 or math.abs(pz)>z-radius-2 then return false end
 		local t=(pz+z+13)/(2*z+26)
 		local pathX=Kit.TrailOffset(t,5)
 		if math.abs(px-pathX)<pathWidth/2+radius+1.1 then return false end
+		-- Don't let a rock or flower patch straddle a terrace edge.
+		local height=surfaceHeight(px,pz)
+		for i=0,7 do
+			local a=i*math.pi/4
+			if surfaceHeight(px+math.cos(a)*radius,pz+math.sin(a)*radius)~=height then return false end
+		end
 		for _,o in ipairs(occupied) do
 			if (px-o.X)^2+(pz-o.Z)^2<(radius+o.Radius+0.25)^2 then return false end
 		end
@@ -301,7 +380,7 @@ function Study.Build(parent,center,brick)
 			local px=if attempt%3==0 then sign*random:NextNumber(x-12,x-4)
 				else Kit.TrailOffset(t,5)+sign*random:NextNumber(10.5,23)
 			if clear(px,pz,radius) then
-				callback(center+Vector3.new(px,0.08,pz),random:NextNumber(0,math.pi*2),counts[kind]+1)
+				callback(center+Vector3.new(px,surfaceHeight(px,pz)+0.08,pz),random:NextNumber(0,math.pi*2),counts[kind]+1)
 				reserve(px,pz,radius)
 				counts[kind]+=1
 			end
@@ -347,6 +426,25 @@ function Study.Build(parent,center,brick)
 			block(accents,"FallenLeaf",Vector3.new(0.48+0.09*j,0.045,0.19),
 				frame*CFrame.new((j-2)*0.32,0.025,(j%2)*0.29)*CFrame.Angles(0,j*0.5,0),
 				if (i+j)%3==0 then Color3.fromRGB(198,186,91) else Color3.fromRGB(126,161,69),false)
+		end
+	end)
+	-- More stone variety and bright woodland flowers, using the approved
+	-- Sapwood rock/flower kit. Deliberately avoid spherical boulders.
+	local stoneVariants={"ground_rock_a","ground_rock_b","sculpted_flat_a","sculpted_flat_b","medium_rock_a","medium_rock_b"}
+	local stoneColors={Color3.fromRGB(140,151,145),Color3.fromRGB(160,157,140),Color3.fromRGB(127,142,143)}
+	place("Rock",20,1.65,function(pos,yaw,i)
+		local scale=if i%4==0 then 1.35 else 0.82+(i%3)*0.15
+		Kit.Rock04(accents,pos,yaw,scale,stoneVariants[(i-1)%#stoneVariants+1],stoneColors[(i-1)%#stoneColors+1])
+	end)
+	local flowerColors={Color3.fromRGB(255,209,64),Color3.fromRGB(244,111,161),
+		Color3.fromRGB(250,244,226),Color3.fromRGB(178,122,242),Color3.fromRGB(255,157,66)}
+	place("FlowerPatch",30,1.15,function(pos,yaw,i)
+		local frame=CFrame.new(pos)*CFrame.Angles(0,yaw,0)
+		local color=flowerColors[(i-1)%#flowerColors+1]
+		for j=1,3+(i%2) do
+			local a=j*2.399
+			local offset=Vector3.new(math.cos(a)*0.54,0,math.sin(a)*0.54)
+			Kit.Flower(accents,frame:PointToWorldSpace(offset),color,0.9+(j%3)*0.18,LEAF[2])
 		end
 	end)
 	for kind,count in pairs(counts) do scene:SetAttribute("Accent"..kind.."Count",count) end
