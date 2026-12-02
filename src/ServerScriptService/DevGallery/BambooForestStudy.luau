@@ -2,6 +2,7 @@
 -- Forest2 tree locations, deterministic geometry and dressing. No gameplay
 -- tree registration, interaction, progression or live-world mutation.
 local RunService=game:GetService("RunService")
+local AssetService=game:GetService("AssetService")
 local WorldLayout=script.Parent.Parent.WorldLayout
 local Layout=require(WorldLayout.WorldLayoutConfiguration)
 local Kit=require(WorldLayout.ForestBuildingKit)
@@ -106,9 +107,116 @@ local function checkerColor(i,j)
 	return if (i+j)%2==0 then BRICK_GRASS else BRICK_GRASS_LIGHT
 end
 
+-- Draw each stud on a shared world-aligned one-stud lattice. Native studs
+-- on rotated WedgeParts rotate with the triangle, which caused the
+-- scrambled pattern in the first checker-cap pass. Bake two small relief
+-- meshes per shelf (one per checker colour) rather than thousands of Parts.
+local function alignedCapStuds(parent,outline,center,height,grid)
+	local function inside(px,pz)
+		local hit=false
+		local j=#outline
+		for i,a in ipairs(outline) do
+			local b=outline[j]
+			if (a[2]>pz)~=(b[2]>pz) and px<(b[1]-a[1])*(pz-a[2])/(b[2]-a[2])+a[1] then hit=not hit end
+			j=i
+		end
+		return hit
+	end
+	local minX,maxX,minZ,maxZ=math.huge,-math.huge,math.huge,-math.huge
+	for _,p in ipairs(outline) do
+		minX,maxX=math.min(minX,p[1]),math.max(maxX,p[1])
+		minZ,maxZ=math.min(minZ,p[2]),math.max(maxZ,p[2])
+	end
+	local cells={{},{}}
+	local rim,cap=0.29,0.235
+	for ix=math.floor(minX),math.ceil(maxX) do
+		for iz=math.floor(minZ),math.ceil(maxZ) do
+			local px,pz=ix+0.5,iz+0.5
+			local valid=true
+			for _,sx in ipairs({-1,1}) do for _,sz in ipairs({-1,1}) do
+				if not inside(px+sx*rim,pz+sz*rim) then valid=false end
+			end end
+			if valid then
+				local i=math.floor((px-grid.X0)/grid.DX)+1
+				local j=math.floor((pz-grid.Z0)/grid.DZ)+1
+				table.insert(cells[(i+j)%2+1],Vector2.new(px,pz))
+			end
+		end
+	end
+	local made={}
+	local total=0
+	local ok,err=pcall(function()
+		for colorIndex,positions in ipairs(cells) do
+			if #positions==0 then continue end
+			local mesh=assert(AssetService:CreateEditableMesh(),"Terrace stud mesh budget exhausted")
+			local part
+			local success,reason=pcall(function()
+				local lo=Vector3.new(math.huge,math.huge,math.huge)
+				local hi=-lo
+				local function vertex(v)
+					lo=Vector3.new(math.min(lo.X,v.X),math.min(lo.Y,v.Y),math.min(lo.Z,v.Z))
+					hi=Vector3.new(math.max(hi.X,v.X),math.max(hi.Y,v.Y),math.max(hi.Z,v.Z))
+					return mesh:AddVertex(v)
+				end
+				local function ring(p,r,y)
+					return {Vector3.new(p.X-r,y,p.Y-r),Vector3.new(p.X-r,y,p.Y+r),
+						Vector3.new(p.X+r,y,p.Y+r),Vector3.new(p.X+r,y,p.Y-r)}
+				end
+				local function quad(a,b,c,d,desired)
+					local n=(b-a):Cross(c-a)
+					if n:Dot(desired)<0 then b,d=d,b;n=(b-a):Cross(c-a) end
+					local normal=mesh:AddNormal(n.Unit)
+					local va,vb,vc,vd=vertex(a),vertex(b),vertex(c),vertex(d)
+					local f1=mesh:AddTriangle(va,vb,vc)
+					local f2=mesh:AddTriangle(va,vc,vd)
+					mesh:SetFaceNormals(f1,{normal,normal,normal})
+					mesh:SetFaceNormals(f2,{normal,normal,normal})
+				end
+				for _,p in ipairs(positions) do
+					local base,top=ring(p,rim,0),ring(p,cap,0.075)
+					for i=1,4 do
+						local j=i%4+1
+						local desired=(base[i]+base[j])*0.5-Vector3.new(p.X,0,p.Y)
+						quad(base[i],base[j],top[j],top[i],desired)
+					end
+					quad(top[1],top[2],top[3],top[4],Vector3.yAxis)
+				end
+				local result,content=AssetService:CreateDataModelContentAsync(Content.fromObject(mesh))
+				assert(result==Enum.CreateContentResult.Success,"Terrace stud bake failed: "..tostring(result))
+				part=assert(AssetService:CreateMeshPartAsync(content,{CollisionFidelity=Enum.CollisionFidelity.Box,
+					RenderFidelity=Enum.RenderFidelity.Precise}),"Terrace stud MeshPart failed")
+				part.Name="AlignedStudGrid"..colorIndex
+				part.Size=hi-lo
+				part.CFrame=CFrame.new(center+Vector3.new(0,height+0.04,0)+(lo+hi)/2)
+				part.Color=if colorIndex==1 then BRICK_GRASS else BRICK_GRASS_LIGHT
+				part.Material=Enum.Material.Plastic
+				part.Reflectance=0
+				mark(part,false)
+				part.Parent=parent
+				table.insert(made,part)
+				total+=#positions
+			end)
+			mesh:Destroy()
+			if not success then
+				if part then part:Destroy() end
+				error(reason,2)
+			end
+		end
+	end)
+	if not ok then
+		for _,p in ipairs(made) do p:Destroy() end
+		warn("[BambooStudy] Aligned terrace studs unavailable; clean checker fallback: "..tostring(err))
+		parent:SetAttribute("AlignedStudStatus","MatteFallback")
+		return 0
+	end
+	parent:SetAttribute("AlignedStudStatus","Ready")
+	parent:SetAttribute("AlignedStudCount",total)
+	return total
+end
+
 -- Thin noncolliding checker finish above the existing solid grass cap.
--- Full rectangular cells use Parts; clipped edge cells use the same
--- polygon-prism kit as the terrace itself. Only upward faces are studded.
+-- Both full and clipped cells stay smooth; aligned relief is independent
+-- of the triangulation and uses the same checker colours.
 local function addBrickCheckerCap(parent,outline,center,height,grid)
 	local tiles=folder(parent,"CheckerGrassTop")
 	local count=0
@@ -140,14 +248,13 @@ local function addBrickCheckerCap(parent,outline,center,height,grid)
 					if w>0.002 and d>0.002 and math.abs(area-w*d)<0.00001 then
 						block(tiles,tileName,Vector3.new(w,thickness,d),
 							CFrame.new(center+Vector3.new((minX+maxX)/2,height+thickness/2,(minZ+maxZ)/2)),
-							color,false,"Ground")
+							color,false,nil)
 					else
 						local tile=folder(tiles,tileName)
 						Kit.PolygonLayer(tile,"Checker",clipped,center,height,height+thickness,color,false)
 						for _,p in ipairs(tile:GetChildren()) do
 							if p:IsA("BasePart") then
 								surfaces(p,nil)
-								p[if p.CFrame.RightVector.Y>0 then "RightSurface" else "LeftSurface"]=Enum.SurfaceType.Studs
 								mark(p,false)
 							end
 						end
@@ -158,6 +265,7 @@ local function addBrickCheckerCap(parent,outline,center,height,grid)
 		end
 	end
 	parent:SetAttribute("CheckerGrassCellCount",count)
+	alignedCapStuds(tiles,outline,center,height,grid)
 	return count
 end
 
@@ -371,6 +479,9 @@ function Study.Build(parent,center,brick)
 	local start=center+Vector3.new(0,0,-z-13)
 	local finish=center+Vector3.new(0,0,z+13)
 	local pathWidth=14
+	scene:SetAttribute("RouteEntryPosition",start+Vector3.new(0,0.15,0))
+	scene:SetAttribute("RouteExitPosition",finish+Vector3.new(0,0.15,0))
+	scene:SetAttribute("RouteWidth",pathWidth)
 	local route=Kit.CurvedTrail(scene,"BambooTrailCollision",start,finish,pathWidth,center.Y+0.15,0.20,5,
 		PATH,Enum.Material.Plastic,false)
 	for _,p in ipairs(route:GetDescendants()) do
