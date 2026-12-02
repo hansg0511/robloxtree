@@ -132,10 +132,21 @@ local function checkerColor(i,j)
 	return if (i+j)%2==0 then BRICK_GRASS else BRICK_GRASS_LIGHT
 end
 
--- Native stud surfaces on world-aligned rectangular runs. A full one-stud
--- cell must fit inside both the terrace polygon and its checker colour cell.
--- Merge adjacent cells into strips/rectangles so native studs retain the
--- exact Roblox appearance without a mesh bake, or rotated wedge faces.
+-- Integer checker edges share the same one-stud lattice as the native
+-- stud runs. Round each ideal boundary, not each width, to preserve the
+-- original outer footprint and keep the colour boundaries within 0.5 stud.
+local function checkerAxis(span,count)
+	local edges,cells={},{}
+	for i=0,count do edges[i+1]=math.round(-span/2+span*i/count) end
+	for i=1,count do
+		for cell=edges[i],edges[i+1]-1 do cells[cell]=i end
+	end
+	return edges,cells
+end
+
+-- Native stud surfaces on world-aligned integer rectangular runs. Only
+-- genuine outline clipping may exclude a unit cell, never a colour seam.
+-- Both floor and raised caps use the identical lattice and checker edges.
 local function alignedCapStuds(parent,outline,center,height,grid)
 	local function inside(px,pz)
 		-- Convex outlines can run clockwise or counterclockwise.
@@ -170,13 +181,8 @@ local function alignedCapStuds(parent,outline,center,height,grid)
 		local row={}
 		local run
 		for ix=math.floor(minX),math.ceil(maxX)-1 do
-			local i=math.floor((ix+0.5-grid.X0)/grid.DX)+1
-			local j=math.floor((iz+0.5-grid.Z0)/grid.DZ)+1
-			local cx=grid.X0+(i-1)*grid.DX
-			local cz=grid.Z0+(j-1)*grid.DZ
-			local valid=i>=1 and i<=grid.NX and j>=1 and j<=grid.NZ
-				and ix>=cx-0.00001 and ix+1<=cx+grid.DX+0.00001
-				and iz>=cz-0.00001 and iz+1<=cz+grid.DZ+0.00001
+			local i,j=grid.XCell[ix],grid.ZCell[iz]
+			local valid=i~=nil and j~=nil
 				and inside(ix,iz) and inside(ix+1,iz)
 				and inside(ix,iz+1) and inside(ix+1,iz+1)
 			if valid then
@@ -207,7 +213,7 @@ local function alignedCapStuds(parent,outline,center,height,grid)
 		active=nextActive
 	end
 	for _,r in pairs(active) do emit(r) end
-	parent:SetAttribute("AlignedStudStatus","NativeStudSurfaces")
+	parent:SetAttribute("AlignedStudStatus","IntegerGridNativeStudSurfaces")
 	parent:SetAttribute("AlignedStudCount",total)
 	parent:SetAttribute("AlignedStudRectangleCount",rectangles)
 	return total
@@ -221,11 +227,9 @@ local function addBrickCheckerCap(parent,outline,center,height,grid)
 	local count=0
 	local thickness=0.04
 	for i=1,grid.NX do
-		local x0=grid.X0+(i-1)*grid.DX
-		local x1=x0+grid.DX
+		local x0,x1=grid.XEdges[i],grid.XEdges[i+1]
 		for j=1,grid.NZ do
-			local z0=grid.Z0+(j-1)*grid.DZ
-			local z1=z0+grid.DZ
+			local z0,z1=grid.ZEdges[j],grid.ZEdges[j+1]
 			local clipped=clipPolygon(outline,1,x0,true)
 			clipped=clipPolygon(clipped,1,x1,false)
 			clipped=clipPolygon(clipped,2,z0,true)
@@ -371,16 +375,20 @@ function Study.Build(parent,center,brick)
 	local floor=block(scene,"WalkableGrass",Vector3.new(width+30,0.5,depth+30),
 		CFrame.new(center-Vector3.yAxis*0.25),if brick then BRICK_GRASS else GRASS,true)
 	floor:SetAttribute("WalkableUtilitySurface",true)
-	local grid={NX=14,NZ=14,DX=(width+30)/14,DZ=(depth+30)/14,X0=-(width+30)/2,Z0=-(depth+30)/2}
+	local xEdges,xCells=checkerAxis(width+30,14)
+	local zEdges,zCells=checkerAxis(depth+30,14)
+	local grid={NX=14,NZ=14,XEdges=xEdges,ZEdges=zEdges,XCell=xCells,ZCell=zCells}
+	scene:SetAttribute("CheckerStudPitch",1)
 	if brick then
 		local tiles=folder(scene,"GrassTiles")
 		local nx,nz=grid.NX,grid.NZ
-		local dx,dz=grid.DX,grid.DZ
 		floor.Transparency=1
 		floor.CastShadow=false
 		for i=1,nx do for j=1,nz do
-			local pos=center+Vector3.new(grid.X0+(i-0.5)*dx,0.035,grid.Z0+(j-0.5)*dz)
-			block(tiles,"GrassTile",Vector3.new(dx,0.07,dz),CFrame.new(pos),
+			local x0,x1=xEdges[i],xEdges[i+1]
+			local z0,z1=zEdges[j],zEdges[j+1]
+			local pos=center+Vector3.new((x0+x1)/2,0.035,(z0+z1)/2)
+			block(tiles,"GrassTile",Vector3.new(x1-x0,0.07,z1-z0),CFrame.new(pos),
 				checkerColor(i,j),false,"Ground")
 		end end
 	else
@@ -434,13 +442,16 @@ function Study.Build(parent,center,brick)
 		end
 		local prefix=if sign<0 then "West" else "East"
 		-- Two-tier side shelves with broad angled ends, plus offset rear landings.
-		-- West rear shelves meet at z=53 and fill the boundary corner;
-		-- the east rear shelf ends early to leave room for the spring.
-		local sideOutline=if sign<0 then {{54,-48},{60,-55},{67,-51},{67,53},{55,53}}
+		-- West rear shelves meet through a diagonal inner corner, with
+		-- exact integer seams at z=43 and z=53. The east pocket is unchanged.
+		local sideOutline=if sign<0 then {{54,-48},{60,-55},{67,-51},{67,43},{55,43}}
 			else {{54,-48},{60,-55},{66,-51},{66,38},{61,43},{55,38}}
 		local rearOutline=if sign<0 then {{16,53},{67,53},{67,62},{16,62},{14,57}}
 			else {{16,53},{44,53},{50,57},{48,61},{16,61},{14,57}}
 		addShelf(prefix.."Lower",2.2,mirror(sideOutline),-0.10)
+		if sign<0 then
+			addShelf("WestCornerChamfer",2.2,mirror({{55,43},{67,43},{67,53},{45,53}}),-0.10)
+		end
 		addShelf(prefix.."Upper",4.4,mirror({{60,-31},{65,-35},{66,-30},{66,25},{64,32},{60,27}}),2.2)
 		addShelf(prefix.."RearLower",2.2,mirror(rearOutline),-0.10)
 		addShelf(prefix.."RearUpper",4.4,mirror({{25,56},{42,56},{46,58},{44,61},{25,61}}),2.2)
@@ -581,11 +592,13 @@ function Study.Build(parent,center,brick)
 				CFrame.new(pos)*CFrame.Angles(0,yaw,0.12),STEM[j],false)
 		end
 	end
-	-- One deliberately composed spring corner. The foundation remains
-	-- intact: this is a shallow decorative basin, not swimming terrain.
+	-- One deliberately composed spring corner. Water is now flush with
+	-- the surrounding visible floor, with a minimal lift to avoid z-fighting.
+	-- Foundation remains intact; no swimming terrain or gameplay changes.
 	local spring=folder(dressing,"RearEastSpring")
 	local springX,springZ=58.5,54
-	local springCenter=center+Vector3.new(springX,0,springZ)
+	local springY=surfaceHeight(springX,springZ)+(if brick then 0.07 else 0)
+	local springCenter=center+Vector3.new(springX,springY,springZ)
 	local function springOutline(rx,rz)
 		local points={}
 		for i=0,9 do
@@ -595,15 +608,15 @@ function Study.Build(parent,center,brick)
 		end
 		return points
 	end
-	Kit.PolygonLayer(spring,"SpringRim",springOutline(5.45,4.65),springCenter,0.075,0.23,Color3.fromRGB(149,143,116),false)
-	Kit.PolygonLayer(spring,"SpringWater",springOutline(4.75,3.95),springCenter,0.23,0.285,Color3.fromRGB(81,182,179),false)
-	Kit.PolygonLayer(spring,"SpringShallow",springOutline(3.65,2.95),springCenter,0.285,0.30,Color3.fromRGB(102,201,192),false)
+	Kit.PolygonLayer(spring,"SpringRim",springOutline(5.45,4.65),springCenter,-0.06,0.010,Color3.fromRGB(149,143,116),false)
+	Kit.PolygonLayer(spring,"SpringWater",springOutline(4.75,3.95),springCenter,-0.04,0.018,Color3.fromRGB(81,182,179),false)
+	Kit.PolygonLayer(spring,"SpringShallow",springOutline(3.65,2.95),springCenter,-0.02,0.026,Color3.fromRGB(102,201,192),false)
 	for _,p in ipairs(spring:GetDescendants()) do
 		if p:IsA("BasePart") then surfaces(p,nil);mark(p,false) end
 	end
 	for i=1,9 do
 		local a=i*math.pi*2/9+0.11
-		local pos=springCenter+Vector3.new(math.cos(a)*5.05,0.16,math.sin(a)*4.25)
+		local pos=springCenter+Vector3.new(math.cos(a)*5.05,0.015,math.sin(a)*4.25)
 		local rock=Kit.Rock04(spring,pos,a,0.65+(i%3)*0.13,
 			if i%2==0 then "sculpted_flat_a" else "ground_rock_b",Color3.fromRGB(137,147,135))
 		if brick then brickRock(rock) end
@@ -611,7 +624,7 @@ function Study.Build(parent,center,brick)
 	-- Short calm water glints, not realistic reflections or emissive effects.
 	for i,offset in ipairs({{-1.8,-1.1},{1.25,0.65},{-0.3,1.8}}) do
 		local glint=block(spring,"WaterGlint",Vector3.new(1.2+i*0.25,0.016,0.10),
-			CFrame.new(springCenter+Vector3.new(offset[1],0.309,offset[2]))*CFrame.Angles(0,0.12*i,0),
+			CFrame.new(springCenter+Vector3.new(offset[1],0.038,offset[2]))*CFrame.Angles(0,0.12*i,0),
 			Color3.fromRGB(158,224,210),false)
 		glint.CastShadow=false
 	end
@@ -619,6 +632,7 @@ function Study.Build(parent,center,brick)
 	reserve(springX,springZ,7.1)
 	reserve(-60,-55,5.2)
 	scene:SetAttribute("SpringFeatureCount",1)
+	scene:SetAttribute("SpringWaterSurfaceY",springCenter.Y+0.026)
 
 	-- Shared path dressing, with a separate seed so it does not consume
 	-- the existing woodland scatter RNG. Pebbles are small and low, never
@@ -651,13 +665,33 @@ function Study.Build(parent,center,brick)
 	end
 	local pebbleColors={Color3.fromRGB(145,151,148),Color3.fromRGB(165,167,156),Color3.fromRGB(123,135,138)}
 	local pebbleCount=0
+	local pebbleVariants={"path_pebble_a","path_pebble_b","path_pebble_c"}
+	local pebbleShapeRandom=Random.new(20261207)
+	local placedPebbles={}
 	local function pebble(t,offset)
-		local w=pathRandom:NextNumber(0.27,0.66)
-		local h=w*pathRandom:NextNumber(0.30,0.48)
-		local p=block(pathDetails,"PathPebble",Vector3.new(w,h,w*pathRandom:NextNumber(0.68,1.16)),
-			CFrame.new(pathPoint(t,offset,pathSurface(offset)+h*0.42))*CFrame.Angles(0,pathRandom:NextNumber(0,math.pi*2),0),
-			pebbleColors[pathRandom:NextInteger(1,#pebbleColors)],false)
-		p.Shape=Enum.PartType.Ball
+		-- Consume the same placement RNG draws as schema 20 so the cluster
+		-- centres and shoulder vegetation do not move. Shape RNG is separate.
+		pathRandom:NextNumber(0.27,0.66)
+		pathRandom:NextNumber(0.30,0.48)
+		pathRandom:NextNumber(0.68,1.16)
+		local yaw=pathRandom:NextNumber(0,math.pi*2)
+		local color=pebbleColors[pathRandom:NextInteger(1,#pebbleColors)]
+		local variant=pebbleShapeRandom:NextInteger(1,#pebbleVariants)
+		local scale=pebbleShapeRandom:NextNumber(1.15,2.45)
+		local radius=({0.30,0.23,0.16})[variant]*scale
+		local pos=pathPoint(t,offset,pathSurface(offset)+0.02)
+		local point=Vector2.new(pos.X,pos.Z)
+		if math.abs(offset)+radius>6.65 then return end
+		for _,other in ipairs(placedPebbles) do
+			if (point-other.Point).Magnitude<radius+other.Radius+0.08 then return end
+		end
+		-- Exact approved Sapwood flat pebble kit, not primitive balls.
+		-- Keep tiny irregular stone facets smooth instead of distorted studs.
+		local rock=Kit.Rock04(pathDetails,pos,yaw,scale,pebbleVariants[variant],color)
+		for _,p in ipairs(rock:GetDescendants()) do
+			if p:IsA("BasePart") then surfaces(p,nil);mark(p,false) end
+		end
+		table.insert(placedPebbles,{Point=point,Radius=radius})
 		pebbleCount+=1
 	end
 	-- A separate seed at the shared pebble seam guarantees paired positions
@@ -675,6 +709,7 @@ function Study.Build(parent,center,brick)
 		pebble(pathRandom:NextNumber(0.11,0.89),pathRandom:NextNumber(-5.8,5.8))
 	end
 	scene:SetAttribute("PathPebbleCount",pebbleCount)
+	scene:SetAttribute("PathPebbleAsset","RockKit04b_path_pebble_a_b_c")
 
 	-- Shared dressing pass: separate roadside, woodland interior and
 	-- perimeter budgets so props cannot collapse into two roadside strips.
