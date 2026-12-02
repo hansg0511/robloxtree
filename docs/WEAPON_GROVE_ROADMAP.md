@@ -31,6 +31,8 @@
 
 **Brick grass refinement (schema 16):** Bamboo Brick terrace tops now share the exact floor checker grid and native upward studs, clipped to all ten existing terrace profiles. Keep soil sides uncheckered; preserve collision and mesh counterpart. Geometry clipping checked (82 cells across ten profiles), Studio appearance pending. Reuse the checker standard on future brick forest terraces; no production or Sapwood C change in this pass.
 
+**Continuous Brick World and terrace correction (schema 17):** replaced rotated native wedge studs with aligned batched square relief on smooth checker caps; fallback is clean un-studded checker with warning. Brick Sapwood and Bamboo now share a walkable dirt corridor (24-stud trail-end gap, solid support, side walls and an open Bamboo entrance), with one gallery navigation destination when connected. Extend this route for future brick forests rather than adding isolated teleports. Mesh comparisons and live world unchanged. Verify stud appearance, seam traversal and streaming in Studio.
+
 This is the recommended next visual sequence, not approval of any particular Bamboo palette, geometry or new species design. The existing Forest 2 Bamboo and Forest 3 Oak gameplay remain unchanged. No economy, balance, progression or production changes in this documentation checkpoint. Previous gameplay checkpoints below retain their original scope; visual review does not constitute a full Studio regression pass.
 
 ## Current economy and progression checkpoint — 2026-11-28
