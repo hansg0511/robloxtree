@@ -1,0 +1,2787 @@
+{
+  "schema": "roblox-keyframe-sequence-export-v1",
+  "description": "Read-only export from Studio; CFrame arrays are [x,y,z,r00,r01,r02,r10,r11,r12,r20,r21,r22]. Numeric values are the Roblox-exposed numbers, not rounded.",
+  "source": {
+    "placeId": 121864357793790,
+    "sequencePath": "ServerStorage.RBX_ANIMSAVES.Rig.Dagger Combo",
+    "rigPath": "Workspace.Rig",
+    "animationRigData": {
+      "name": "RigAnimationRigData",
+      "class": "AnimationRigData",
+      "note": "Studio does not expose its internal properties through the standard instance API."
+    }
+  },
+  "animation": {
+    "name": "Dagger Combo",
+    "durationSeconds": 0.23333333432674408,
+    "priority": "Enum.AnimationPriority.Core",
+    "loop": false,
+    "keyframeCount": 8,
+    "poseCount": 35,
+    "markerCount": 0,
+    "keyframes": [
+      {
+        "children": [
+          {
+            "easingStyle": "Enum.PoseEasingStyle.Linear",
+            "name": "HumanoidRootPart",
+            "weight": 0,
+            "cframe": [
+              0,
+              0,
+              0,
+              1,
+              0,
+              0,
+              0,
+              1,
+              0,
+              0,
+              0,
+              1
+            ],
+            "class": "Pose",
+            "children": [
+              {
+                "easingStyle": "Enum.PoseEasingStyle.Linear",
+                "name": "LowerTorso",
+                "weight": 0,
+                "cframe": [
+                  0,
+                  0,
+                  0,
+                  1,
+                  0,
+                  0,
+                  0,
+                  1,
+                  0,
+                  0,
+                  0,
+                  1
+                ],
+                "class": "Pose",
+                "children": [
+                  {
+                    "easingStyle": "Enum.PoseEasingStyle.Linear",
+                    "name": "UpperTorso",
+                    "weight": 1,
+                    "cframe": [
+                      0,
+                      0,
+                      0,
+                      1,
+                      0,
+                      0,
+                      0,
+                      1,
+                      0,
+                      0,
+                      0,
+                      1
+                    ],
+                    "class": "Pose",
+                    "children": [
+                      {
+                        "easingStyle": "Enum.PoseEasingStyle.Linear",
+                        "name": "RightUpperArm",
+                        "weight": 1,
+                        "cframe": [
+                          0,
+                          0,
+                          0,
+                          1,
+                          0,
+                          0,
+                          0,
+                          1,
+                          0,
+                          0,
+                          0,
+                          1
+                        ],
+                        "class": "Pose",
+                        "children": [
+                          {
+                            "easingStyle": "Enum.PoseEasingStyle.Linear",
+                            "name": "RightLowerArm",
+                            "weight": 1,
+                            "cframe": [
+                              0,
+                              0,
+                              0,
+                              1,
+                              0,
+                              0,
+                              0,
+                              1,
+                              0,
+                              0,
+                              0,
+                              1
+                            ],
+                            "class": "Pose",
+                            "children": [
+                              {
+                                "easingStyle": "Enum.PoseEasingStyle.Linear",
+                                "name": "RightHand",
+                                "weight": 1,
+                                "cframe": [
+                                  0,
+                                  0,
+                                  0,
+                                  1,
+                                  0,
+                                  0,
+                                  0,
+                                  1,
+                                  0,
+                                  0,
+                                  0,
+                                  1
+                                ],
+                                "class": "Pose",
+                                "children": [],
+                                "easingDirection": "Enum.PoseEasingDirection.In"
+                              }
+                            ],
+                            "easingDirection": "Enum.PoseEasingDirection.In"
+                          }
+                        ],
+                        "easingDirection": "Enum.PoseEasingDirection.In"
+                      }
+                    ],
+                    "easingDirection": "Enum.PoseEasingDirection.In"
+                  }
+                ],
+                "easingDirection": "Enum.PoseEasingDirection.In"
+              }
+            ],
+            "easingDirection": "Enum.PoseEasingDirection.In"
+          }
+        ],
+        "name": "Keyframe",
+        "time": 0
+      },
+      {
+        "children": [
+          {
+            "easingStyle": "Enum.PoseEasingStyle.Linear",
+            "name": "HumanoidRootPart",
+            "weight": 0,
+            "cframe": [
+              0,
+              0,
+              0,
+              1,
+              0,
+              0,
+              0,
+              1,
+              0,
+              0,
+              0,
+              1
+            ],
+            "class": "Pose",
+            "children": [
+              {
+                "easingStyle": "Enum.PoseEasingStyle.Linear",
+                "name": "LowerTorso",
+                "weight": 0,
+                "cframe": [
+                  0,
+                  0,
+                  0,
+                  1,
+                  0,
+                  0,
+                  0,
+                  1,
+                  0,
+                  0,
+                  0,
+                  1
+                ],
+                "class": "Pose",
+                "children": [
+                  {
+                    "easingStyle": "Enum.PoseEasingStyle.Linear",
+                    "name": "UpperTorso",
+                    "weight": 1,
+                    "cframe": [
+                      -0.0000019073486328125,
+                      -0.00000286102294921875,
+                      0.0000019073486328125,
+                      0.9831185936927795,
+                      -0.15241743624210358,
+                      0.10122637450695038,
+                      0.14029039442539215,
+                      0.9830859899520874,
+                      0.11772997677326202,
+                      -0.11745838075876236,
+                      -0.1015414297580719,
+                      0.9878727793693542
+                    ],
+                    "class": "Pose",
+                    "children": [
+                      {
+                        "easingStyle": "Enum.PoseEasingStyle.Linear",
+                        "name": "RightUpperArm",
+                        "weight": 1,
+                        "cframe": [
+                          -0.00000286102294921875,
+                          -0.00000667572021484375,
+                          0.000003814697265625,
+                          0.6278478503227234,
+                          -0.7375046610832214,
+                          -0.2487829625606537,
+                          -0.4602702856063843,
+                          -0.09404554963111877,
+                          -0.8827834129333496,
+                          0.6276598572731018,
+                          0.6687617301940918,
+                          -0.39849817752838135
+                        ],
+                        "class": "Pose",
+                        "children": [
+                          {
+                            "easingStyle": "Enum.PoseEasingStyle.Linear",
+                            "name": "RightLowerArm",
+                            "weight": 1,
+                            "cframe": [
+                              -0.0000019073486328125,
+                              -2.384185791015625e-7,
+                              0,
+                              0.7071070075035095,
+                              0.70710688829422,
+                              -5.960464477539063e-8,
+                              -0.7071072459220886,
+                              0.7071070671081543,
+                              -1.1920928955078125e-7,
+                              -4.6566128730773926e-8,
+                              -5.960464477539063e-8,
+                              1.000000238418579
+                            ],
+                            "class": "Pose",
+                            "children": [
+                              {
+                                "easingStyle": "Enum.PoseEasingStyle.Linear",
+                                "name": "RightHand",
+                                "weight": 1,
+                                "cframe": [
+                                  -0.0000019073486328125,
+                                  -4.76837158203125e-7,
+                                  0.000001430511474609375,
+                                  1.0000004768371582,
+                                  -3.8743019104003906e-7,
+                                  -1.4901161193847656e-8,
+                                  -2.682209014892578e-7,
+                                  0.9824153184890747,
+                                  0.1867102086544037,
+                                  2.9802322387695312e-8,
+                                  -0.18671034276485443,
+                                  0.9824152588844299
+                                ],
+                                "class": "Pose",
+                                "children": [],
+                                "easingDirection": "Enum.PoseEasingDirection.In"
+                              }
+                            ],
+                            "easingDirection": "Enum.PoseEasingDirection.In"
+                          }
+                        ],
+                        "easingDirection": "Enum.PoseEasingDirection.In"
+                      }
+                    ],
+                    "easingDirection": "Enum.PoseEasingDirection.In"
+                  }
+                ],
+                "easingDirection": "Enum.PoseEasingDirection.In"
+              }
+            ],
+            "easingDirection": "Enum.PoseEasingDirection.In"
+          }
+        ],
+        "name": "Keyframe",
+        "time": 0.1666666716337204
+      },
+      {
+        "children": [
+          {
+            "easingStyle": "Enum.PoseEasingStyle.Linear",
+            "name": "HumanoidRootPart",
+            "weight": 0,
+            "cframe": [
+              0,
+              0,
+              0,
+              1,
+              0,
+              0,
+              0,
+              1,
+              0,
+              0,
+              0,
+              1
+            ],
+            "class": "Pose",
+            "children": [
+              {
+                "easingStyle": "Enum.PoseEasingStyle.Linear",
+                "name": "LowerTorso",
+                "weight": 0,
+                "cframe": [
+                  0,
+                  0,
+                  0,
+                  1,
+                  0,
+                  0,
+                  0,
+                  1,
+                  0,
+                  0,
+                  0,
+                  1
+                ],
+                "class": "Pose",
+                "children": [
+                  {
+                    "easingStyle": "Enum.PoseEasingStyle.Linear",
+                    "name": "UpperTorso",
+                    "weight": 1,
+                    "cframe": [
+                      9.5367431640625e-7,
+                      -0.0000019073486328125,
+                      -9.5367431640625e-7,
+                      0.8804093599319458,
+                      -0.05654595419764519,
+                      -0.47083115577697754,
+                      -6.327383061943692e-12,
+                      0.9928653240203857,
+                      -0.11924129724502563,
+                      0.4742145240306854,
+                      0.10498115420341492,
+                      0.8741279244422913
+                    ],
+                    "class": "Pose",
+                    "children": [
+                      {
+                        "easingStyle": "Enum.PoseEasingStyle.Linear",
+                        "name": "RightUpperArm",
+                        "weight": 1,
+                        "cframe": [
+                          -0.00000476837158203125,
+                          -0.00000286102294921875,
+                          0,
+                          0.7071067690849304,
+                          -0.7071067690849304,
+                          2.550910871423895e-12,
+                          0.00015473230450879782,
+                          0.00015473230450879782,
+                          -1,
+                          0.7071067690849304,
+                          0.7071067690849304,
+                          0.00021882454166188836
+                        ],
+                        "class": "Pose",
+                        "children": [],
+                        "easingDirection": "Enum.PoseEasingDirection.In"
+                      }
+                    ],
+                    "easingDirection": "Enum.PoseEasingDirection.In"
+                  }
+                ],
+                "easingDirection": "Enum.PoseEasingDirection.In"
+              }
+            ],
+            "easingDirection": "Enum.PoseEasingDirection.In"
+          }
+        ],
+        "name": "Keyframe",
+        "time": 0.06666667014360428
+      },
+      {
+        "children": [
+          {
+            "easingStyle": "Enum.PoseEasingStyle.Linear",
+            "name": "HumanoidRootPart",
+            "weight": 0,
+            "cframe": [
+              0,
+              0,
+              0,
+              1,
+              0,
+              0,
+              0,
+              1,
+              0,
+              0,
+              0,
+              1
+            ],
+            "class": "Pose",
+            "children": [
+              {
+                "easingStyle": "Enum.PoseEasingStyle.Linear",
+                "name": "LowerTorso",
+                "weight": 0,
+                "cframe": [
+                  0,
+                  0,
+                  0,
+                  1,
+                  0,
+                  0,
+                  0,
+                  1,
+                  0,
+                  0,
+                  0,
+                  1
+                ],
+                "class": "Pose",
+                "children": [
+                  {
+                    "easingStyle": "Enum.PoseEasingStyle.Linear",
+                    "name": "UpperTorso",
+                    "weight": 1,
+                    "cframe": [
+                      -9.5367431640625e-7,
+                      -0.00000286102294921875,
+                      0.0000019073486328125,
+                      0.8804160952568054,
+                      -0.14074589312076569,
+                      -0.45283347368240356,
+                      8.60538023061963e-7,
+                      0.9549381732940674,
+                      -0.2968042194843292,
+                      0.4742020070552826,
+                      0.26131078600883484,
+                      0.8407431244850159
+                    ],
+                    "class": "Pose",
+                    "children": [
+                      {
+                        "easingStyle": "Enum.PoseEasingStyle.Linear",
+                        "name": "RightUpperArm",
+                        "weight": 1,
+                        "cframe": [
+                          -0.0000019073486328125,
+                          -0.000003814697265625,
+                          0.0000019073486328125,
+                          0.6278514862060547,
+                          -0.730182945728302,
+                          0.269511342048645,
+                          -0.4602617025375366,
+                          -0.6275433301925659,
+                          -0.6279719471931458,
+                          0.62766432762146,
+                          0.2702270448207855,
+                          -0.7300787568092346
+                        ],
+                        "class": "Pose",
+                        "children": [],
+                        "easingDirection": "Enum.PoseEasingDirection.In"
+                      }
+                    ],
+                    "easingDirection": "Enum.PoseEasingDirection.In"
+                  }
+                ],
+                "easingDirection": "Enum.PoseEasingDirection.In"
+              }
+            ],
+            "easingDirection": "Enum.PoseEasingDirection.In"
+          }
+        ],
+        "name": "Keyframe",
+        "time": 0.10000000149011612
+      },
+      {
+        "children": [
+          {
+            "easingStyle": "Enum.PoseEasingStyle.Linear",
+            "name": "HumanoidRootPart",
+            "weight": 0,
+            "cframe": [
+              0,
+              0,
+              0,
+              1,
+              0,
+              0,
+              0,
+              1,
+              0,
+              0,
+              0,
+              1
+            ],
+            "class": "Pose",
+            "children": [
+              {
+                "easingStyle": "Enum.PoseEasingStyle.Linear",
+                "name": "LowerTorso",
+                "weight": 0,
+                "cframe": [
+                  0,
+                  0,
+                  0,
+                  1,
+                  0,
+                  0,
+                  0,
+                  1,
+                  0,
+                  0,
+                  0,
+                  1
+                ],
+                "class": "Pose",
+                "children": [
+                  {
+                    "easingStyle": "Enum.PoseEasingStyle.Linear",
+                    "name": "UpperTorso",
+                    "weight": 1,
+                    "cframe": [
+                      -0.0000019073486328125,
+                      -0.00000286102294921875,
+                      0.00000286102294921875,
+                      0.9889897108078003,
+                      -0.1304679811000824,
+                      -0.06983813643455505,
+                      0.1234087124466896,
+                      0.987572431564331,
+                      -0.09731952100992203,
+                      0.08166734874248505,
+                      0.08762937784194946,
+                      0.9927998185157776
+                    ],
+                    "class": "Pose",
+                    "children": [],
+                    "easingDirection": "Enum.PoseEasingDirection.In"
+                  }
+                ],
+                "easingDirection": "Enum.PoseEasingDirection.In"
+              }
+            ],
+            "easingDirection": "Enum.PoseEasingDirection.In"
+          }
+        ],
+        "name": "Keyframe",
+        "time": 0.13333334028720856
+      },
+      {
+        "children": [
+          {
+            "easingStyle": "Enum.PoseEasingStyle.Linear",
+            "name": "HumanoidRootPart",
+            "weight": 0,
+            "cframe": [
+              0,
+              0,
+              0,
+              1,
+              0,
+              0,
+              0,
+              1,
+              0,
+              0,
+              0,
+              1
+            ],
+            "class": "Pose",
+            "children": [
+              {
+                "easingStyle": "Enum.PoseEasingStyle.Linear",
+                "name": "LowerTorso",
+                "weight": 0,
+                "cframe": [
+                  0,
+                  0,
+                  0,
+                  1,
+                  0,
+                  0,
+                  0,
+                  1,
+                  0,
+                  0,
+                  0,
+                  1
+                ],
+                "class": "Pose",
+                "children": [
+                  {
+                    "easingStyle": "Enum.PoseEasingStyle.Linear",
+                    "name": "UpperTorso",
+                    "weight": 1,
+                    "cframe": [
+                      -0.0000019073486328125,
+                      -0.0000019073486328125,
+                      0.0000019073486328125,
+                      0.9580298662185669,
+                      -0.1671600341796875,
+                      0.23288670182228088,
+                      0.09297768026590347,
+                      0.949662446975708,
+                      0.2991594076156616,
+                      -0.2711712121963501,
+                      -0.26495036482810974,
+                      0.9253473281860352
+                    ],
+                    "class": "Pose",
+                    "children": [
+                      {
+                        "easingStyle": "Enum.PoseEasingStyle.Linear",
+                        "name": "RightUpperArm",
+                        "weight": 1,
+                        "cframe": [
+                          -0.0000021457672119140625,
+                          -0.00001049041748046875,
+                          0.0000019073486328125,
+                          0.5799278616905212,
+                          0.2799472212791443,
+                          -0.7650578022003174,
+                          -0.7920604348182678,
+                          0.413451611995697,
+                          -0.4491075277328491,
+                          0.1905880570411682,
+                          0.8664220571517944,
+                          0.4615074396133423
+                        ],
+                        "class": "Pose",
+                        "children": [],
+                        "easingDirection": "Enum.PoseEasingDirection.In"
+                      }
+                    ],
+                    "easingDirection": "Enum.PoseEasingDirection.In"
+                  }
+                ],
+                "easingDirection": "Enum.PoseEasingDirection.In"
+              }
+            ],
+            "easingDirection": "Enum.PoseEasingDirection.In"
+          }
+        ],
+        "name": "Keyframe",
+        "time": 0.23333333432674408
+      },
+      {
+        "children": [
+          {
+            "easingStyle": "Enum.PoseEasingStyle.Linear",
+            "name": "HumanoidRootPart",
+            "weight": 0,
+            "cframe": [
+              0,
+              0,
+              0,
+              1,
+              0,
+              0,
+              0,
+              1,
+              0,
+              0,
+              0,
+              1
+            ],
+            "class": "Pose",
+            "children": [
+              {
+                "easingStyle": "Enum.PoseEasingStyle.Linear",
+                "name": "LowerTorso",
+                "weight": 0,
+                "cframe": [
+                  0,
+                  0,
+                  0,
+                  1,
+                  0,
+                  0,
+                  0,
+                  1,
+                  0,
+                  0,
+                  0,
+                  1
+                ],
+                "class": "Pose",
+                "children": [
+                  {
+                    "easingStyle": "Enum.PoseEasingStyle.Linear",
+                    "name": "UpperTorso",
+                    "weight": 0,
+                    "cframe": [
+                      0,
+                      0,
+                      0,
+                      1,
+                      0,
+                      0,
+                      0,
+                      1,
+                      0,
+                      0,
+                      0,
+                      1
+                    ],
+                    "class": "Pose",
+                    "children": [
+                      {
+                        "easingStyle": "Enum.PoseEasingStyle.Linear",
+                        "name": "RightUpperArm",
+                        "weight": 1,
+                        "cframe": [
+                          -0.000003814697265625,
+                          -0.0000019073486328125,
+                          0,
+                          0.9999998211860657,
+                          -2.842170943040401e-14,
+                          -2.842170943040401e-14,
+                          4.980553729855286e-19,
+                          0.7072110772132874,
+                          -0.7070025205612183,
+                          0,
+                          0.7070025205612183,
+                          0.7072110772132874
+                        ],
+                        "class": "Pose",
+                        "children": [],
+                        "easingDirection": "Enum.PoseEasingDirection.In"
+                      }
+                    ],
+                    "easingDirection": "Enum.PoseEasingDirection.In"
+                  }
+                ],
+                "easingDirection": "Enum.PoseEasingDirection.In"
+              }
+            ],
+            "easingDirection": "Enum.PoseEasingDirection.In"
+          }
+        ],
+        "name": "Keyframe",
+        "time": 0.03333333507180214
+      },
+      {
+        "children": [
+          {
+            "easingStyle": "Enum.PoseEasingStyle.Linear",
+            "name": "HumanoidRootPart",
+            "weight": 0,
+            "cframe": [
+              0,
+              0,
+              0,
+              1,
+              0,
+              0,
+              0,
+              1,
+              0,
+              0,
+              0,
+              1
+            ],
+            "class": "Pose",
+            "children": [
+              {
+                "easingStyle": "Enum.PoseEasingStyle.Linear",
+                "name": "LowerTorso",
+                "weight": 0,
+                "cframe": [
+                  0,
+                  0,
+                  0,
+                  1,
+                  0,
+                  0,
+                  0,
+                  1,
+                  0,
+                  0,
+                  0,
+                  1
+                ],
+                "class": "Pose",
+                "children": [
+                  {
+                    "easingStyle": "Enum.PoseEasingStyle.Linear",
+                    "name": "UpperTorso",
+                    "weight": 0,
+                    "cframe": [
+                      0,
+                      0,
+                      0,
+                      1,
+                      0,
+                      0,
+                      0,
+                      1,
+                      0,
+                      0,
+                      0,
+                      1
+                    ],
+                    "class": "Pose",
+                    "children": [
+                      {
+                        "easingStyle": "Enum.PoseEasingStyle.Linear",
+                        "name": "RightUpperArm",
+                        "weight": 1,
+                        "cframe": [
+                          -9.5367431640625e-7,
+                          -0.0000095367431640625,
+                          0.00000286102294921875,
+                          0.648246705532074,
+                          -0.48477911949157715,
+                          -0.5871667265892029,
+                          -0.4281478226184845,
+                          0.4056117534637451,
+                          -0.8075690269470215,
+                          0.6296550631523132,
+                          0.7748985290527344,
+                          0.05537942051887512
+                        ],
+                        "class": "Pose",
+                        "children": [],
+                        "easingDirection": "Enum.PoseEasingDirection.In"
+                      }
+                    ],
+                    "easingDirection": "Enum.PoseEasingDirection.In"
+                  }
+                ],
+                "easingDirection": "Enum.PoseEasingDirection.In"
+              }
+            ],
+            "easingDirection": "Enum.PoseEasingDirection.In"
+          }
+        ],
+        "name": "Keyframe",
+        "time": 0.20000000298023224
+      }
+    ]
+  },
+  "rig": {
+    "type": "R15",
+    "animSavesObjectValue": "ServerStorage.RBX_ANIMSAVES.Rig",
+    "animationConstraints": [
+      {
+        "enabled": true,
+        "path": "Workspace.Rig.UpperTorso.Waist",
+        "class": "AnimationConstraint",
+        "isKinematic": true,
+        "name": "Waist",
+        "attachment0": "Workspace.Rig.LowerTorso.WaistRigAttachment",
+        "part0": "Workspace.Rig.LowerTorso",
+        "transform": [
+          -0.00000286102294921875,
+          0,
+          0.0000019073486328125,
+          0.9562152624130249,
+          -0.14785541594028473,
+          0.25256916880607605,
+          0.12069883197546005,
+          0.9854203462600708,
+          0.11991041898727417,
+          -0.26661619544029236,
+          -0.08417537808418274,
+          0.9601199626922607
+        ],
+        "part1": "Workspace.Rig.UpperTorso",
+        "attachment1": "Workspace.Rig.UpperTorso.WaistRigAttachment"
+      },
+      {
+        "enabled": true,
+        "path": "Workspace.Rig.LowerTorso.Root",
+        "class": "AnimationConstraint",
+        "isKinematic": true,
+        "name": "Root",
+        "attachment0": "Workspace.Rig.HumanoidRootPart.RootRigAttachment",
+        "part0": "Workspace.Rig.HumanoidRootPart",
+        "transform": [
+          0,
+          0,
+          0,
+          1,
+          0,
+          0,
+          0,
+          1,
+          0,
+          0,
+          0,
+          1
+        ],
+        "part1": "Workspace.Rig.LowerTorso",
+        "attachment1": "Workspace.Rig.LowerTorso.RootRigAttachment"
+      },
+      {
+        "enabled": true,
+        "path": "Workspace.Rig.RightUpperArm.RightShoulder",
+        "class": "AnimationConstraint",
+        "isKinematic": true,
+        "name": "RightShoulder",
+        "attachment0": "Workspace.Rig.UpperTorso.RightShoulderRigAttachment",
+        "part0": "Workspace.Rig.UpperTorso",
+        "transform": [
+          -0.0000026226043701171875,
+          -0.0000057220458984375,
+          0.000003814697265625,
+          0.6278669238090515,
+          -0.5825388431549072,
+          -0.5161701440811157,
+          -0.4602353572845459,
+          0.2569383680820465,
+          -0.8498035669326782,
+          0.6276675462722778,
+          0.7711232900619507,
+          -0.10678188502788544
+        ],
+        "part1": "Workspace.Rig.RightUpperArm",
+        "attachment1": "Workspace.Rig.RightUpperArm.RightShoulderRigAttachment"
+      },
+      {
+        "enabled": true,
+        "path": "Workspace.Rig.RightLowerArm.RightElbow",
+        "class": "AnimationConstraint",
+        "isKinematic": true,
+        "name": "RightElbow",
+        "attachment0": "Workspace.Rig.RightUpperArm.RightElbowRigAttachment",
+        "part0": "Workspace.Rig.RightUpperArm",
+        "transform": [
+          -0.0000019073486328125,
+          -2.384185791015625e-7,
+          0,
+          0.7070935368537903,
+          0.7071200013160706,
+          -1.8864456663436613e-8,
+          -0.7071200013160706,
+          0.7070935368537903,
+          -2.710237900771517e-8,
+          -5.8257012547358045e-9,
+          3.250335112170433e-8,
+          1
+        ],
+        "part1": "Workspace.Rig.RightLowerArm",
+        "attachment1": "Workspace.Rig.RightLowerArm.RightElbowRigAttachment"
+      },
+      {
+        "enabled": true,
+        "path": "Workspace.Rig.RightHand.RightWrist",
+        "class": "AnimationConstraint",
+        "isKinematic": true,
+        "name": "RightWrist",
+        "attachment0": "Workspace.Rig.RightLowerArm.RightWristRigAttachment",
+        "part0": "Workspace.Rig.RightLowerArm",
+        "transform": [
+          -0.0000019073486328125,
+          -4.76837158203125e-7,
+          0.000001430511474609375,
+          1,
+          -5.749642895125362e-8,
+          -2.7963636739514186e-8,
+          6.170627386836713e-8,
+          0.9824169874191284,
+          0.18669995665550232,
+          1.6737374153308338e-8,
+          -0.18669995665550232,
+          0.9824169874191284
+        ],
+        "part1": "Workspace.Rig.RightHand",
+        "attachment1": "Workspace.Rig.RightHand.RightWristRigAttachment"
+      },
+      {
+        "enabled": true,
+        "path": "Workspace.Rig.Head.Neck",
+        "class": "AnimationConstraint",
+        "isKinematic": true,
+        "name": "Neck",
+        "attachment0": "Workspace.Rig.UpperTorso.NeckRigAttachment",
+        "part0": "Workspace.Rig.UpperTorso",
+        "transform": [
+          0,
+          0,
+          0,
+          1,
+          0,
+          0,
+          0,
+          1,
+          0,
+          0,
+          0,
+          1
+        ],
+        "part1": "Workspace.Rig.Head",
+        "attachment1": "Workspace.Rig.Head.NeckRigAttachment"
+      },
+      {
+        "enabled": true,
+        "path": "Workspace.Rig.LeftUpperArm.LeftShoulder",
+        "class": "AnimationConstraint",
+        "isKinematic": true,
+        "name": "LeftShoulder",
+        "attachment0": "Workspace.Rig.UpperTorso.LeftShoulderRigAttachment",
+        "part0": "Workspace.Rig.UpperTorso",
+        "transform": [
+          0,
+          0,
+          0,
+          1,
+          0,
+          0,
+          0,
+          1,
+          0,
+          0,
+          0,
+          1
+        ],
+        "part1": "Workspace.Rig.LeftUpperArm",
+        "attachment1": "Workspace.Rig.LeftUpperArm.LeftShoulderRigAttachment"
+      },
+      {
+        "enabled": true,
+        "path": "Workspace.Rig.LeftLowerArm.LeftElbow",
+        "class": "AnimationConstraint",
+        "isKinematic": true,
+        "name": "LeftElbow",
+        "attachment0": "Workspace.Rig.LeftUpperArm.LeftElbowRigAttachment",
+        "part0": "Workspace.Rig.LeftUpperArm",
+        "transform": [
+          0,
+          0,
+          0,
+          1,
+          0,
+          0,
+          0,
+          1,
+          0,
+          0,
+          0,
+          1
+        ],
+        "part1": "Workspace.Rig.LeftLowerArm",
+        "attachment1": "Workspace.Rig.LeftLowerArm.LeftElbowRigAttachment"
+      },
+      {
+        "enabled": true,
+        "path": "Workspace.Rig.LeftHand.LeftWrist",
+        "class": "AnimationConstraint",
+        "isKinematic": true,
+        "name": "LeftWrist",
+        "attachment0": "Workspace.Rig.LeftLowerArm.LeftWristRigAttachment",
+        "part0": "Workspace.Rig.LeftLowerArm",
+        "transform": [
+          0,
+          0,
+          0,
+          1,
+          0,
+          0,
+          0,
+          1,
+          0,
+          0,
+          0,
+          1
+        ],
+        "part1": "Workspace.Rig.LeftHand",
+        "attachment1": "Workspace.Rig.LeftHand.LeftWristRigAttachment"
+      },
+      {
+        "enabled": true,
+        "path": "Workspace.Rig.LeftUpperLeg.LeftHip",
+        "class": "AnimationConstraint",
+        "isKinematic": true,
+        "name": "LeftHip",
+        "attachment0": "Workspace.Rig.LowerTorso.LeftHipRigAttachment",
+        "part0": "Workspace.Rig.LowerTorso",
+        "transform": [
+          0,
+          0,
+          0,
+          1,
+          0,
+          0,
+          0,
+          1,
+          0,
+          0,
+          0,
+          1
+        ],
+        "part1": "Workspace.Rig.LeftUpperLeg",
+        "attachment1": "Workspace.Rig.LeftUpperLeg.LeftHipRigAttachment"
+      },
+      {
+        "enabled": true,
+        "path": "Workspace.Rig.LeftLowerLeg.LeftKnee",
+        "class": "AnimationConstraint",
+        "isKinematic": true,
+        "name": "LeftKnee",
+        "attachment0": "Workspace.Rig.LeftUpperLeg.LeftKneeRigAttachment",
+        "part0": "Workspace.Rig.LeftUpperLeg",
+        "transform": [
+          0,
+          0,
+          0,
+          1,
+          0,
+          0,
+          0,
+          1,
+          0,
+          0,
+          0,
+          1
+        ],
+        "part1": "Workspace.Rig.LeftLowerLeg",
+        "attachment1": "Workspace.Rig.LeftLowerLeg.LeftKneeRigAttachment"
+      },
+      {
+        "enabled": true,
+        "path": "Workspace.Rig.LeftFoot.LeftAnkle",
+        "class": "AnimationConstraint",
+        "isKinematic": true,
+        "name": "LeftAnkle",
+        "attachment0": "Workspace.Rig.LeftLowerLeg.LeftAnkleRigAttachment",
+        "part0": "Workspace.Rig.LeftLowerLeg",
+        "transform": [
+          0,
+          0,
+          0,
+          1,
+          0,
+          0,
+          0,
+          1,
+          0,
+          0,
+          0,
+          1
+        ],
+        "part1": "Workspace.Rig.LeftFoot",
+        "attachment1": "Workspace.Rig.LeftFoot.LeftAnkleRigAttachment"
+      },
+      {
+        "enabled": true,
+        "path": "Workspace.Rig.RightUpperLeg.RightHip",
+        "class": "AnimationConstraint",
+        "isKinematic": true,
+        "name": "RightHip",
+        "attachment0": "Workspace.Rig.LowerTorso.RightHipRigAttachment",
+        "part0": "Workspace.Rig.LowerTorso",
+        "transform": [
+          0,
+          0,
+          0,
+          1,
+          0,
+          0,
+          0,
+          1,
+          0,
+          0,
+          0,
+          1
+        ],
+        "part1": "Workspace.Rig.RightUpperLeg",
+        "attachment1": "Workspace.Rig.RightUpperLeg.RightHipRigAttachment"
+      },
+      {
+        "enabled": true,
+        "path": "Workspace.Rig.RightLowerLeg.RightKnee",
+        "class": "AnimationConstraint",
+        "isKinematic": true,
+        "name": "RightKnee",
+        "attachment0": "Workspace.Rig.RightUpperLeg.RightKneeRigAttachment",
+        "part0": "Workspace.Rig.RightUpperLeg",
+        "transform": [
+          0,
+          0,
+          0,
+          1,
+          0,
+          0,
+          0,
+          1,
+          0,
+          0,
+          0,
+          1
+        ],
+        "part1": "Workspace.Rig.RightLowerLeg",
+        "attachment1": "Workspace.Rig.RightLowerLeg.RightKneeRigAttachment"
+      },
+      {
+        "enabled": true,
+        "path": "Workspace.Rig.RightFoot.RightAnkle",
+        "class": "AnimationConstraint",
+        "isKinematic": true,
+        "name": "RightAnkle",
+        "attachment0": "Workspace.Rig.RightLowerLeg.RightAnkleRigAttachment",
+        "part0": "Workspace.Rig.RightLowerLeg",
+        "transform": [
+          0,
+          0,
+          0,
+          1,
+          0,
+          0,
+          0,
+          1,
+          0,
+          0,
+          0,
+          1
+        ],
+        "part1": "Workspace.Rig.RightFoot",
+        "attachment1": "Workspace.Rig.RightFoot.RightAnkleRigAttachment"
+      }
+    ],
+    "jointInstancesAndWeldConstraints": [
+      {
+        "path": "Workspace.Rig.BoySpaceHair.Handle.AccessoryWeld",
+        "name": "AccessoryWeld",
+        "c1": [
+          3.8502382896278694e-16,
+          0.606856107711792,
+          0.0010698437690734863,
+          1,
+          -1.499759904157988e-32,
+          0,
+          1.499759904157988e-32,
+          1,
+          0,
+          0,
+          0,
+          1
+        ],
+        "part0": "Workspace.Rig.BoySpaceHair.Handle",
+        "class": "Weld",
+        "c0": [
+          8.658389560878277e-9,
+          0.40000009536743164,
+          -0.15027225017547607,
+          1,
+          7.871374663181996e-9,
+          -3.262230143902005e-24,
+          -7.871374663181996e-9,
+          1,
+          -4.1444220966321485e-16,
+          1.9721522630525295e-31,
+          4.1444220966321485e-16,
+          1
+        ],
+        "part1": "Workspace.Rig.Head"
+      },
+      {
+        "path": "Workspace.Rig.Hat1.Handle.AccessoryWeld",
+        "name": "AccessoryWeld",
+        "c1": [
+          3.8502382896278694e-16,
+          0.606856107711792,
+          0.0010698437690734863,
+          1,
+          -1.499759904157988e-32,
+          0,
+          1.499759904157988e-32,
+          1,
+          0,
+          0,
+          0,
+          1
+        ],
+        "part0": "Workspace.Rig.Hat1.Handle",
+        "class": "Weld",
+        "c0": [
+          0.002500006230548024,
+          0.2370533049106598,
+          0.030297771096229553,
+          1,
+          7.871374663181996e-9,
+          -3.262230143902005e-24,
+          -7.871374663181996e-9,
+          1,
+          -4.1444220966321485e-16,
+          1.9721522630525295e-31,
+          4.1444220966321485e-16,
+          1
+        ],
+        "part1": "Workspace.Rig.Head"
+      },
+      {
+        "path": "Workspace.Rig.AnimationWorkshopWeapons.RightDagger.Handle.WeldConstraint",
+        "name": "WeldConstraint",
+        "part0": "Workspace.Rig.AnimationWorkshopWeapons.RightDagger.Handle",
+        "class": "WeldConstraint",
+        "part1": "Workspace.Rig.AnimationWorkshopWeapons.RightDagger.Shaft"
+      },
+      {
+        "path": "Workspace.Rig.AnimationWorkshopWeapons.RightDagger.Handle.WeldConstraint",
+        "name": "WeldConstraint",
+        "part0": "Workspace.Rig.AnimationWorkshopWeapons.RightDagger.Handle",
+        "class": "WeldConstraint",
+        "part1": "Workspace.Rig.AnimationWorkshopWeapons.RightDagger.Grip"
+      },
+      {
+        "path": "Workspace.Rig.AnimationWorkshopWeapons.RightDagger.Handle.WeldConstraint",
+        "name": "WeldConstraint",
+        "part0": "Workspace.Rig.AnimationWorkshopWeapons.RightDagger.Handle",
+        "class": "WeldConstraint",
+        "part1": "Workspace.Rig.AnimationWorkshopWeapons.RightDagger.GripRib1"
+      },
+      {
+        "path": "Workspace.Rig.AnimationWorkshopWeapons.RightDagger.Handle.WeldConstraint",
+        "name": "WeldConstraint",
+        "part0": "Workspace.Rig.AnimationWorkshopWeapons.RightDagger.Handle",
+        "class": "WeldConstraint",
+        "part1": "Workspace.Rig.AnimationWorkshopWeapons.RightDagger.GripRib2"
+      },
+      {
+        "path": "Workspace.Rig.AnimationWorkshopWeapons.RightDagger.Handle.WeldConstraint",
+        "name": "WeldConstraint",
+        "part0": "Workspace.Rig.AnimationWorkshopWeapons.RightDagger.Handle",
+        "class": "WeldConstraint",
+        "part1": "Workspace.Rig.AnimationWorkshopWeapons.RightDagger.GripRib3"
+      },
+      {
+        "path": "Workspace.Rig.AnimationWorkshopWeapons.RightDagger.Handle.WeldConstraint",
+        "name": "WeldConstraint",
+        "part0": "Workspace.Rig.AnimationWorkshopWeapons.RightDagger.Handle",
+        "class": "WeldConstraint",
+        "part1": "Workspace.Rig.AnimationWorkshopWeapons.RightDagger.ShaftInlay1"
+      },
+      {
+        "path": "Workspace.Rig.AnimationWorkshopWeapons.RightDagger.Handle.WeldConstraint",
+        "name": "WeldConstraint",
+        "part0": "Workspace.Rig.AnimationWorkshopWeapons.RightDagger.Handle",
+        "class": "WeldConstraint",
+        "part1": "Workspace.Rig.AnimationWorkshopWeapons.RightDagger.ShaftInlay2"
+      },
+      {
+        "path": "Workspace.Rig.AnimationWorkshopWeapons.RightDagger.Handle.WeldConstraint",
+        "name": "WeldConstraint",
+        "part0": "Workspace.Rig.AnimationWorkshopWeapons.RightDagger.Handle",
+        "class": "WeldConstraint",
+        "part1": "Workspace.Rig.AnimationWorkshopWeapons.RightDagger.ShaftInlay3"
+      },
+      {
+        "path": "Workspace.Rig.AnimationWorkshopWeapons.RightDagger.Handle.WeldConstraint",
+        "name": "WeldConstraint",
+        "part0": "Workspace.Rig.AnimationWorkshopWeapons.RightDagger.Handle",
+        "class": "WeldConstraint",
+        "part1": "Workspace.Rig.AnimationWorkshopWeapons.RightDagger.GripBottom"
+      },
+      {
+        "path": "Workspace.Rig.AnimationWorkshopWeapons.RightDagger.Handle.WeldConstraint",
+        "name": "WeldConstraint",
+        "part0": "Workspace.Rig.AnimationWorkshopWeapons.RightDagger.Handle",
+        "class": "WeldConstraint",
+        "part1": "Workspace.Rig.AnimationWorkshopWeapons.RightDagger.GripTop"
+      },
+      {
+        "path": "Workspace.Rig.AnimationWorkshopWeapons.RightDagger.Handle.WeldConstraint",
+        "name": "WeldConstraint",
+        "part0": "Workspace.Rig.AnimationWorkshopWeapons.RightDagger.Handle",
+        "class": "WeldConstraint",
+        "part1": "Workspace.Rig.AnimationWorkshopWeapons.RightDagger.Socket"
+      },
+      {
+        "path": "Workspace.Rig.AnimationWorkshopWeapons.RightDagger.Handle.WeldConstraint",
+        "name": "WeldConstraint",
+        "part0": "Workspace.Rig.AnimationWorkshopWeapons.RightDagger.Handle",
+        "class": "WeldConstraint",
+        "part1": "Workspace.Rig.AnimationWorkshopWeapons.RightDagger.Pommel"
+      },
+      {
+        "path": "Workspace.Rig.AnimationWorkshopWeapons.RightDagger.Handle.WeldConstraint",
+        "name": "WeldConstraint",
+        "part0": "Workspace.Rig.AnimationWorkshopWeapons.RightDagger.Handle",
+        "class": "WeldConstraint",
+        "part1": "Workspace.Rig.AnimationWorkshopWeapons.RightDagger.DaggerBlade"
+      },
+      {
+        "path": "Workspace.Rig.AnimationWorkshopWeapons.RightDagger.Handle.WeldConstraint",
+        "name": "WeldConstraint",
+        "part0": "Workspace.Rig.AnimationWorkshopWeapons.RightDagger.Handle",
+        "class": "WeldConstraint",
+        "part1": "Workspace.Rig.AnimationWorkshopWeapons.RightDagger.DaggerInlay"
+      },
+      {
+        "path": "Workspace.Rig.AnimationWorkshopWeapons.RightDagger.Handle.WeldConstraint",
+        "name": "WeldConstraint",
+        "part0": "Workspace.Rig.AnimationWorkshopWeapons.RightDagger.Handle",
+        "class": "WeldConstraint",
+        "part1": "Workspace.Rig.AnimationWorkshopWeapons.RightDagger.GuardArm-1"
+      },
+      {
+        "path": "Workspace.Rig.AnimationWorkshopWeapons.RightDagger.Handle.WeldConstraint",
+        "name": "WeldConstraint",
+        "part0": "Workspace.Rig.AnimationWorkshopWeapons.RightDagger.Handle",
+        "class": "WeldConstraint",
+        "part1": "Workspace.Rig.AnimationWorkshopWeapons.RightDagger.GuardArm1"
+      },
+      {
+        "path": "Workspace.Rig.AnimationWorkshopWeapons.RightDagger.Handle.WeldConstraint",
+        "name": "WeldConstraint",
+        "part0": "Workspace.Rig.AnimationWorkshopWeapons.RightDagger.Handle",
+        "class": "WeldConstraint",
+        "part1": "Workspace.Rig.AnimationWorkshopWeapons.RightDagger.CoreBezel-1"
+      },
+      {
+        "path": "Workspace.Rig.AnimationWorkshopWeapons.RightDagger.Handle.WeldConstraint",
+        "name": "WeldConstraint",
+        "part0": "Workspace.Rig.AnimationWorkshopWeapons.RightDagger.Handle",
+        "class": "WeldConstraint",
+        "part1": "Workspace.Rig.AnimationWorkshopWeapons.RightDagger.CoreStone-1"
+      },
+      {
+        "path": "Workspace.Rig.AnimationWorkshopWeapons.RightDagger.Handle.WeldConstraint",
+        "name": "WeldConstraint",
+        "part0": "Workspace.Rig.AnimationWorkshopWeapons.RightDagger.Handle",
+        "class": "WeldConstraint",
+        "part1": "Workspace.Rig.AnimationWorkshopWeapons.RightDagger.CoreGem-1"
+      },
+      {
+        "path": "Workspace.Rig.AnimationWorkshopWeapons.RightDagger.Handle.WeldConstraint",
+        "name": "WeldConstraint",
+        "part0": "Workspace.Rig.AnimationWorkshopWeapons.RightDagger.Handle",
+        "class": "WeldConstraint",
+        "part1": "Workspace.Rig.AnimationWorkshopWeapons.RightDagger.CoreBezel1"
+      },
+      {
+        "path": "Workspace.Rig.AnimationWorkshopWeapons.RightDagger.Handle.WeldConstraint",
+        "name": "WeldConstraint",
+        "part0": "Workspace.Rig.AnimationWorkshopWeapons.RightDagger.Handle",
+        "class": "WeldConstraint",
+        "part1": "Workspace.Rig.AnimationWorkshopWeapons.RightDagger.CoreStone1"
+      },
+      {
+        "path": "Workspace.Rig.AnimationWorkshopWeapons.RightDagger.Handle.WeldConstraint",
+        "name": "WeldConstraint",
+        "part0": "Workspace.Rig.AnimationWorkshopWeapons.RightDagger.Handle",
+        "class": "WeldConstraint",
+        "part1": "Workspace.Rig.AnimationWorkshopWeapons.RightDagger.CoreGem1"
+      },
+      {
+        "path": "Workspace.Rig.AnimationWorkshopWeapons.RightDagger.Handle.WorkshopGrip",
+        "name": "WorkshopGrip",
+        "c1": [
+          0,
+          0,
+          0,
+          1,
+          0,
+          0,
+          0,
+          1,
+          0,
+          0,
+          0,
+          1
+        ],
+        "part0": "Workspace.Rig.RightHand",
+        "class": "Weld",
+        "c0": [
+          -0.04431509971618652,
+          -0.04171210527420044,
+          -0.04754513502120972,
+          8.742277657347586e-8,
+          0,
+          -1,
+          0.9396926164627075,
+          0.3420201241970062,
+          8.21505352632812e-8,
+          0.3420201241970062,
+          -0.9396926164627075,
+          2.9900348863520776e-8
+        ],
+        "part1": "Workspace.Rig.AnimationWorkshopWeapons.RightDagger.Handle"
+      },
+      {
+        "path": "Workspace.Rig.AnimationWorkshopWeapons.LeftDagger.Handle.WeldConstraint",
+        "name": "WeldConstraint",
+        "part0": "Workspace.Rig.AnimationWorkshopWeapons.LeftDagger.Handle",
+        "class": "WeldConstraint",
+        "part1": "Workspace.Rig.AnimationWorkshopWeapons.LeftDagger.Shaft"
+      },
+      {
+        "path": "Workspace.Rig.AnimationWorkshopWeapons.LeftDagger.Handle.WeldConstraint",
+        "name": "WeldConstraint",
+        "part0": "Workspace.Rig.AnimationWorkshopWeapons.LeftDagger.Handle",
+        "class": "WeldConstraint",
+        "part1": "Workspace.Rig.AnimationWorkshopWeapons.LeftDagger.Grip"
+      },
+      {
+        "path": "Workspace.Rig.AnimationWorkshopWeapons.LeftDagger.Handle.WeldConstraint",
+        "name": "WeldConstraint",
+        "part0": "Workspace.Rig.AnimationWorkshopWeapons.LeftDagger.Handle",
+        "class": "WeldConstraint",
+        "part1": "Workspace.Rig.AnimationWorkshopWeapons.LeftDagger.GripRib1"
+      },
+      {
+        "path": "Workspace.Rig.AnimationWorkshopWeapons.LeftDagger.Handle.WeldConstraint",
+        "name": "WeldConstraint",
+        "part0": "Workspace.Rig.AnimationWorkshopWeapons.LeftDagger.Handle",
+        "class": "WeldConstraint",
+        "part1": "Workspace.Rig.AnimationWorkshopWeapons.LeftDagger.GripRib2"
+      },
+      {
+        "path": "Workspace.Rig.AnimationWorkshopWeapons.LeftDagger.Handle.WeldConstraint",
+        "name": "WeldConstraint",
+        "part0": "Workspace.Rig.AnimationWorkshopWeapons.LeftDagger.Handle",
+        "class": "WeldConstraint",
+        "part1": "Workspace.Rig.AnimationWorkshopWeapons.LeftDagger.GripRib3"
+      },
+      {
+        "path": "Workspace.Rig.AnimationWorkshopWeapons.LeftDagger.Handle.WeldConstraint",
+        "name": "WeldConstraint",
+        "part0": "Workspace.Rig.AnimationWorkshopWeapons.LeftDagger.Handle",
+        "class": "WeldConstraint",
+        "part1": "Workspace.Rig.AnimationWorkshopWeapons.LeftDagger.ShaftInlay1"
+      },
+      {
+        "path": "Workspace.Rig.AnimationWorkshopWeapons.LeftDagger.Handle.WeldConstraint",
+        "name": "WeldConstraint",
+        "part0": "Workspace.Rig.AnimationWorkshopWeapons.LeftDagger.Handle",
+        "class": "WeldConstraint",
+        "part1": "Workspace.Rig.AnimationWorkshopWeapons.LeftDagger.ShaftInlay2"
+      },
+      {
+        "path": "Workspace.Rig.AnimationWorkshopWeapons.LeftDagger.Handle.WeldConstraint",
+        "name": "WeldConstraint",
+        "part0": "Workspace.Rig.AnimationWorkshopWeapons.LeftDagger.Handle",
+        "class": "WeldConstraint",
+        "part1": "Workspace.Rig.AnimationWorkshopWeapons.LeftDagger.ShaftInlay3"
+      },
+      {
+        "path": "Workspace.Rig.AnimationWorkshopWeapons.LeftDagger.Handle.WeldConstraint",
+        "name": "WeldConstraint",
+        "part0": "Workspace.Rig.AnimationWorkshopWeapons.LeftDagger.Handle",
+        "class": "WeldConstraint",
+        "part1": "Workspace.Rig.AnimationWorkshopWeapons.LeftDagger.GripBottom"
+      },
+      {
+        "path": "Workspace.Rig.AnimationWorkshopWeapons.LeftDagger.Handle.WeldConstraint",
+        "name": "WeldConstraint",
+        "part0": "Workspace.Rig.AnimationWorkshopWeapons.LeftDagger.Handle",
+        "class": "WeldConstraint",
+        "part1": "Workspace.Rig.AnimationWorkshopWeapons.LeftDagger.GripTop"
+      },
+      {
+        "path": "Workspace.Rig.AnimationWorkshopWeapons.LeftDagger.Handle.WeldConstraint",
+        "name": "WeldConstraint",
+        "part0": "Workspace.Rig.AnimationWorkshopWeapons.LeftDagger.Handle",
+        "class": "WeldConstraint",
+        "part1": "Workspace.Rig.AnimationWorkshopWeapons.LeftDagger.Socket"
+      },
+      {
+        "path": "Workspace.Rig.AnimationWorkshopWeapons.LeftDagger.Handle.WeldConstraint",
+        "name": "WeldConstraint",
+        "part0": "Workspace.Rig.AnimationWorkshopWeapons.LeftDagger.Handle",
+        "class": "WeldConstraint",
+        "part1": "Workspace.Rig.AnimationWorkshopWeapons.LeftDagger.Pommel"
+      },
+      {
+        "path": "Workspace.Rig.AnimationWorkshopWeapons.LeftDagger.Handle.WeldConstraint",
+        "name": "WeldConstraint",
+        "part0": "Workspace.Rig.AnimationWorkshopWeapons.LeftDagger.Handle",
+        "class": "WeldConstraint",
+        "part1": "Workspace.Rig.AnimationWorkshopWeapons.LeftDagger.DaggerBlade"
+      },
+      {
+        "path": "Workspace.Rig.AnimationWorkshopWeapons.LeftDagger.Handle.WeldConstraint",
+        "name": "WeldConstraint",
+        "part0": "Workspace.Rig.AnimationWorkshopWeapons.LeftDagger.Handle",
+        "class": "WeldConstraint",
+        "part1": "Workspace.Rig.AnimationWorkshopWeapons.LeftDagger.DaggerInlay"
+      },
+      {
+        "path": "Workspace.Rig.AnimationWorkshopWeapons.LeftDagger.Handle.WeldConstraint",
+        "name": "WeldConstraint",
+        "part0": "Workspace.Rig.AnimationWorkshopWeapons.LeftDagger.Handle",
+        "class": "WeldConstraint",
+        "part1": "Workspace.Rig.AnimationWorkshopWeapons.LeftDagger.GuardArm-1"
+      },
+      {
+        "path": "Workspace.Rig.AnimationWorkshopWeapons.LeftDagger.Handle.WeldConstraint",
+        "name": "WeldConstraint",
+        "part0": "Workspace.Rig.AnimationWorkshopWeapons.LeftDagger.Handle",
+        "class": "WeldConstraint",
+        "part1": "Workspace.Rig.AnimationWorkshopWeapons.LeftDagger.GuardArm1"
+      },
+      {
+        "path": "Workspace.Rig.AnimationWorkshopWeapons.LeftDagger.Handle.WeldConstraint",
+        "name": "WeldConstraint",
+        "part0": "Workspace.Rig.AnimationWorkshopWeapons.LeftDagger.Handle",
+        "class": "WeldConstraint",
+        "part1": "Workspace.Rig.AnimationWorkshopWeapons.LeftDagger.CoreBezel-1"
+      },
+      {
+        "path": "Workspace.Rig.AnimationWorkshopWeapons.LeftDagger.Handle.WeldConstraint",
+        "name": "WeldConstraint",
+        "part0": "Workspace.Rig.AnimationWorkshopWeapons.LeftDagger.Handle",
+        "class": "WeldConstraint",
+        "part1": "Workspace.Rig.AnimationWorkshopWeapons.LeftDagger.CoreStone-1"
+      },
+      {
+        "path": "Workspace.Rig.AnimationWorkshopWeapons.LeftDagger.Handle.WeldConstraint",
+        "name": "WeldConstraint",
+        "part0": "Workspace.Rig.AnimationWorkshopWeapons.LeftDagger.Handle",
+        "class": "WeldConstraint",
+        "part1": "Workspace.Rig.AnimationWorkshopWeapons.LeftDagger.CoreGem-1"
+      },
+      {
+        "path": "Workspace.Rig.AnimationWorkshopWeapons.LeftDagger.Handle.WeldConstraint",
+        "name": "WeldConstraint",
+        "part0": "Workspace.Rig.AnimationWorkshopWeapons.LeftDagger.Handle",
+        "class": "WeldConstraint",
+        "part1": "Workspace.Rig.AnimationWorkshopWeapons.LeftDagger.CoreBezel1"
+      },
+      {
+        "path": "Workspace.Rig.AnimationWorkshopWeapons.LeftDagger.Handle.WeldConstraint",
+        "name": "WeldConstraint",
+        "part0": "Workspace.Rig.AnimationWorkshopWeapons.LeftDagger.Handle",
+        "class": "WeldConstraint",
+        "part1": "Workspace.Rig.AnimationWorkshopWeapons.LeftDagger.CoreStone1"
+      },
+      {
+        "path": "Workspace.Rig.AnimationWorkshopWeapons.LeftDagger.Handle.WeldConstraint",
+        "name": "WeldConstraint",
+        "part0": "Workspace.Rig.AnimationWorkshopWeapons.LeftDagger.Handle",
+        "class": "WeldConstraint",
+        "part1": "Workspace.Rig.AnimationWorkshopWeapons.LeftDagger.CoreGem1"
+      },
+      {
+        "path": "Workspace.Rig.AnimationWorkshopWeapons.LeftDagger.Handle.WorkshopGrip",
+        "name": "WorkshopGrip",
+        "c1": [
+          0,
+          0,
+          0,
+          1,
+          0,
+          0,
+          0,
+          1,
+          0,
+          0,
+          0,
+          1
+        ],
+        "part0": "Workspace.Rig.LeftHand",
+        "class": "Weld",
+        "c0": [
+          0.04355752468109131,
+          -0.0413995236158371,
+          -0.04754495620727539,
+          8.742277657347586e-8,
+          0,
+          -1,
+          0.9396926164627075,
+          0.3420201241970062,
+          8.21505352632812e-8,
+          0.3420201241970062,
+          -0.9396926164627075,
+          2.9900348863520776e-8
+        ],
+        "part1": "Workspace.Rig.AnimationWorkshopWeapons.LeftDagger.Handle"
+      }
+    ],
+    "attachments": [
+      {
+        "path": "Workspace.Rig.HumanoidRootPart.RootRigAttachment",
+        "name": "RootRigAttachment",
+        "cframe": [
+          0,
+          -1.036306619644165,
+          0,
+          1,
+          0,
+          0,
+          0,
+          1,
+          0,
+          0,
+          0,
+          1
+        ]
+      },
+      {
+        "path": "Workspace.Rig.HumanoidRootPart.RootAttachment",
+        "name": "RootAttachment",
+        "cframe": [
+          0,
+          0,
+          0,
+          1,
+          0,
+          0,
+          0,
+          1,
+          0,
+          0,
+          0,
+          1
+        ]
+      },
+      {
+        "path": "Workspace.Rig.UpperTorso.WaistRigAttachment",
+        "name": "WaistRigAttachment",
+        "cframe": [
+          -5.960464477539063e-8,
+          -0.7441138625144958,
+          0.04427909851074219,
+          1,
+          0,
+          0,
+          0,
+          1,
+          0,
+          0,
+          0,
+          1
+        ]
+      },
+      {
+        "path": "Workspace.Rig.UpperTorso.NeckRigAttachment",
+        "name": "NeckRigAttachment",
+        "cframe": [
+          -5.960464477539063e-8,
+          0.8558889627456665,
+          0.04427909851074219,
+          1,
+          0,
+          0,
+          0,
+          1,
+          0,
+          0,
+          0,
+          1
+        ]
+      },
+      {
+        "path": "Workspace.Rig.UpperTorso.LeftShoulderRigAttachment",
+        "name": "LeftShoulderRigAttachment",
+        "cframe": [
+          -0.9114445447921753,
+          0.4742482900619507,
+          0.04427909851074219,
+          1,
+          0,
+          0,
+          0,
+          1,
+          0,
+          0,
+          0,
+          1
+        ]
+      },
+      {
+        "path": "Workspace.Rig.UpperTorso.LeftShoulderRigAttachment.JointRotation",
+        "name": "JointRotation",
+        "cframe": [
+          0,
+          0,
+          0,
+          -1,
+          0,
+          0,
+          0,
+          1,
+          0,
+          0,
+          0,
+          -1
+        ]
+      },
+      {
+        "path": "Workspace.Rig.UpperTorso.RightShoulderRigAttachment",
+        "name": "RightShoulderRigAttachment",
+        "cframe": [
+          0.9109999537467957,
+          0.47424817085266113,
+          0.04427909851074219,
+          1,
+          0,
+          0,
+          0,
+          1,
+          0,
+          0,
+          0,
+          1
+        ]
+      },
+      {
+        "path": "Workspace.Rig.UpperTorso.RightShoulderRigAttachment.JointRotation",
+        "name": "JointRotation",
+        "cframe": [
+          0,
+          0,
+          0,
+          1,
+          0,
+          0,
+          0,
+          1,
+          0,
+          0,
+          0,
+          1
+        ]
+      },
+      {
+        "path": "Workspace.Rig.UpperTorso.BodyFrontAttachment",
+        "name": "BodyFrontAttachment",
+        "cframe": [
+          -5.960464477539063e-8,
+          -0.16441524028778076,
+          -0.5388632416725159,
+          1,
+          1.2246468525851679e-16,
+          -1.2246468525851679e-16,
+          -1.2246468525851679e-16,
+          1,
+          -1.2246468525851679e-16,
+          1.2246468525851679e-16,
+          1.2246468525851679e-16,
+          1
+        ]
+      },
+      {
+        "path": "Workspace.Rig.UpperTorso.BodyBackAttachment",
+        "name": "BodyBackAttachment",
+        "cframe": [
+          -5.960464477539063e-8,
+          -0.11314404010772705,
+          0.5164579153060913,
+          1,
+          1.2246468525851679e-16,
+          -1.2246468525851679e-16,
+          -1.2246468525851679e-16,
+          1,
+          -1.2246468525851679e-16,
+          1.2246468525851679e-16,
+          1.2246468525851679e-16,
+          1
+        ]
+      },
+      {
+        "path": "Workspace.Rig.UpperTorso.LeftCollarAttachment",
+        "name": "LeftCollarAttachment",
+        "cframe": [
+          -0.7579481601715088,
+          0.726007342338562,
+          0.04427890479564667,
+          1,
+          1.2246468525851679e-16,
+          -1.2246468525851679e-16,
+          -1.2246468525851679e-16,
+          1,
+          -1.2246468525851679e-16,
+          1.2246468525851679e-16,
+          1.2246468525851679e-16,
+          1
+        ]
+      },
+      {
+        "path": "Workspace.Rig.UpperTorso.RightCollarAttachment",
+        "name": "RightCollarAttachment",
+        "cframe": [
+          0.7579999566078186,
+          0.7260071039199829,
+          0.04427902400493622,
+          1,
+          1.2246468525851679e-16,
+          -1.2246468525851679e-16,
+          -1.2246468525851679e-16,
+          1,
+          -1.2246468525851679e-16,
+          1.2246468525851679e-16,
+          1.2246468525851679e-16,
+          1
+        ]
+      },
+      {
+        "path": "Workspace.Rig.UpperTorso.NeckAttachment",
+        "name": "NeckAttachment",
+        "cframe": [
+          -5.058594965134944e-8,
+          0.8558889627456665,
+          0.04427905008196831,
+          1,
+          1.2246468525851679e-16,
+          -1.2246468525851679e-16,
+          -1.2246468525851679e-16,
+          1,
+          -1.2246468525851679e-16,
+          1.2246468525851679e-16,
+          1.2246468525851679e-16,
+          1
+        ]
+      },
+      {
+        "path": "Workspace.Rig.LowerTorso.RootRigAttachment",
+        "name": "RootRigAttachment",
+        "cframe": [
+          -5.960464477539063e-8,
+          -0.31484949588775635,
+          0.09998255968093872,
+          1,
+          0,
+          0,
+          0,
+          1,
+          0,
+          0,
+          0,
+          1
+        ]
+      },
+      {
+        "path": "Workspace.Rig.LowerTorso.WaistRigAttachment",
+        "name": "WaistRigAttachment",
+        "cframe": [
+          -5.960464477539063e-8,
+          0.0851476788520813,
+          0.09998255968093872,
+          1,
+          0,
+          0,
+          0,
+          1,
+          0,
+          0,
+          0,
+          1
+        ]
+      },
+      {
+        "path": "Workspace.Rig.LowerTorso.LeftHipRigAttachment",
+        "name": "LeftHipRigAttachment",
+        "cframe": [
+          -0.5000000596046448,
+          -0.2785429358482361,
+          0.09998255968093872,
+          1,
+          0,
+          0,
+          0,
+          1,
+          0,
+          0,
+          0,
+          1
+        ]
+      },
+      {
+        "path": "Workspace.Rig.LowerTorso.RightHipRigAttachment",
+        "name": "RightHipRigAttachment",
+        "cframe": [
+          0.4999999403953552,
+          -0.2785429358482361,
+          0.09996344149112701,
+          1,
+          0,
+          0,
+          0,
+          1,
+          0,
+          0,
+          0,
+          1
+        ]
+      },
+      {
+        "path": "Workspace.Rig.LowerTorso.WaistCenterAttachment",
+        "name": "WaistCenterAttachment",
+        "cframe": [
+          -3.623962356869015e-7,
+          -0.31484949588775635,
+          0.09998255968093872,
+          1,
+          1.2246468525851679e-16,
+          -1.2246468525851679e-16,
+          -1.2246468525851679e-16,
+          1,
+          -1.2246468525851679e-16,
+          1.2246468525851679e-16,
+          1.2246468525851679e-16,
+          1
+        ]
+      },
+      {
+        "path": "Workspace.Rig.LowerTorso.WaistFrontAttachment",
+        "name": "WaistFrontAttachment",
+        "cframe": [
+          -7.261522227963724e-8,
+          -0.28292158246040344,
+          -0.4558377265930176,
+          1,
+          1.2246468525851679e-16,
+          -1.2246468525851679e-16,
+          -1.2246468525851679e-16,
+          1,
+          -1.2246468525851679e-16,
+          1.2246468525851679e-16,
+          1.2246468525851679e-16,
+          1
+        ]
+      },
+      {
+        "path": "Workspace.Rig.LowerTorso.WaistBackAttachment",
+        "name": "WaistBackAttachment",
+        "cframe": [
+          -8.680857632725747e-8,
+          -0.28500038385391235,
+          0.4393026530742645,
+          1,
+          1.2246468525851679e-16,
+          -1.2246468525851679e-16,
+          -1.2246468525851679e-16,
+          1,
+          -1.2246468525851679e-16,
+          1.2246468525851679e-16,
+          1.2246468525851679e-16,
+          1
+        ]
+      },
+      {
+        "path": "Workspace.Rig.RightUpperArm.RightShoulderRigAttachment",
+        "name": "RightShoulderRigAttachment",
+        "cframe": [
+          -0.23177111148834229,
+          0.33869469165802,
+          -0.0746389627456665,
+          1,
+          0,
+          0,
+          0,
+          1,
+          0,
+          0,
+          0,
+          1
+        ]
+      },
+      {
+        "path": "Workspace.Rig.RightUpperArm.RightShoulderRigAttachment.JointRotation",
+        "name": "JointRotation",
+        "cframe": [
+          0,
+          0,
+          0,
+          0,
+          1,
+          0,
+          -1,
+          0,
+          0,
+          0,
+          0,
+          1
+        ]
+      },
+      {
+        "path": "Workspace.Rig.RightUpperArm.RightElbowRigAttachment",
+        "name": "RightElbowRigAttachment",
+        "cframe": [
+          0.10622882843017578,
+          -0.2393052577972412,
+          -0.0746389627456665,
+          1,
+          0,
+          0,
+          0,
+          1,
+          0,
+          0,
+          0,
+          1
+        ]
+      },
+      {
+        "path": "Workspace.Rig.RightUpperArm.RightShoulderAttachment",
+        "name": "RightShoulderAttachment",
+        "cframe": [
+          -0.18431830406188965,
+          0.5096218585968018,
+          -0.07463908195495605,
+          1,
+          1.2246468525851679e-16,
+          -1.2246468525851679e-16,
+          -1.2246468525851679e-16,
+          1,
+          -1.2246468525851679e-16,
+          1.2246468525851679e-16,
+          1.2246468525851679e-16,
+          1
+        ]
+      },
+      {
+        "path": "Workspace.Rig.RightLowerArm.RightElbowRigAttachment",
+        "name": "RightElbowRigAttachment",
+        "cframe": [
+          -0.1397026777267456,
+          0.29520970582962036,
+          0.0008615255355834961,
+          1,
+          0,
+          0,
+          0,
+          1,
+          0,
+          0,
+          0,
+          1
+        ]
+      },
+      {
+        "path": "Workspace.Rig.RightLowerArm.RightWristRigAttachment",
+        "name": "RightWristRigAttachment",
+        "cframe": [
+          0.0682973861694336,
+          -0.45079028606414795,
+          -0.20414185523986816,
+          1,
+          0,
+          0,
+          0,
+          1,
+          0,
+          0,
+          0,
+          1
+        ]
+      },
+      {
+        "path": "Workspace.Rig.RightHand.RightWristRigAttachment",
+        "name": "RightWristRigAttachment",
+        "cframe": [
+          -0.04431486129760742,
+          0.23328781127929688,
+          0.12412619590759277,
+          1,
+          0,
+          0,
+          0,
+          1,
+          0,
+          0,
+          0,
+          1
+        ]
+      },
+      {
+        "path": "Workspace.Rig.RightHand.RightGripAttachment",
+        "name": "RightGripAttachment",
+        "cframe": [
+          -0.04431509971618652,
+          -0.04171210527420044,
+          -0.04754513502120972,
+          1,
+          2.2496396358317913e-32,
+          0,
+          0,
+          1.8369701465288538e-16,
+          1,
+          2.2496396358317913e-32,
+          -1,
+          1.8369701465288538e-16
+        ]
+      },
+      {
+        "path": "Workspace.Rig.Head.FaceFrontAttachment",
+        "name": "FaceFrontAttachment",
+        "cframe": [
+          3.089527793517235e-16,
+          -0.014311075210571289,
+          -0.5935900211334229,
+          1,
+          -1.499759904157988e-32,
+          0,
+          1.499759904157988e-32,
+          1,
+          0,
+          0,
+          0,
+          1
+        ]
+      },
+      {
+        "path": "Workspace.Rig.Head.HatAttachment",
+        "name": "HatAttachment",
+        "cframe": [
+          3.8502382896278694e-16,
+          0.606856107711792,
+          0.0010698437690734863,
+          1,
+          -1.499759904157988e-32,
+          0,
+          1.499759904157988e-32,
+          1,
+          0,
+          0,
+          0,
+          1
+        ]
+      },
+      {
+        "path": "Workspace.Rig.Head.HairAttachment",
+        "name": "HairAttachment",
+        "cframe": [
+          3.8502382896278694e-16,
+          0.606856107711792,
+          0.0010698437690734863,
+          1,
+          -1.499759904157988e-32,
+          0,
+          1.499759904157988e-32,
+          1,
+          0,
+          0,
+          0,
+          1
+        ]
+      },
+      {
+        "path": "Workspace.Rig.Head.FaceCenterAttachment",
+        "name": "FaceCenterAttachment",
+        "cframe": [
+          2.992158973950189e-16,
+          -0.09381890296936035,
+          0.0010698437690734863,
+          1,
+          -1.499759904157988e-32,
+          0,
+          1.499759904157988e-32,
+          1,
+          0,
+          0,
+          0,
+          1
+        ]
+      },
+      {
+        "path": "Workspace.Rig.Head.NeckRigAttachment",
+        "name": "NeckRigAttachment",
+        "cframe": [
+          2.3896427333489317e-16,
+          -0.5858105421066284,
+          0.0010698437690734863,
+          1,
+          0,
+          0,
+          0,
+          1,
+          0,
+          0,
+          0,
+          1
+        ]
+      },
+      {
+        "path": "Workspace.Rig.LeftUpperArm.LeftShoulderRigAttachment",
+        "name": "LeftShoulderRigAttachment",
+        "cframe": [
+          0.23164671659469604,
+          0.33869481086730957,
+          -0.0746387243270874,
+          1,
+          0,
+          0,
+          0,
+          1,
+          0,
+          0,
+          0,
+          1
+        ]
+      },
+      {
+        "path": "Workspace.Rig.LeftUpperArm.LeftShoulderRigAttachment.JointRotation",
+        "name": "JointRotation",
+        "cframe": [
+          0,
+          0,
+          0,
+          0,
+          -1,
+          0,
+          -1,
+          0,
+          0,
+          0,
+          0,
+          -1
+        ]
+      },
+      {
+        "path": "Workspace.Rig.LeftUpperArm.LeftElbowRigAttachment",
+        "name": "LeftElbowRigAttachment",
+        "cframe": [
+          -0.10682964324951172,
+          -0.2390967607498169,
+          -0.0746387243270874,
+          1,
+          0,
+          0,
+          0,
+          1,
+          0,
+          0,
+          0,
+          1
+        ]
+      },
+      {
+        "path": "Workspace.Rig.LeftUpperArm.LeftShoulderAttachment",
+        "name": "LeftShoulderAttachment",
+        "cframe": [
+          0.18421971797943115,
+          0.5096219778060913,
+          -0.07463884353637695,
+          1,
+          1.2246468525851679e-16,
+          -1.2246468525851679e-16,
+          -1.2246468525851679e-16,
+          1,
+          -1.2246468525851679e-16,
+          1.2246468525851679e-16,
+          1.2246468525851679e-16,
+          1
+        ]
+      },
+      {
+        "path": "Workspace.Rig.LeftLowerArm.LeftElbowRigAttachment",
+        "name": "LeftElbowRigAttachment",
+        "cframe": [
+          0.1392000913619995,
+          0.2954180836677551,
+          0.0008617639541625977,
+          1,
+          0,
+          0,
+          0,
+          1,
+          0,
+          0,
+          0,
+          1
+        ]
+      },
+      {
+        "path": "Workspace.Rig.LeftLowerArm.LeftWristRigAttachment",
+        "name": "LeftWristRigAttachment",
+        "cframe": [
+          -0.06857585906982422,
+          -0.4504777789115906,
+          -0.20414161682128906,
+          1,
+          0,
+          0,
+          0,
+          1,
+          0,
+          0,
+          0,
+          1
+        ]
+      },
+      {
+        "path": "Workspace.Rig.LeftHand.LeftWristRigAttachment",
+        "name": "LeftWristRigAttachment",
+        "cframe": [
+          0.04403650760650635,
+          0.23360039293766022,
+          0.1241263747215271,
+          1,
+          0,
+          0,
+          0,
+          1,
+          0,
+          0,
+          0,
+          1
+        ]
+      },
+      {
+        "path": "Workspace.Rig.LeftHand.LeftGripAttachment",
+        "name": "LeftGripAttachment",
+        "cframe": [
+          0.04355752468109131,
+          -0.0413995236158371,
+          -0.04754495620727539,
+          1,
+          2.2496396358317913e-32,
+          0,
+          0,
+          1.8369701465288538e-16,
+          1,
+          2.2496396358317913e-32,
+          -1,
+          1.8369701465288538e-16
+        ]
+      },
+      {
+        "path": "Workspace.Rig.LeftUpperLeg.LeftHipRigAttachment",
+        "name": "LeftHipRigAttachment",
+        "cframe": [
+          -0.10961800813674927,
+          0.43564537167549133,
+          -0.010279178619384766,
+          1,
+          0,
+          0,
+          0,
+          1,
+          0,
+          0,
+          0,
+          1
+        ]
+      },
+      {
+        "path": "Workspace.Rig.LeftUpperLeg.LeftKneeRigAttachment",
+        "name": "LeftKneeRigAttachment",
+        "cframe": [
+          -0.10961800813674927,
+          -0.5228488445281982,
+          -0.010279333218932152,
+          1,
+          0,
+          0,
+          0,
+          1,
+          0,
+          0,
+          0,
+          1
+        ]
+      },
+      {
+        "path": "Workspace.Rig.LeftLowerLeg.LeftKneeRigAttachment",
+        "name": "LeftKneeRigAttachment",
+        "cframe": [
+          -0.07992950081825256,
+          0.2833954989910126,
+          -0.01027975045144558,
+          1,
+          0,
+          0,
+          0,
+          1,
+          0,
+          0,
+          0,
+          1
+        ]
+      },
+      {
+        "path": "Workspace.Rig.LeftLowerLeg.LeftAnkleRigAttachment",
+        "name": "LeftAnkleRigAttachment",
+        "cframe": [
+          -0.07992950081825256,
+          -0.2849379777908325,
+          -0.010282551869750023,
+          1,
+          0,
+          0,
+          0,
+          1,
+          0,
+          0,
+          0,
+          1
+        ]
+      },
+      {
+        "path": "Workspace.Rig.LeftFoot.LeftAnkleRigAttachment",
+        "name": "LeftAnkleRigAttachment",
+        "cframe": [
+          -0.07992887496948242,
+          0.06116742640733719,
+          0.18442071974277496,
+          1,
+          0,
+          0,
+          0,
+          1,
+          0,
+          0,
+          0,
+          1
+        ]
+      },
+      {
+        "path": "Workspace.Rig.LeftFoot.LeftFootAttachment",
+        "name": "LeftFootAttachment",
+        "cframe": [
+          -0.07992866635322571,
+          -0.4120318293571472,
+          0.1844228357076645,
+          1,
+          -1.5061907276958664e-7,
+          1.2160135095043434e-13,
+          1.5061907276958664e-7,
+          1,
+          -8.081566988948907e-7,
+          1.2246469849340659e-16,
+          8.081566988948907e-7,
+          1
+        ]
+      },
+      {
+        "path": "Workspace.Rig.RightUpperLeg.RightHipRigAttachment",
+        "name": "RightHipRigAttachment",
+        "cframe": [
+          0.10961800813674927,
+          0.435640811920166,
+          -0.010273355059325695,
+          1,
+          0,
+          0,
+          0,
+          1,
+          0,
+          0,
+          0,
+          1
+        ]
+      },
+      {
+        "path": "Workspace.Rig.RightUpperLeg.RightKneeRigAttachment",
+        "name": "RightKneeRigAttachment",
+        "cframe": [
+          0.10961800813674927,
+          -0.5227115154266357,
+          -0.010273377411067486,
+          1,
+          0,
+          0,
+          0,
+          1,
+          0,
+          0,
+          0,
+          1
+        ]
+      },
+      {
+        "path": "Workspace.Rig.RightLowerLeg.RightKneeRigAttachment",
+        "name": "RightKneeRigAttachment",
+        "cframe": [
+          0.07992947101593018,
+          0.2835242748260498,
+          -0.010231594555079937,
+          1,
+          0,
+          0,
+          0,
+          1,
+          0,
+          0,
+          0,
+          1
+        ]
+      },
+      {
+        "path": "Workspace.Rig.RightLowerLeg.RightAnkleRigAttachment",
+        "name": "RightAnkleRigAttachment",
+        "cframe": [
+          0.07992953062057495,
+          -0.2849346399307251,
+          -0.010219660587608814,
+          1,
+          0,
+          0,
+          0,
+          1,
+          0,
+          0,
+          0,
+          1
+        ]
+      },
+      {
+        "path": "Workspace.Rig.RightFoot.RightAnkleRigAttachment",
+        "name": "RightAnkleRigAttachment",
+        "cframe": [
+          0.07992884516716003,
+          0.061177849769592285,
+          0.18451127409934998,
+          1,
+          0,
+          0,
+          0,
+          1,
+          0,
+          0,
+          0,
+          1
+        ]
+      },
+      {
+        "path": "Workspace.Rig.RightFoot.RightFootAttachment",
+        "name": "RightFootAttachment",
+        "cframe": [
+          0.07992878556251526,
+          -0.4120161533355713,
+          0.18440909683704376,
+          1,
+          1.2246467202362698e-16,
+          -1.2247139534764582e-16,
+          -1.2247138211275601e-16,
+          1,
+          -0.00005474861973198131,
+          1.2246468525851679e-16,
+          0.00005474861973198131,
+          1
+        ]
+      },
+      {
+        "path": "Workspace.Rig.BoySpaceHair.Handle.HatAttachment",
+        "name": "HatAttachment",
+        "cframe": [
+          8.658389560878277e-9,
+          0.40000009536743164,
+          -0.15027225017547607,
+          1,
+          7.871374663181996e-9,
+          -3.262230143902005e-24,
+          -7.871374663181996e-9,
+          1,
+          -4.1444220966321485e-16,
+          1.9721522630525295e-31,
+          4.1444220966321485e-16,
+          1
+        ]
+      },
+      {
+        "path": "Workspace.Rig.Hat1.Handle.HairAttachment",
+        "name": "HairAttachment",
+        "cframe": [
+          0.002500006230548024,
+          0.2370533049106598,
+          0.030297771096229553,
+          1,
+          7.871374663181996e-9,
+          -3.262230143902005e-24,
+          -7.871374663181996e-9,
+          1,
+          -4.1444220966321485e-16,
+          1.9721522630525295e-31,
+          4.1444220966321485e-16,
+          1
+        ]
+      }
+    ],
+    "weaponParts": [
+      {
+        "cframe": [
+          -7.219139575958252,
+          10.768510818481445,
+          -13.958720207214355,
+          0.23441261053085327,
+          0.43821609020233154,
+          -0.8677656650543213,
+          -0.16546334326267242,
+          0.8975974321365356,
+          0.4085836410522461,
+          0.9579523205757141,
+          0.04780632257461548,
+          0.28291675448417664
+        ],
+        "path": "Workspace.Rig.AnimationWorkshopWeapons.RightDagger.DaggerBlade",
+        "name": "DaggerBlade",
+        "size": [
+          0.4556000232696533,
+          1.451799988746643,
+          0.15640000998973846
+        ]
+      },
+      {
+        "cframe": [
+          -7.21589994430542,
+          10.766223907470703,
+          -13.945481300354004,
+          0.23441261053085327,
+          0.43821609020233154,
+          -0.8677656650543213,
+          -0.16546334326267242,
+          0.8975974321365356,
+          0.4085836410522461,
+          0.9579523205757141,
+          0.04780632257461548,
+          0.28291675448417664
+        ],
+        "path": "Workspace.Rig.AnimationWorkshopWeapons.RightDagger.DaggerInlay",
+        "name": "DaggerInlay",
+        "size": [
+          0.13243000209331512,
+          1.451799988746643,
+          0.16864000260829926
+        ]
+      },
+      {
+        "cframe": [
+          -10.977645874023438,
+          7.844633102416992,
+          -13.642645835876465,
+          -0.05255480855703354,
+          -0.2879064381122589,
+          -0.9562153816223145,
+          0.9670040607452393,
+          0.2243545949459076,
+          -0.12069860845804214,
+          0.24928119778633118,
+          -0.9310075044631958,
+          0.26661577820777893
+        ],
+        "path": "Workspace.Rig.AnimationWorkshopWeapons.LeftDagger.DaggerBlade",
+        "name": "DaggerBlade",
+        "size": [
+          0.4556000232696533,
+          1.451799988746643,
+          0.15640000998973846
+        ]
+      },
+      {
+        "cframe": [
+          -10.978372573852539,
+          7.857997417449951,
+          -13.639200210571289,
+          -0.05255480855703354,
+          -0.2879064381122589,
+          -0.9562153816223145,
+          0.9670040607452393,
+          0.2243545949459076,
+          -0.12069860845804214,
+          0.24928119778633118,
+          -0.9310075044631958,
+          0.26661577820777893
+        ],
+        "path": "Workspace.Rig.AnimationWorkshopWeapons.LeftDagger.DaggerInlay",
+        "name": "DaggerInlay",
+        "size": [
+          0.13243000209331512,
+          1.451799988746643,
+          0.16864000260829926
+        ]
+      }
+    ]
+  }
+}
