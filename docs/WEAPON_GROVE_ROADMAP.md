@@ -75,6 +75,8 @@
 
 **Arena iteration:** actual rig grip attachment positioning with explicit pivot, outward blade orientation, two independently held daggers, size presets spanning existing 0.75–2.5 multiplier bounds. Keep accepted navigation tabs. Scale contact/trail sites along with held models; visual-only test, no production gameplay changes.
 
+**Arena pose correction:** align wrist and authored weapon grip frames; class-specific ready poses (forward raised twin daggers, outward/forward axe, low forward hammer), scale-aware clearance, restore avatar joints on exit. Retain tabs, scale presets, trail and contact rules. Visual preview only; validate poses in Studio before final animation/equip integration.
+
 This is the recommended next visual sequence, not approval of any particular Bamboo palette, geometry or new species design. The existing Forest 2 Bamboo and Forest 3 Oak gameplay remain unchanged. No economy, balance, progression or production changes in this documentation checkpoint. Previous gameplay checkpoints below retain their original scope; visual review does not constitute a full Studio regression pass.
 
 ## Current economy and progression checkpoint — 2026-11-28

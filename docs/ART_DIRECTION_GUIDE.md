@@ -162,6 +162,10 @@ Stage I (Common/Uncommon) has no magical swing trail; physical wood/dust impact 
 
 User approves tabbed navigation; leave it unchanged. Reports incorrect hand alignment and backwards blades, requests dual-wield daggers and scale testing. Each held clone has explicit invisible PrimaryPart at the authored grip midpoint before scaling; position coincides with the corresponding rig grip attachment (R6/R15 fallback). Idle and procedural release frames orient axe cutting edge and dagger points outward in character-root coordinates. Daggers use one clone per hand, staggered mirrored procedural swings and separate trail/contact sites; axe and hammer use one right-hand preview. Five scale presets 0.75, 1, 1.5, 2, 2.5 (existing MaterialGeometry bounds) multiply class-specific display-to-hand baselines: dagger 0.34, axe/hammer 0.44. Contact segments and trails scale with mesh, remove fixed reach cap only in test arena. No production animation, equip, combat, reach or formula changes. Studio grip alignment, character pose quality and giant scales remain pending visual review.
 
+### Arena grip and ready stance correction
+
+Review screenshots show unnatural unarmed wrist/arm poses while holding preview weapons, dagger tips too low, axe held at an awkward angle, hammer head in front of face. Keep authored grip pivot and existing scale presets, but use class-specific ready and swing orientations, raise matched dagger tips, angle axe forward/outward, carry hammer low and forward with transverse barrel, flare larger weapons away from torso. Pose shoulders and elbows with original joint positions preserved; solve R15 wrist rotation against the actual grip attachment frame and weapon rotation. R6 retains shoulder-only approximation. Restore original Motor6D C0 on unequip, class/scale change, departure or respawn. No geometry, UI navigation, live equipment or combat changes. Studio visual check needed for avatar rig-dependent poses and giant-scale clearance.
+
 Historical notes below are retained for provenance; this current checkpoint supersedes conflicting visual experiment descriptions.
 
 ## 2. Visual grammar
