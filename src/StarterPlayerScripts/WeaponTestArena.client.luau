@@ -78,40 +78,35 @@ local function findArena()
 	if math.abs(offset.X)>65 or math.abs(offset.Z)>49 or offset.Y< -5 or offset.Y>25 then return nil end
 	return a
 end
--- Author class-specific grip orientation in character space at equip
--- time, then convert it once to the Tool's handle-space Grip. Never
--- overwrite wrist orientation or PivotTo a floating held mesh per frame.
+-- Fixed hand-space grip calibration. All classes use the same
+-- palm/shaft direction, not the avatar root or current world pose.
+-- Authored weapon +Y is the shaft toward the head; +X is the
+-- axe edge / hammer barrel direction / dagger bend direction.
 local function handSocket(hand,sideName)
 	local attachment=hand:FindFirstChild(sideName.."GripAttachment")
 	if attachment and attachment:IsA("Attachment") then return attachment.CFrame end
 	local offset=if hand.Name==sideName.." Arm" then -hand.Size.Y*0.40 else 0
 	return CFrame.new(0,offset,0)
 end
-local function orientedFrame(position,axis,edge)
-	local y=root.CFrame:VectorToWorldSpace(axis.Unit)
-	local x=root.CFrame:VectorToWorldSpace(edge)
-	local projected=x-y*x:Dot(y)
-	if projected.Magnitude<0.001 then
-		x=root.CFrame.RightVector;projected=x-y*x:Dot(y)
-	end
-	x=projected.Unit
-	return CFrame.fromMatrix(position,x,y,x:Cross(y))
-end
-local function readyGrip(position,side)
-	local big=math.clamp((scalePresets[scaleIndex]-1)/1.5,0,1)
-	if class=="Dagger" then
-		-- Restore the original low, forward-held twin daggers. Their
-		-- authored +X curved cutting side points DOWN on both hands;
-		-- the broad blade faces are vertical, not facing one another.
-		return orientedFrame(position,Vector3.new(side*(0.16+0.22*big),-0.14,-1),Vector3.new(0,-1,0))
-	elseif class=="Axe" then
-		return orientedFrame(position,Vector3.new(0.38+0.18*big,0.66-0.35*big,-0.68),Vector3.new(0,0,-1))
-	else
-		-- The barrel is along local X. Roll it 90 degrees from the
-		-- previous sideways carry: one striking face points down,
-		-- the other up, while the shaft is held low and forward.
-		return orientedFrame(position,Vector3.new(0.30+0.12*big,0.02,-1),Vector3.new(0,-1,0))
-	end
+local SHAFT_IN_HAND=Vector3.new(0,0,-1)
+local DOWN_IN_HAND=Vector3.new(0,-1,0)
+local PALM_ALIGNED=CFrame.fromMatrix(Vector3.zero,DOWN_IN_HAND,SHAFT_IN_HAND,DOWN_IN_HAND:Cross(SHAFT_IN_HAND))
+-- Roll only about authored local Y. A 180-degree roll reverses
+-- both broad faces and the curved side, without reversing the tip.
+local GRIP_ROTATIONS={
+	Dagger=PALM_ALIGNED*CFrame.Angles(0,math.pi,0),
+	Axe=PALM_ALIGNED,
+	Battlehammer=PALM_ALIGNED,
+}
+local function gripInHand(socket,className)
+	-- The socket supplies the palm location. The fixed class basis is
+	-- expressed in the hand part's local axes, independent of the
+	-- attachment's rotation and the arm's current animation.
+	local handleInHand=CFrame.new(socket.Position)*assert(GRIP_ROTATIONS[className])
+	-- Hand * socket = Handle * Tool.Grip. No guessed Euler signs:
+	-- solve C1 directly from the authored handle frame.
+	local grip=handleInHand:ToObjectSpace(socket)
+	return handleInHand,grip
 end
 local function swingArm(item,t)
 	local shoulder=item.Shoulder
@@ -171,12 +166,13 @@ local function makeHeld(source,grip,character,side)
 		end
 	end
 	local socket=handSocket(hand,sideName)
-	local socketWorld=hand.CFrame*socket
-	local desired=readyGrip(socketWorld.Position,side)
-	geometry:PivotTo(desired)
-	-- Grip is expressed in Handle-local space, as for Roblox Tools.
-	-- Motor6D equation: Hand*C0 = Handle*C1 (Tool.Grip).
-	tool.Grip=desired:ToObjectSpace(socketWorld)
+	local handleInHand,gripOffset=gripInHand(socket,class)
+	geometry:PivotTo(hand.CFrame*handleInHand)
+	-- Same offset for either hand; the left hand's own local frame
+	-- and grip socket position automatically follow its arm.
+	tool.Grip=gripOffset
+	tool:SetAttribute("ArenaHandleInHand",handleInHand)
+	tool:SetAttribute("ArenaGripRollDegrees",if class=="Dagger" then 180 else 0)
 	handle.Parent=tool
 	geometry.Parent=tool
 	for _,p in ipairs(parts) do

@@ -79,6 +79,8 @@
 
 **Grip architecture correction:** use native Tool + Handle + Tool.Grip assemblies with explicit left/right hand joints in isolated Studio preview; remove loose-model per-frame positioning and forced wrist poses. Return twin daggers to low forward stance with cutting edges down; roll hammer striking face down 90 degrees. Retain scale and VFX, check grip on actual avatar before production equipment integration.
 
+**Hand-space grip calibration:** replace root-relative ready grips with fixed class hand-local transforms, common shaft direction, literal dagger 180-degree roll, axe/hammer downward +X. Preserve socket position, scale, both hand joints, previous Tool assembly architecture and VFX. Validate actual avatar fist orientation visually before production integration.
+
 This is the recommended next visual sequence, not approval of any particular Bamboo palette, geometry or new species design. The existing Forest 2 Bamboo and Forest 3 Oak gameplay remain unchanged. No economy, balance, progression or production changes in this documentation checkpoint. Previous gameplay checkpoints below retain their original scope; visual review does not constitute a full Studio regression pass.
 
 ## Current economy and progression checkpoint — 2026-11-28
