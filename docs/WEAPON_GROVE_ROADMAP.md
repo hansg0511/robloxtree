@@ -67,6 +67,8 @@
 
 **Candybark visual benchmark accepted in principle:** user likes pass 4; refine Stage I axe to a conventional chopping silhouette, leaving II–VI unchanged. Next recommended: test shared rarity geometry with other species palettes and limited signature components, then define production appearance data and equip integration. No gameplay changes.
 
+**Species weapon portability study:** 27 new designs (Bamboo, Oak, Sapwood × Dagger/Axe/Battlehammer × stages I/III/VI) in matching Brick/Mesh comparison halls. Reuse Candybark benchmark class geometry and FX; vary palette, shaft motifs, trim and small species crest. Original halls retained, separate staging. Review differentiation, geometry and performance before moving to production appearance descriptors/equipping. No mixed material or gameplay changes.
+
 This is the recommended next visual sequence, not approval of any particular Bamboo palette, geometry or new species design. The existing Forest 2 Bamboo and Forest 3 Oak gameplay remain unchanged. No economy, balance, progression or production changes in this documentation checkpoint. Previous gameplay checkpoints below retain their original scope; visual review does not constitute a full Studio regression pass.
 
 ## Current economy and progression checkpoint — 2026-11-28

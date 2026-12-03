@@ -146,6 +146,10 @@ User reports exposed shaft above axe/hammer heads, possible missing parts and ov
 
 User approves pass 4 as nearly perfect, requesting a conventional first-stage axe rather than immediately introducing crescent horns. Stage I now uses a simple flared, beveled chopping head and blunt poll; stages II–VI retain their approved geometry and effects. Both evolution halls share the change. Treat Candybark as the accepted visual benchmark subject to this final starter review. Next validate palette/component portability on existing wood species (especially Bamboo and Oak), preserve the ornate escalation, and defer live crafting/equip integration and mixed-species decisions until that comparison. No gameplay changes.
 
+### Cross-species weapon portability — first comparison
+
+User approves proceeding after the Candybark benchmark and starter axe refinement. Add two independent Studio comparison halls with Bamboo, Oak and Sapwood, all three classes, stages I/III/VI (27 designs per hall, 54 displayed models). Maintain Candybark's accepted appearance, shared premium striking geometry, short seated shafts, wing escalation and localized VFX without halos. Bamboo uses jade shades, tapered stalk nodes and slender leaf crest; Oak uses carved dark bark ribs, bronze trim and broad root-claw crest; Sapwood uses warm natural wood spines, leaf-green energy and a pointed leaf crest. Each uses the same attachment envelope; signature geometry keys are species-namespaced while core class/stage geometry remains shared. This is a controlled portability study, not final species designs or mixed recipe mapping. Brick remains primary, both weapon halls share premium finish, mesh backup retained. No production equipment/forge/combat changes. Studio mesh budget, rendering and visual review pending.
+
 Historical notes below are retained for provenance; this current checkpoint supersedes conflicting visual experiment descriptions.
 
 ## 2. Visual grammar

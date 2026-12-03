@@ -247,11 +247,28 @@ function Lab.Build(parent,center)
 		a.Parent=root;b.Parent=root
 	end)
 	stage:Destroy()
+	-- Independent staging: a failure in this new comparison never
+	-- removes the accepted Candybark or existing modular halls.
+	local speciesStage=Instance.new("Model")
+	speciesStage.Name="SpeciesEvolutionStaging"
+	speciesStage.Parent=root
+	local speciesReady,speciesReason=pcall(function()
+		local E=require(script.Parent:WaitForChild("CandybarkWeaponEvolution",10))
+		local a,b=E.BuildSpecies(speciesStage,center+Vector3.new(-330,0,0),{
+			Classes=CLASSES,MakeWood=makeWood,MakeHead=makeHead,Piece=piece,Plate=plate,
+			Block=T.Block,Mark=mark,Sign=sign,
+		})
+		assert(a:GetAttribute("WeaponCount")==27 and b:GetAttribute("WeaponCount")==27,"Incomplete species comparison")
+		a.Parent=root;b.Parent=root
+	end)
+	speciesStage:Destroy()
+	if not speciesReady then warn("[ModularWeaponStudy] Species evolution unavailable: "..tostring(speciesReason)) end
+	root:SetAttribute("SpeciesEvolutionReady",speciesReady)
 	Chamfer.DestroyCache(cache)
 	if not evolved then warn("[ModularWeaponStudy] Candybark evolution unavailable: "..tostring(reason)) end
 	root:SetAttribute("EvolutionReady",evolved)
 	root:SetAttribute("BuildStatus","Ready")
-	root:SetAttribute("SchemaVersion",6)
+	root:SetAttribute("SchemaVersion",7)
 	root.Parent=parent
 	return root
 end

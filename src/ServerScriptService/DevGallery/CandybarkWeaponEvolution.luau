@@ -12,8 +12,9 @@ local FLOOR=Color3.fromRGB(51,50,65)
 local STAND=Color3.fromRGB(85,81,102)
 local PALETTES={
 	Candybark={Base=Color3.fromRGB(194,61,111),Accent=Color3.fromRGB(255,226,186),Energy=Color3.fromRGB(255,119,187),Grip=Color3.fromRGB(101,48,78)},
-	Oak={Base=Color3.fromRGB(130,80,47),Accent=Color3.fromRGB(228,188,113),Energy=Color3.fromRGB(255,181,78),Grip=Color3.fromRGB(75,48,37)},
-	Bamboo={Base=Color3.fromRGB(68,144,94),Accent=Color3.fromRGB(180,224,138),Energy=Color3.fromRGB(111,255,199),Grip=Color3.fromRGB(36,75,63)},
+	Oak={Base=Color3.fromRGB(130,80,47),Accent=Color3.fromRGB(228,188,113),Energy=Color3.fromRGB(255,181,78),Grip=Color3.fromRGB(75,48,37),Trim=Color3.fromRGB(181,125,64)},
+	Bamboo={Base=Color3.fromRGB(68,144,94),Accent=Color3.fromRGB(180,224,138),Energy=Color3.fromRGB(111,255,199),Grip=Color3.fromRGB(36,75,63),Trim=Color3.fromRGB(190,211,169)},
+	Sapwood={Base=Color3.fromRGB(176,119,66),Accent=Color3.fromRGB(224,185,113),Energy=Color3.fromRGB(157,240,105),Grip=Color3.fromRGB(95,69,40),Trim=Color3.fromRGB(211,175,101)},
 }
 local STAGES={{"I","COMMON / UNCOMMON"},{"II","RARE / EPIC"},{"III","LEGENDARY / MYTHICAL"},{"IV","ULTRA / DIVINE"},{"V","CELESTIAL / ETERNAL"},{"VI","PRIMORDIAL / TRANSCENDENT"}}
 local CLASSES={"Dagger","Axe","Battlehammer"}
@@ -37,6 +38,14 @@ local function buildWeapon(model,class,stage,frame,species,H,cache)
 	local function blade(name,rows,cf,color)
 		return G.Blade(model,name,prefix..name,rows,frame*cf,color,cache,H.Plate)
 	end
+	-- Namespaced species-only profiles prevent geometry cache collisions.
+	-- Neutral class/stage geometry still reuses the exact same templates.
+	local function signatureLoft(name,profile,cf,color,material,sides)
+		return G.Loft(model,name,prefix..species..":"..name,profile,frame*cf,color,material,cache,H,sides or 10)
+	end
+	local function signatureBlade(name,rows,cf,color)
+		return G.Blade(model,name,prefix..species..":"..name,rows,frame*cf,color,cache,H.Plate)
+	end
 	local function crystal(name,x,py,z,r,color,glow)
 		local p=loft(name,{{-r,0.018,0.018},{-r*0.25,r*0.48,r*0.35},{r*0.22,r*0.48,r*0.35},{r,0.018,0.018}},
 			CFrame.new(x,py,z),color,if glow then Enum.Material.Neon else Enum.Material.Glass,6)
@@ -53,10 +62,33 @@ local function buildWeapon(model,class,stage,frame,species,H,cache)
 	-- Slim bands rather than stacked square blocks. A single primary
 	-- palette controls all species accents; mixed mapping is deferred.
 	for i=1,3 do ring("GripRib"..i,g*i/4,r*1.20,0.075,P.Accent,Enum.Material.Plastic) end
-	for i=1,3 do
-		ring("ShaftInlay"..i,g+(collarY-g)*i/4,r*1.015,0.10,P.Accent,Enum.Material.Plastic)
+	if species=="Candybark" then
+		for i=1,3 do
+			ring("ShaftInlay"..i,g+(collarY-g)*i/4,r*1.015,0.10,P.Accent,Enum.Material.Plastic)
+		end
+	elseif species=="Bamboo" then
+		-- Tapered stalk nodes, paired fine lips. Keep the hand area clear.
+		for i=1,3 do
+			local at=g+(collarY-g)*i/4
+			signatureLoft("BambooNode"..i,{{-0.10,r,r},{-0.055,r*1.22,r*1.22},{0.055,r*1.22,r*1.22},{0.10,r,r}},
+				CFrame.new(0,at,0),P.Accent,Enum.Material.Plastic,12)
+		end
+	elseif species=="Oak" then
+		-- Long, inset-looking carved bark ribs rather than candy bands.
+		local h=collarY-g
+		for _,side in ipairs({-1,1}) do
+			signatureBlade("OakBarkCarving"..side,{{0,-0.03,0.03,0.025},{h*0.26,-0.09,0.04,0.045},{h*0.63,-0.04,0.07,0.04},{h*0.82,-0.015,0.015,0.012}},
+				CFrame.new(0,g+h*0.08,side*r*0.91),P.Grip)
+		end
+	else
+		-- Sapwood has a light natural wood spine, not striped bark.
+		local h=collarY-g
+		for _,side in ipairs({-1,1}) do
+			signatureBlade("SapwoodSpine"..side,{{0,-0.02,0.02,0.014},{h*0.20,-0.055,0.055,0.025},{h*0.68,-0.055,0.055,0.025},{h*0.86,-0.01,0.01,0.009}},
+				CFrame.new(0,g+h*0.05,side*r*0.94),P.Accent)
+		end
 	end
-	local trim=if stage==1 then DARK else GOLD
+	local trim=if stage==1 then DARK else (P.Trim or GOLD)
 	ring("GripBottom",0.08,r*1.30,0.20,trim,Enum.Material.Metal)
 	ring("GripTop",g,r*1.30,0.20,trim,Enum.Material.Metal)
 	ring("Socket",collarY,r*1.48,0.34,trim,Enum.Material.Metal)
@@ -256,6 +288,32 @@ local function buildWeapon(model,class,stage,frame,species,H,cache)
 			end
 		end
 	end
+	-- Species-specific statement ornament socket. Same mounting envelope
+	-- on every class. Do not replace the shared wing assembly or alter
+	-- Candybark's accepted benchmark. These are small authored modules.
+	if species~="Candybark" and stage>=3 then
+		local z=if class=="Battlehammer" then (1.18+(stage-1)*0.10)*0.78 else 0.49
+		local size=0.68+(stage-3)*0.15
+		for _,face in ipairs({-1,1}) do
+			local mountZ=face*(z+0.31)
+			for _,side in ipairs({-1,1}) do
+				local len=size*(if stage==6 then 1.08 else 0.83)
+				local cf=CFrame.new(side*size*0.63,y-size*0.36,mountZ)*CFrame.Angles(0,0,-side*0.95)
+				if species=="Bamboo" then
+					-- Slender jade leaves with sharp swept ends, like a
+					-- martial crest. Pale metal edges remain visible.
+					signatureBlade("JadeLeaf"..face..":"..side,{{0,-0.045,0.045,0.035},{len*0.33,-0.16,0.11,0.08},{len*0.68,-0.10,0.08,0.055},{len,0.025,0.045,0.012}},cf,P.Energy)
+				elseif species=="Oak" then
+					-- Broad bronze/amber root-claw crest, distinct from
+					-- the slender bamboo and pointed sapwood leaves.
+					signatureBlade("OakRootCrest"..face..":"..side,{{0,-0.10,0.10,0.05},{len*0.25,-0.21,0.16,0.10},{len*0.58,-0.16,0.11,0.085},{len*0.86,0.01,0.09,0.04},{len,0.05,0.07,0.012}},cf,P.Trim)
+				else
+					signatureBlade("SapwoodLeaf"..face..":"..side,{{0,-0.035,0.035,0.025},{len*0.38,-0.19,0.19,0.085},{len*0.64,-0.14,0.14,0.06},{len,0.0,0.025,0.01}},cf,P.Energy)
+				end
+			end
+		end
+		model:SetAttribute("SignatureKit",species.."Crest")
+	end
 	-- Effects live on attachments at the actual blade/head. No halos,
 	-- solid energy rings or permanent orbit geometry. Native particle
 	-- emitters animate on the client automatically; no frame-update loop.
@@ -339,6 +397,62 @@ local function hall(parent,center,brick,cache,H)
 	model:SetAttribute("BuildStatus","Ready")
 	return model
 end
+-- Three species blocks, each with three stages in three class columns.
+-- Keep the existing six-stage Candybark halls completely unchanged.
+local function speciesHall(parent,center,brick,cache,H)
+	local model=Instance.new("Model")
+	model.Name=if brick then "SpeciesEvolutionBrick" else "SpeciesEvolutionMesh"
+	model.ModelStreamingMode=Enum.ModelStreamingMode.Atomic
+	model:SetAttribute("DevGalleryOwner","Weapons");model:SetAttribute("BuildStatus","Building")
+	H.Mark(model);model.Parent=parent
+	local width,depth=166,112
+	local floor=H.Block(model,"WalkableWeaponFloor",Vector3.new(width,0.5,depth),CFrame.new(center-Vector3.yAxis*0.25),FLOOR,true)
+	floor:SetAttribute("WalkableUtilitySurface",true)
+	local count,fallback=0,0
+	for si,species in ipairs({"Bamboo","Oak","Sapwood"}) do
+		local baseX=-54+(si-1)*54
+		H.Sign(model,"SpeciesHeading",center+Vector3.new(baseX,4.4,49),string.upper(species),42)
+		for ci,class in ipairs(CLASSES) do
+			local z=32-(ci-1)*34
+			for j,stage in ipairs({1,3,6}) do
+				local x=baseX+(j-2)*16.5
+				local pos=center+Vector3.new(x,1.8,z)
+				local weapon=Instance.new("Model")
+				weapon.Name=species.."_"..class.."_Stage"..stage
+				weapon:SetAttribute("WeaponClass",class);weapon:SetAttribute("Metal","Iron")
+				weapon:SetAttribute("VisualStage",stage);weapon:SetAttribute("RarityPair",STAGES[stage][2])
+				weapon:SetAttribute("SurfaceTreatment","PremiumFaceted")
+				weapon:SetAttribute("WorldComparison",if brick then "Brick" else "Mesh")
+				H.Mark(weapon);weapon.Parent=model
+				H.Block(model,"StagePedestal",Vector3.new(13,0.7,8),CFrame.new(pos-Vector3.new(0,1.45,0)),STAND,false)
+				buildWeapon(weapon,class,stage,CFrame.new(pos),species,H,cache)
+				H.Sign(model,"StageLabel",center+Vector3.new(x,1.1,z+4.3),class.." · "..STAGES[stage][1],14.5)
+				count+=1;if weapon:GetAttribute("PremiumMeshFallback") then fallback+=1 end
+			end
+		end
+	end
+	for _,v in ipairs({{-width/2,0,1,depth},{width/2,0,1,depth},{0,-depth/2,width,1},{0,depth/2,width,1}}) do
+		local p=H.Block(model,"SafetyBoundary",Vector3.new(v[3],38,v[4]),CFrame.new(center+Vector3.new(v[1],19,v[2])),FLOOR,true)
+		p.Transparency=1;p.CastShadow=false
+	end
+	model:SetAttribute("NavigationDestinationCFrame",CFrame.lookAt(center+Vector3.new(-54,3.5,43),center+Vector3.new(-54,3.5,32)))
+	model:SetAttribute("NavigationFocusPosition",center+Vector3.new(-54,5,32))
+	model:SetAttribute("WeaponCount",count);model:SetAttribute("NativeFallbackCount",fallback)
+	if fallback>0 then warn("[SpeciesEvolution] "..model.Name.." fallback models: "..fallback.."/"..count) end
+	model:SetAttribute("BuildStatus","Ready")
+	return model
+end
+function E.BuildSpecies(parent,center,H)
+	assert(RunService:IsStudio(),"Species evolution is Studio-only")
+	local cache={}
+	local ok,a,b=pcall(function()
+		return speciesHall(parent,center,true,cache,H),speciesHall(parent,center+Vector3.new(0,0,140),false,cache,H)
+	end)
+	G.Destroy(cache)
+	if not ok then error(a,2) end
+	return a,b
+end
+
 function E.Build(parent,center,_,H)
 	assert(RunService:IsStudio(),"Evolution is Studio-only")
 	local cache={}
