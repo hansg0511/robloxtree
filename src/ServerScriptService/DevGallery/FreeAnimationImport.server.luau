@@ -9,18 +9,6 @@ local InsertService=game:GetService("InsertService")
 local MarketplaceService=game:GetService("MarketplaceService")
 local catalog=Instance.new("Folder")
 catalog.Name="DevFreeAnimationClips";catalog:SetAttribute("Status","Loading");catalog.Parent=ReplicatedStorage
--- Explicit user-supplied animation IDs are references only; no model
--- insertion, purchase, or attempt to bypass playback permissions.
-local direct=Instance.new("Folder")
-direct.Name="Direct animation IDs";direct:SetAttribute("Status","Ready");direct.Parent=catalog
-local directIds={4312743070,4312738272}
-for _,id in ipairs(directIds) do
-	local clip=Instance.new("Animation")
-	clip.Name=tostring(id);clip.AnimationId="rbxassetid://"..id
-	clip:SetAttribute("Rig","Unknown");clip:SetAttribute("SourceId",id)
-	clip.Parent=direct
-end
-direct:SetAttribute("ClipCount",#directIds)
 local candidates={
 	{Id=1056028080,Name="Dual Axes AzureWrath"},
 }
