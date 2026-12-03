@@ -90,7 +90,12 @@ local function handSocket(hand,sideName)
 end
 local SHAFT_IN_HAND=Vector3.new(0,0,-1)
 local DOWN_IN_HAND=Vector3.new(0,-1,0)
-local PALM_ALIGNED=CFrame.fromMatrix(Vector3.zero,DOWN_IN_HAND,SHAFT_IN_HAND,DOWN_IN_HAND:Cross(SHAFT_IN_HAND))
+-- The avatar's visible fist is tilted relative to the part axes.
+-- Correct the shared shaft pitch only, retaining the approved class
+-- rolls. A +20-degree hand-local X pitch lifts the forward shaft.
+local PALM_PITCH_DEGREES=20
+local PALM_ALIGNED=CFrame.Angles(math.rad(PALM_PITCH_DEGREES),0,0)
+	*CFrame.fromMatrix(Vector3.zero,DOWN_IN_HAND,SHAFT_IN_HAND,DOWN_IN_HAND:Cross(SHAFT_IN_HAND))
 -- Roll only about authored local Y. A 180-degree roll reverses
 -- both broad faces and the curved side, without reversing the tip.
 local GRIP_ROTATIONS={
@@ -173,6 +178,7 @@ local function makeHeld(source,grip,character,side)
 	tool.Grip=gripOffset
 	tool:SetAttribute("ArenaHandleInHand",handleInHand)
 	tool:SetAttribute("ArenaGripRollDegrees",if class=="Dagger" then 180 else 0)
+	tool:SetAttribute("ArenaGripPitchDegrees",PALM_PITCH_DEGREES)
 	handle.Parent=tool
 	geometry.Parent=tool
 	for _,p in ipairs(parts) do
@@ -180,14 +186,17 @@ local function makeHeld(source,grip,character,side)
 		weld.Part0=handle;weld.Part1=p;weld.Parent=handle
 	end
 	item.Tool=tool;item.Anchor=handle
+	-- Shape progression is independent of effect rarity. Read the
+	-- authored geometry stage from the gallery clone, not the rarity.
+	local shape=source:GetAttribute("GeometryStage") or stage
 	local a,b
-	if class=="Dagger" then a=Vector3.new(0,2.45,0);b=Vector3.new((stage-1)*0.23,6.40+(stage-1)*0.32,0)
-	elseif class=="Axe" then a=Vector3.new(0.65,4.175,0);b=Vector3.new(if stage==1 then 2.65 else 2.92+(stage-1)*0.20,4.175,0)
+	if class=="Dagger" then a=Vector3.new(0,2.45,0);b=Vector3.new((shape-1)*0.23,6.40+(shape-1)*0.32,0)
+	elseif class=="Axe" then a=Vector3.new(0.65,4.175,0);b=Vector3.new(if shape==1 then 2.65 else 2.92+(shape-1)*0.20,4.175,0)
 	else
 		-- +X is the downward striking face after the grip roll.
-		local half=2.25+(stage-1)*0.19
-		a=Vector3.new(half,4.5-(1.18+(stage-1)*0.10)*0.70,0)
-		b=Vector3.new(half,4.5+(1.18+(stage-1)*0.10)*0.70,0)
+		local half=2.25+(shape-1)*0.19
+		a=Vector3.new(half,4.5-(1.18+(shape-1)*0.10)*0.70,0)
+		b=Vector3.new(half,4.5+(1.18+(shape-1)*0.10)*0.70,0)
 	end
 	item.ContactA=a*scale;item.ContactB=b*scale
 	if stage>=2 then

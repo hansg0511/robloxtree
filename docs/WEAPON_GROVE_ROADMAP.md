@@ -81,6 +81,8 @@
 
 **Hand-space grip calibration:** replace root-relative ready grips with fixed class hand-local transforms, common shaft direction, literal dagger 180-degree roll, axe/hammer downward +X. Preserve socket position, scale, both hand joints, previous Tool assembly architecture and VFX. Validate actual avatar fist orientation visually before production integration.
 
+**Weapon progression v2:** user approves class rolls but requests shared shaft pitch adjustment and later dramatic visual transitions. +20-degree hand-local pitch, no roll changes; actual stages I–VI use shape stages 1,1,2,3,4,6, early dark/steel trim, IV precious core only, V full precious fittings, VI existing final form. Stage II adds restrained inlays to conventional geometry. VFX use actual rarity; contact endpoints use authored shape stage. Gallery-only, review in Studio before production integration.
+
 This is the recommended next visual sequence, not approval of any particular Bamboo palette, geometry or new species design. The existing Forest 2 Bamboo and Forest 3 Oak gameplay remain unchanged. No economy, balance, progression or production changes in this documentation checkpoint. Previous gameplay checkpoints below retain their original scope; visual review does not constitute a full Studio regression pass.
 
 ## Current economy and progression checkpoint — 2026-11-28

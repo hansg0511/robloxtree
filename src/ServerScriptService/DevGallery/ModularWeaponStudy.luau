@@ -296,7 +296,7 @@ function Lab.Build(parent,center)
 	if not evolved then warn("[ModularWeaponStudy] Candybark evolution unavailable: "..tostring(reason)) end
 	root:SetAttribute("EvolutionReady",evolved)
 	root:SetAttribute("BuildStatus","Ready")
-	root:SetAttribute("SchemaVersion",9)
+	root:SetAttribute("SchemaVersion",10)
 	root.Parent=parent
 	return root
 end

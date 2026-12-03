@@ -49,7 +49,14 @@ end
 
 local STAGES={{"I","COMMON / UNCOMMON"},{"II","RARE / EPIC"},{"III","LEGENDARY / MYTHICAL"},{"IV","ULTRA / DIVINE"},{"V","CELESTIAL / ETERNAL"},{"VI","PRIMORDIAL / TRANSCENDENT"}}
 local CLASSES={"Dagger","Axe","Battlehammer"}
-local function buildWeapon(model,class,stage,frame,species,H,cache,appearance)
+-- Redistribute the previous shape progression. Save the major
+-- crescent/core/wing transformations for later rarity pairs; the
+-- accepted final silhouette remains exactly the old Stage VI.
+local GEOMETRY_STAGE={1,1,2,3,4,6}
+local function buildWeapon(model,class,rarityStage,frame,species,H,cache,appearance)
+	local stage=assert(GEOMETRY_STAGE[rarityStage])
+	model:SetAttribute("GeometryStage",stage)
+	model:SetAttribute("AppearanceProgressionVersion",2)
 	local s=H.Classes[class]
 	local y,w,L,g=s.HeadY,s.Width,s.Length,s.Grip
 	-- Stop the wooden shaft inside the head. No bare handle protruding
@@ -66,7 +73,9 @@ local function buildWeapon(model,class,stage,frame,species,H,cache,appearance)
 	if appearance and appearance.Secondary then
 		secondaryAccent=P.Accent:Lerp(PALETTES[appearance.Secondary].Base,0.38)
 	end
-	local prefix=class..":"..stage..":"
+	-- Rarity in cache key: stage I/II share the base shape but have
+	-- different inlays; keep future variants from aliasing templates.
+	local prefix=class..":"..rarityStage..":"
 	local function loft(name,profile,cf,color,material,sides)
 		return G.Loft(model,name,prefix..name,profile,frame*cf,color,material,cache,H,sides or 10)
 	end
@@ -126,7 +135,10 @@ local function buildWeapon(model,class,stage,frame,species,H,cache,appearance)
 				CFrame.new(0,g+h*0.05,side*r*0.94),P.Accent)
 		end
 	end
-	local trim=if stage==1 then DARK else (P.Trim or GOLD)
+	local preciousTrim=P.Trim or GOLD
+	local trim=if rarityStage<=2 then DARK elseif rarityStage==3 then IRON elseif rarityStage==4 then EDGE else preciousTrim
+	local coreTrim=if rarityStage>=4 then preciousTrim else trim
+	model:SetAttribute("TrimTier",if rarityStage<=2 then "DarkSteel" elseif rarityStage==3 then "Steel" elseif rarityStage==4 then "SilverWithPreciousCore" else "Precious")
 	ring("GripBottom",0.08,r*1.30,0.20,trim,Enum.Material.Metal)
 	ring("GripTop",g,r*1.30,0.20,trim,Enum.Material.Metal)
 	ring("Socket",collarY,r*1.48,0.34,trim,Enum.Material.Metal)
@@ -155,11 +167,11 @@ local function buildWeapon(model,class,stage,frame,species,H,cache,appearance)
 			{h*0.81,bend*0.58-0.25,bend*0.58+0.31,0.11},
 			{h*0.94,bend*0.88-0.09,bend*0.88+0.11,0.04},{h,bend-0.012,bend+0.012,0.012}}
 		blade("DaggerBlade",rows,CFrame.new(0,y,0),IRON)
-		if stage>=2 then
+		if rarityStage>=2 then
 			-- Raised coloured blade panel follows the underlying curved
 			-- ridge, on both faces, leaving silver cutting bevels visible.
 			local panel={}
-			local fraction=if stage==2 then 0.23 else 0.48+0.045*(stage-3)
+			local fraction=if stage==1 then 0.12 elseif stage==2 then 0.23 else 0.48+0.045*(stage-3)
 			for i=1,#rows do
 				local a=rows[i]
 				local mid=(a[2]+a[3])/2
@@ -193,6 +205,13 @@ local function buildWeapon(model,class,stage,frame,species,H,cache,appearance)
 				{0.90,0.32,2.43,0.16},{1.08,0.66,2.18,0.07}},CFrame.new(0,y,0),IRON)
 			loft("StarterPoll",{{-0.38,0.30,0.34},{-0.27,0.36,0.39},{0.27,0.36,0.39},{0.38,0.30,0.34}},
 				CFrame.new(-0.67,y,0)*CFrame.Angles(0,0,math.pi/2),IRON,Enum.Material.Metal,8)
+			if rarityStage==2 then
+				-- Rare/Epic: a restrained inlay on the conventional axe,
+				-- not yet the recognisable magical crescent.
+				blade("StarterHeadInlay",{{-0.38,0.97,1.03,0.255},{-0.20,0.86,1.62,0.281},
+					{0,0.76,1.94,0.295},{0.20,0.86,1.62,0.281},{0.38,0.97,1.03,0.255}},
+					CFrame.new(0,y,0),P.Base)
+			end
 		else
 			-- One continuous forged head, with a curved crescent edge and
 			-- integral cheek reaching the shaft eye. No separate bulky bridge
@@ -253,8 +272,8 @@ local function buildWeapon(model,class,stage,frame,species,H,cache,appearance)
 		for _,sign in ipairs({-1,1}) do
 			local at=sign*(half-0.27)
 			loft("StrikeRim"..sign,{{-0.24,radius*0.83,radius*0.76},{-0.14,radius*1.08,radius*0.95},{0.14,radius*1.08,radius*0.95},{0.24,radius*0.83,radius*0.76}},hf*CFrame.new(0,at,0),EDGE,Enum.Material.Metal,10)
-			if stage>=2 then
-				local width=0.23+stage*0.045
+			if rarityStage>=2 then
+				local width=if stage==1 then 0.12 else 0.23+stage*0.045
 				loft("Reinforcement"..sign,{{-width,radius*0.90,radius*0.82},{-width*0.63,radius*1.02,radius*0.96},{width*0.63,radius*1.02,radius*0.96},{width,radius*0.90,radius*0.82}},
 					hf*CFrame.new(0,sign*(half-0.73),0),trim,Enum.Material.Metal,10)
 				loft("HammerInset"..sign,{{-0.29,radius*0.85,radius*0.80},{-0.19,radius*0.96,radius*0.90},{0.19,radius*0.96,radius*0.90},{0.29,radius*0.85,radius*0.80}},
@@ -279,10 +298,10 @@ local function buildWeapon(model,class,stage,frame,species,H,cache,appearance)
 		for _,sign in ipairs({-1,1}) do
 			local face=CFrame.new(0,y,sign*(z+0.06))*CFrame.Angles(math.pi/2,0,0)
 			loft("CoreBezel"..sign,{{-0.20,size*0.80,size*0.80},{-0.09,size,size},{0.09,size,size},{0.20,size*0.80,size*0.80}},
-				face,trim,Enum.Material.Metal,12)
+				face,coreTrim,Enum.Material.Metal,12)
 			loft("CoreStone"..sign,{{-0.08,size*0.70,size*0.70},{0,size*0.77,size*0.77},{0.13,size*0.45,size*0.45},{0.19,0.025,0.025}},
 				CFrame.new(0,y,sign*(z+0.15))*CFrame.Angles(sign*math.pi/2,0,0),P.Base,Enum.Material.Glass,12)
-			crystal("CoreGem"..sign,0,y,sign*(z+0.30),size*0.58,P.Energy,stage>=4)
+			crystal("CoreGem"..sign,0,y,sign*(z+0.30),size*0.58,P.Energy,rarityStage>=4)
 		end
 		if stage>=3 then
 			local span=if class=="Dagger" then 1.15 else if class=="Axe" then 1.48 else 1.75
@@ -352,6 +371,9 @@ local function buildWeapon(model,class,stage,frame,species,H,cache,appearance)
 		end
 		model:SetAttribute("SignatureKit",species.."Crest")
 	end
+	-- Effects follow ACTUAL rarity, not the delayed static shape.
+	-- Preserve the approved VFX ladder and Stage VI effects.
+	local stage=rarityStage
 	-- Effects live on attachments at the actual blade/head. No halos,
 	-- solid energy rings or permanent orbit geometry. Native particle
 	-- emitters animate on the client automatically; no frame-update loop.
