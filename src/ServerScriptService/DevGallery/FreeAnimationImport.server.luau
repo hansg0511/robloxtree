@@ -13,16 +13,16 @@ catalog.Name="DevFreeAnimationClips";catalog:SetAttribute("Status","Loading");ca
 -- insertion, purchase, or attempt to bypass playback permissions.
 local direct=Instance.new("Folder")
 direct.Name="Direct animation IDs";direct:SetAttribute("Status","Ready");direct.Parent=catalog
-local clip=Instance.new("Animation")
-clip.Name="4312743070";clip.AnimationId="rbxassetid://4312743070"
-clip:SetAttribute("Rig","Unknown");clip:SetAttribute("SourceId",4312743070)
-clip.Parent=direct
-direct:SetAttribute("ClipCount",1)
+local directIds={4312743070,4312738272}
+for _,id in ipairs(directIds) do
+	local clip=Instance.new("Animation")
+	clip.Name=tostring(id);clip.AnimationId="rbxassetid://"..id
+	clip:SetAttribute("Rig","Unknown");clip:SetAttribute("SourceId",id)
+	clip.Parent=direct
+end
+direct:SetAttribute("ClipCount",#directIds)
 local candidates={
-	{Id=8362844970,Name="Anim Dual Katana"},
-	{Id=3294125187,Name="Dual Spec Gamma"},
 	{Id=1056028080,Name="Dual Axes AzureWrath"},
-	{Id=4686896258,Name="Dual Wield Sword"},
 }
 local function copyPose(src,parent,budget)
 	if budget.Count>=24000 then error("Pose limit exceeded") end
