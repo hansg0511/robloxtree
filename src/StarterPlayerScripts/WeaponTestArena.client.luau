@@ -7,9 +7,10 @@ local Input=game:GetService("UserInputService")
 local TweenService=game:GetService("TweenService")
 local Debris=game:GetService("Debris")
 local Workspace=game:GetService("Workspace")
+local Geometry=require(game:GetService("ReplicatedStorage").Shared.MaterialGeometry)
 local player=Players.LocalPlayer
 local gui=Instance.new("ScreenGui");gui.Name="WeaponArenaControls";gui.ResetOnSpawn=false;gui.DisplayOrder=999;gui.Parent=player:WaitForChild("PlayerGui")
-local panel=Instance.new("Frame");panel.Size=UDim2.fromOffset(280,238);panel.Position=UDim2.new(0,14,1,-252)
+local panel=Instance.new("Frame");panel.Size=UDim2.fromOffset(300,302);panel.Position=UDim2.new(0,14,1,-316)
 panel.BackgroundColor3=Color3.fromRGB(29,39,36);panel.BackgroundTransparency=0.06;panel.BorderSizePixel=0;panel.Visible=false;panel.Parent=gui
 local corner=Instance.new("UICorner");corner.CornerRadius=UDim.new(0,9);corner.Parent=panel
 local function label(text,x,y,w,h,size)
@@ -23,32 +24,39 @@ local function button(text,x,y,w,h,fn)
 	local c=Instance.new("UICorner");c.CornerRadius=UDim.new(0,5);c.Parent=b
 	b.Activated:Connect(fn);return b
 end
-label("WEAPON VFX ARENA",8,6,264,22,15)
-local status=label("Choose a class and stage.",8,172,264,38,12)
-label("F or SWING · preview only",8,211,264,18,11)
+label("WEAPON VFX ARENA",8,6,284,22,15)
+local status=label("Choose a class and stage.",8,235,284,39,12)
+label("F or SWING · preview only",8,276,284,18,11)
+local sizeLabel=label("Weapon scale",8,114,284,20,12)
 local classes={"Dagger","Axe","Battlehammer"}
 local rarity={"I","II","III","IV","V","VI"}
 local class,stage="Axe",1
-local arena,weapon,trail,trail2,root,hand,shoulder,originalC0
+local arena,root
+local held={}
 local activeSwing=nil
-local scale=0.44
+local scalePresets={Geometry.WEAPON_MIN_SCALE,1,1.5,2,Geometry.WEAPON_MAX_SCALE}
+local scaleIndex=2
 local energy=Color3.fromRGB(255,119,187)
-local classButtons,stageButtons={},{}
+local classButtons,stageButtons,scaleButtons={},{},{}
 local configs={
-	Dagger={Duration=0.32,Reach=3.5,Trail=0.14,Width=0.58},
-	Axe={Duration=0.58,Reach=4.3,Trail=0.22,Width=0.85},
-	Battlehammer={Duration=0.78,Reach=4.7,Trail=0.28,Width=1.10},
+	Dagger={Duration=0.38,Trail=0.14,BaseScale=0.34},
+	Axe={Duration=0.58,Trail=0.22,BaseScale=0.44},
+	Battlehammer={Duration=0.78,Trail=0.28,BaseScale=0.44},
 }
 local function stopSwing()
-	if trail then trail.Enabled=false end
-	if trail2 then trail2.Enabled=false end
-	if shoulder and shoulder.Parent and originalC0 then shoulder.C0=originalC0 end
-	originalC0=nil;activeSwing=nil
+	for _,item in ipairs(held) do
+		for _,trail in ipairs(item.Trails) do trail.Enabled=false end
+		if item.Shoulder and item.Shoulder.Parent and item.OriginalC0 then
+			item.Shoulder.C0=item.OriginalC0
+		end
+		item.OriginalC0=nil
+	end
+	activeSwing=nil
 end
 local function clear()
 	stopSwing()
-	if weapon then weapon:Destroy() end
-	weapon=nil;trail=nil;trail2=nil;hand=nil;shoulder=nil;root=nil
+	for _,item in ipairs(held) do item.Weapon:Destroy() end
+	table.clear(held);root=nil
 end
 local function findArena()
 	local gallery=Workspace:FindFirstChild("DevTreeGallery")
@@ -63,28 +71,43 @@ local function findArena()
 	if math.abs(offset.X)>65 or math.abs(offset.Z)>49 or offset.Y< -5 or offset.Y>25 then return nil end
 	return a
 end
-local function heldFrame(t)
-	-- Anchor the grip at the actual hand, but author the swing direction
-	-- in player-root coordinates. This keeps the blade aimed forward
-	-- regardless of R6/R15 hand joint conventions.
+local function palmPosition(item)
+	-- The authored grip midpoint must coincide with the rig's actual
+	-- grip attachment, not a guessed offset in world coordinates.
+	local attachment=item.GripAttachment
+	if attachment and attachment.Parent==item.Hand then return attachment.WorldPosition end
+	local hand=item.Hand
+	local offset=if item.IsR6 then -hand.Size.Y*0.41 else -hand.Size.Y*0.08
+	return hand.CFrame:PointToWorldSpace(Vector3.new(0,offset,0))
+end
+local function heldFrame(item,t)
+	-- Local weapon Y is the long axis; +X is the axe cutting edge.
+	-- Make +X face away from the torso, and dagger +Y point forward.
+	-- Grip position always stays on the correct palm.
+	local side=item.Side
 	local axis,edge
-	if t==nil then
-		axis=Vector3.new(0.08,0.96,-0.27)
-		edge=Vector3.new(0,0,-1)
+	if class=="Dagger" then
+		local angle=if t==nil then side*0.30 else side*math.rad(58-116*t)
+		axis=Vector3.new(math.sin(angle),if t==nil then 0.27 else 0.16,-math.cos(angle))
+		edge=Vector3.new(side,0,0)
 	elseif class=="Battlehammer" then
-		local angle=math.rad(-35+155*t)
-		axis=Vector3.new(0,math.cos(angle),-math.sin(angle))
-		edge=Vector3.new(0,-math.sin(angle),-math.cos(angle))
+		local angle=if t==nil then math.rad(12) else math.rad(-25+135*t)
+		axis=Vector3.new(0.10,math.cos(angle),-math.sin(angle))
+		edge=Vector3.new(0,0,-1)
 	else
-		local angle=math.rad(if class=="Axe" then 95-190*t else 50-100*t)
-		axis=Vector3.new(math.sin(angle),if class=="Axe" then 0.24 else 0.10,-math.cos(angle))
-		edge=Vector3.new(-math.cos(angle),0,-math.sin(angle))
+		local angle=if t==nil then math.rad(12) else math.rad(66-132*t)
+		axis=Vector3.new(math.sin(angle)*0.88,if t==nil then 0.96 else 0.52,-(if t==nil then 0.25 else math.cos(angle)*0.72))
+		edge=Vector3.new(0,0,-1)
 	end
 	local y=root.CFrame:VectorToWorldSpace(axis.Unit)
 	local x=root.CFrame:VectorToWorldSpace(edge)
-	x=(x-y*x:Dot(y)).Unit
-	local gripPosition=hand.CFrame:PointToWorldSpace(Vector3.new(0,-0.12,-0.04))
-	return CFrame.fromMatrix(gripPosition,x,y,x:Cross(y))
+	local projected=x-y*x:Dot(y)
+	if projected.Magnitude<0.001 then
+		x=root.CFrame.RightVector
+		projected=x-y*x:Dot(y)
+	end
+	x=projected.Unit
+	return CFrame.fromMatrix(palmPosition(item),x,y,x:Cross(y))
 end
 local function addTrail(anchor,a,b,secondary)
 	local at0=Instance.new("Attachment");at0.Position=a;at0.Parent=anchor
@@ -98,43 +121,66 @@ local function addTrail(anchor,a,b,secondary)
 	t.WidthScale=NumberSequence.new({NumberSequenceKeypoint.new(0,1),NumberSequenceKeypoint.new(1,0.12)})
 	t.Parent=anchor;return t
 end
+local function makeHeld(source,grip,character,side)
+	local sideName=if side==1 then "Right" else "Left"
+	local hand=character:FindFirstChild(sideName.."Hand") or character:FindFirstChild(sideName.." Arm")
+	if not hand or not hand:IsA("BasePart") then return nil end
+	local gripAttachment=hand:FindFirstChild(sideName.."GripAttachment")
+	if not gripAttachment or not gripAttachment:IsA("Attachment") then gripAttachment=nil end
+	local shoulder
+	for _,p in ipairs(character:GetDescendants()) do
+		if p:IsA("Motor6D") and (p.Name==sideName.."Shoulder" or p.Name==sideName.." Shoulder") then shoulder=p;break end
+	end
+	local item={Hand=hand,Side=side,GripAttachment=gripAttachment,IsR6=hand.Name==sideName.." Arm",Shoulder=shoulder,Trails={}}
+	local weapon=source:Clone();weapon.Name="LocalArenaWeapon_"..sideName
+	-- An invisible PrimaryPart at the original grip is the authoritative
+	-- pivot before scale or movement. Avoid depending on cloned
+	-- WorldPivot offsets or a model bounding-box center.
+	local anchor=Instance.new("Part");anchor.Name="GripPivot";anchor.Size=Vector3.new(0.1,0.1,0.1)
+	anchor.Transparency=1;anchor.Anchored=true;anchor.CanCollide=false;anchor.CanTouch=false;anchor.CanQuery=false
+	anchor.CastShadow=false;anchor.CFrame=grip;anchor.Parent=weapon
+	weapon.PrimaryPart=anchor
+	for _,p in ipairs(weapon:GetDescendants()) do
+		if p:IsA("BasePart") then p.Anchored=true;p.CanCollide=false;p.CanTouch=false;p.CanQuery=false
+		elseif p:IsA("ParticleEmitter") or p:IsA("PointLight") then p.Enabled=p:GetAttribute("ArenaOriginalEnabled")==true end
+	end
+	local scale=configs[class].BaseScale*scalePresets[scaleIndex]
+	weapon:ScaleTo(scale)
+	item.Weapon=weapon;item.Anchor=anchor
+	local a,b
+	if class=="Dagger" then a=Vector3.new(0,2.45,0);b=Vector3.new((stage-1)*0.23,6.40+(stage-1)*0.32,0)
+	elseif class=="Axe" then a=Vector3.new(0.65,4.175,0);b=Vector3.new(if stage==1 then 2.65 else 2.92+(stage-1)*0.20,4.175,0)
+	else a=Vector3.new(1.25,4.5,0);b=Vector3.new(2.50+(stage-1)*0.19,4.5,0) end
+	item.ContactA=a*scale;item.ContactB=b*scale
+	if stage>=2 then
+		table.insert(item.Trails,addTrail(anchor,item.ContactA,item.ContactB,false))
+		if stage>=5 then
+			table.insert(item.Trails,addTrail(anchor,(a-Vector3.new(0.10,0.10,0))*scale,(b+Vector3.new(0.12,0.15,0))*scale,true))
+		end
+	end
+	weapon:PivotTo(heldFrame(item));weapon.Parent=Workspace
+	return item
+end
 local function equip()
 	clear()
 	if not arena then return end
 	local racks=arena:FindFirstChild("PreviewWeapons")
 	local source=racks and racks:FindFirstChild(class.."_"..stage)
 	local character=player.Character
-	hand=character and (character:FindFirstChild("RightHand") or character:FindFirstChild("Right Arm"))
 	root=character and character:FindFirstChild("HumanoidRootPart")
-	if not source or not hand or not root then status.Text="Preview not ready.";return end
-	for _,p in ipairs(character:GetDescendants()) do
-		if p:IsA("Motor6D") and (p.Name=="RightShoulder" or p.Name=="Right Shoulder") then shoulder=p;break end
-	end
+	if not source or not root then status.Text="Preview not ready.";return end
 	local grip=source:GetAttribute("ArenaGripFrame")
 	if typeof(grip)~="CFrame" then status.Text="Missing preview grip.";return end
-	weapon=source:Clone();weapon.Name="LocalArenaWeapon";weapon.WorldPivot=grip
-	for _,p in ipairs(weapon:GetDescendants()) do
-		if p:IsA("BasePart") then p.Anchored=true;p.CanCollide=false;p.CanTouch=false;p.CanQuery=false
-		elseif p:IsA("ParticleEmitter") or p:IsA("PointLight") then p.Enabled=p:GetAttribute("ArenaOriginalEnabled")==true end
+	for _,side in ipairs(if class=="Dagger" then {1,-1} else {1}) do
+		local item=makeHeld(source,grip,character,side)
+		if not item then clear();status.Text="Waiting for grip attachment.";return end
+		table.insert(held,item)
 	end
-	weapon:ScaleTo(scale)
-	local anchor=Instance.new("Part");anchor.Name="TrailAnchor";anchor.Size=Vector3.new(0.1,0.1,0.1)
-	anchor.Transparency=1;anchor.Anchored=true;anchor.CanCollide=false;anchor.CanTouch=false;anchor.CanQuery=false;anchor.CFrame=grip;anchor.Parent=weapon
-	-- Real blade positions relative to grip, scaled with the held mesh.
-	local a,b
-	if class=="Dagger" then a=Vector3.new(0,2.45,0);b=Vector3.new((stage-1)*0.23,6.40+(stage-1)*0.32,0)
-	elseif class=="Axe" then a=Vector3.new(0.65,4.175,0);b=Vector3.new(if stage==1 then 2.65 else 2.92+(stage-1)*0.20,4.175,0)
-	else a=Vector3.new(1.25,4.5,0);b=Vector3.new(2.50+(stage-1)*0.19,4.5,0) end
-	-- The helper stores local contact sites even for Stage I (no trail).
-	anchor:SetAttribute("ContactA",a*scale);anchor:SetAttribute("ContactB",b*scale)
-	if stage>=2 then
-		trail=addTrail(anchor,a*scale,b*scale,false)
-		if stage>=5 then trail2=addTrail(anchor,(a-Vector3.new(0.10,0.10,0))*scale,(b+Vector3.new(0.12,0.15,0))*scale,true) end
-	end
-	weapon:PivotTo(heldFrame());weapon.Parent=Workspace
 	for name,bn in pairs(classButtons) do bn.BackgroundColor3=if name==class then Color3.fromRGB(83,137,93) else Color3.fromRGB(62,91,72) end
 	for i,bn in pairs(stageButtons) do bn.BackgroundColor3=if i==stage then Color3.fromRGB(83,137,93) else Color3.fromRGB(62,91,72) end
-	status.Text=class.." · Stage "..rarity[stage].." · "..(if stage==1 then "physical impact only" else "swing trail enabled")
+	for i,bn in pairs(scaleButtons) do bn.BackgroundColor3=if i==scaleIndex then Color3.fromRGB(83,137,93) else Color3.fromRGB(62,91,72) end
+	sizeLabel.Text=("Scale %.2fx · relative to normal"):format(scalePresets[scaleIndex])
+	status.Text=(if class=="Dagger" then "Dual daggers" else class).." · Stage "..rarity[stage].." · "..(if stage==1 then "physical impact only" else "swing trail enabled")
 end
 local function impact(position,ground)
 	local p=Instance.new("Part");p.Name="LocalArenaImpact";p.Size=Vector3.new(0.1,0.1,0.1);p.CFrame=CFrame.new(position)
@@ -176,44 +222,50 @@ local function impact(position,ground)
 	end
 	Debris:AddItem(p,1.0)
 end
-local function tryHit()
-	if not activeSwing or activeSwing.Hit or not weapon or not arena then return end
+local function tryHit(item)
+	if not activeSwing or item.Hit or not arena then return end
 	local folder=arena:FindFirstChild("ArenaTargets")
-	local anchor=weapon:FindFirstChild("TrailAnchor")
-	if not folder or not anchor then return end
-	local a=anchor.CFrame:PointToWorldSpace(anchor:GetAttribute("ContactA"))
-	local b=anchor.CFrame:PointToWorldSpace(anchor:GetAttribute("ContactB"))
+	if not folder then return end
+	local a=item.Anchor.CFrame:PointToWorldSpace(item.ContactA)
+	local b=item.Anchor.CFrame:PointToWorldSpace(item.ContactB)
 	for _,dummy in ipairs(folder:GetChildren()) do
 		local trunk=dummy:FindFirstChild("ContactTrunk")
 		if not trunk or not trunk:GetAttribute("ArenaDummy") then continue end
 		local c=trunk.Position
-		local offset=c-root.Position
-		-- Preview-only contact envelope in front of player, not a live
-		-- damage calculation. Also sample the actual swept blade segment.
-		local flat=Vector3.new(offset.X,0,offset.Z)
-		if flat.Magnitude>configs[class].Reach+1.4 or flat:Dot(root.CFrame.LookVector)<0.25 then continue end
+		-- Derive contact bounds from the scaled mesh segment instead of
+		-- imposing a fixed range cap that breaks giant preview weapons.
+		local flat=Vector3.new(c.X-root.Position.X,0,c.Z-root.Position.Z)
+		if flat:Dot(root.CFrame.LookVector)<0.25 then continue end
 		local hit
-		for i=0,8 do
-			local q=a:Lerp(b,i/8)
+		local samples=math.max(8,math.ceil((b-a).Magnitude/0.25))
+		for i=0,samples do
+			local q=a:Lerp(b,i/samples)
 			local horizontal=Vector3.new(q.X-c.X,0,q.Z-c.Z)
 			if horizontal.Magnitude<=1.7 and math.abs(q.Y-c.Y)<=3.6 then hit=q;break end
 		end
 		if hit then
-			activeSwing.Hit=true;impact(hit,Vector3.new(c.X,c.Y-3.5,c.Z))
+			item.Hit=true;activeSwing.Hits+=1;impact(hit,Vector3.new(c.X,c.Y-3.5,c.Z))
 			status.Text=class.." · contact! Stage "..rarity[stage]
 			return
 		end
 	end
 end
 local function swing()
-	if not panel.Visible or not weapon or activeSwing or not hand or not hand.Parent then return end
-	originalC0=shoulder and shoulder.C0 or nil
-	activeSwing={Start=os.clock(),Hit=false};status.Text="Swinging..."
+	if not panel.Visible or #held==0 or activeSwing then return end
+	for _,item in ipairs(held) do
+		if not item.Hand.Parent then return end
+		item.OriginalC0=item.Shoulder and item.Shoulder.C0 or nil
+		item.Hit=false
+	end
+	activeSwing={Start=os.clock(),Hits=0};status.Text="Swinging..."
 end
-for i,name in ipairs(classes) do classButtons[name]=button(name,8+(i-1)*89,35,85,32,function() class=name;equip() end) end
-for i,name in ipairs(rarity) do stageButtons[i]=button(name,8+(i-1)*44,76,40,30,function() stage=i;equip() end) end
-button("SWING  [F]",8,119,176,43,swing)
-button("RESET",190,119,82,43,function() equip() end)
+for i,name in ipairs(classes) do classButtons[name]=button(name,8+(i-1)*96,35,92,32,function() class=name;equip() end) end
+for i,name in ipairs(rarity) do stageButtons[i]=button(name,8+(i-1)*48,76,44,30,function() stage=i;equip() end) end
+for i,value in ipairs(scalePresets) do
+	scaleButtons[i]=button(("%.2gx"):format(value),8+(i-1)*57,140,53,29,function() scaleIndex=i;equip() end)
+end
+button("SWING  [F]",8,183,190,43,swing)
+button("RESET",204,183,88,43,function() scaleIndex=2;equip() end)
 local inputConnection=Input.InputBegan:Connect(function(input,processed)
 	if not processed and input.KeyCode==Enum.KeyCode.F and not Input:GetFocusedTextBox() then swing() end
 end)
@@ -224,30 +276,37 @@ local renderConnection=RunService.RenderStepped:Connect(function()
 		lastCheck=now
 		local found=findArena()
 		if found~=arena then clear();arena=found;panel.Visible=found~=nil;if found then equip() end end
-		if arena and not weapon then equip() end
+		if arena and #held==0 then equip() end
 	end
-	if not weapon then return end
-	if not arena or not hand or not hand.Parent or not root or not root.Parent then clear();return end
+	if #held==0 then return end
+	if not arena or not root or not root.Parent then clear();return end
+	for _,item in ipairs(held) do if not item.Hand.Parent then clear();return end end
 	if activeSwing then
-		local t=math.clamp((now-activeSwing.Start)/configs[class].Duration,0,1)
-		local motion=math.sin(math.pi*t)
-		-- Different local procedural windup/release arcs. These are
-		-- placeholders, not uploaded character animation assets.
-		local yaw=if class=="Axe" then math.rad(-80+160*t) else math.rad(-25+50*t)
-		local pitch=if class=="Battlehammer" then math.rad(-125+175*t) else math.rad(-65+95*t)
-		if shoulder and originalC0 then
-			shoulder.C0=originalC0*CFrame.Angles(pitch*motion,yaw*motion,math.rad(18)*motion)
+		local finished=true
+		for _,item in ipairs(held) do
+			local delay=if class=="Dagger" and item.Side==-1 then 0.10 else 0
+			local t=math.clamp((now-activeSwing.Start-delay)/configs[class].Duration,0,1)
+			if t<1 then finished=false end
+			local motion=math.sin(math.pi*t)
+			-- Staggered mirrored arm poses for twin daggers; both grips
+			-- remain attached to the respective hands throughout.
+			local yaw=if class=="Axe" then math.rad(-80+160*t) else item.Side*math.rad(-25+50*t)
+			local pitch=if class=="Battlehammer" then math.rad(-125+175*t) else math.rad(-65+95*t)
+			if item.Shoulder and item.OriginalC0 then
+				item.Shoulder.C0=item.OriginalC0*CFrame.Angles(pitch*motion,yaw*motion,item.Side*math.rad(18)*motion)
+			end
+			item.Weapon:PivotTo(heldFrame(item,if t>0 and t<1 then t else nil))
+			local release=t>0.20 and t<0.83
+			for _,trail in ipairs(item.Trails) do trail.Enabled=release end
+			if release then tryHit(item) end
 		end
-		weapon:PivotTo(heldFrame(t))
-		local release=t>0.20 and t<0.83
-		if trail then trail.Enabled=release end
-		if trail2 then trail2.Enabled=release end
-		if release then tryHit() end
-		if t>=1 then
-			local hit=activeSwing.Hit;stopSwing()
-			status.Text=if hit then "Contact · swing again" else "Miss · move closer and face the trunk"
+		if finished then
+			local hits=activeSwing.Hits;stopSwing()
+			status.Text=if hits>0 then ("Contact (%d) · swing again"):format(hits) else "Miss · move closer and face the trunk"
 		end
-	else weapon:PivotTo(heldFrame()) end
+	else
+		for _,item in ipairs(held) do item.Weapon:PivotTo(heldFrame(item)) end
+	end
 end)
 local characterConnection=player.CharacterRemoving:Connect(function() clear();arena=nil;panel.Visible=false end)
 script.Destroying:Connect(function()

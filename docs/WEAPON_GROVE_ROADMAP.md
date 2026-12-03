@@ -73,6 +73,8 @@
 
 **Interactive weapon arena / tabbed navigator:** prototype class/stage selection, local held Candybark models, F or Swing, rarity-scaled trails (none at Stage I), dummy contact and class-scaled physical/magical impact. Placeholder procedural swing poses for visual tuning, not production combat/equip animations. Categorize existing gallery destinations by lab; keep both worlds and previous static galleries. Studio test before live integration. Future dye feature remains separate from weapon stats.
 
+**Arena iteration:** actual rig grip attachment positioning with explicit pivot, outward blade orientation, two independently held daggers, size presets spanning existing 0.75–2.5 multiplier bounds. Keep accepted navigation tabs. Scale contact/trail sites along with held models; visual-only test, no production gameplay changes.
+
 This is the recommended next visual sequence, not approval of any particular Bamboo palette, geometry or new species design. The existing Forest 2 Bamboo and Forest 3 Oak gameplay remain unchanged. No economy, balance, progression or production changes in this documentation checkpoint. Previous gameplay checkpoints below retain their original scope; visual review does not constitute a full Studio regression pass.
 
 ## Current economy and progression checkpoint — 2026-11-28
