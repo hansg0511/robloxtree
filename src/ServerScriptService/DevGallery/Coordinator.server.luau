@@ -876,6 +876,16 @@ local function refreshNavigation()
 				gallery:GetAttribute("CandybarkMeshTeleportCFrame"),gallery:GetAttribute("CandybarkMeshFocusPosition"),
 				"MeshCandybarkForest","Candybark · playful matte woodland")
 		end
+		if LABS.Weapons == true and gallery:GetAttribute("WeaponLabReady")==true then
+			local lab=gallery:FindFirstChild("ModularWeaponLab")
+			for _,spec in ipairs({{"WeaponBrick","WEAPONS · BRICK","ModularWeaponBrick"},{"WeaponMesh","WEAPONS · MESH","ModularWeaponMesh"}}) do
+				local hall=lab and lab:FindFirstChild(spec[3])
+				if hall and hall:GetAttribute("BuildStatus")=="Ready" then
+					addRootEntry(wanted,spec[1],spec[2],"Weapons",hall:GetAttribute("NavigationDestinationCFrame"),
+						hall:GetAttribute("NavigationFocusPosition"),spec[3],"Iron · 3 classes · 4 woods + mixed recipe")
+				end
+			end
+		end
 		if LABS.Archive == true and gallery:GetAttribute("ArchiveLabReady") == true then
 			local studiesEnabled = ARCHIVE_CONFIG.TreeStudies == true
 			local studiesReady = studiesEnabled and gallery:GetAttribute("TreeStudiesArchiveReady") == true
@@ -1040,6 +1050,33 @@ if LABS.Forest == true then
 	end)
 else
 	disableForestLab(builtGallery)
+end
+
+-- Independent Studio-only weapon study; no change to existing forest schema.
+if LABS.Weapons==true then
+	task.spawn(function()
+		local existing=builtGallery:FindFirstChild("ModularWeaponLab")
+		if existing and not isOwned(existing,"Weapons") then
+			warn("[DevGalleryCoordinator] Weapon lab is owned by another system")
+			return
+		end
+		if existing then existing:Destroy() end
+		builtGallery:SetAttribute("WeaponLabReady",false)
+		local ok,result=pcall(function()
+			local module=require(script.Parent:WaitForChild("ModularWeaponStudy",10))
+			return module.Build(builtGallery,Config.Origin+Vector3.new(-180,-0.5,220))
+		end)
+		if ok and result and result:GetAttribute("BuildStatus")=="Ready" then
+			builtGallery:SetAttribute("WeaponLabReady",true)
+		else
+			warn("[DevGalleryCoordinator] Weapon study unavailable: "..tostring(result))
+		end
+		scheduleNavigationRefresh()
+	end)
+else
+	local existing=builtGallery:FindFirstChild("ModularWeaponLab")
+	if existing and isOwned(existing,"Weapons") then existing:Destroy() end
+	builtGallery:SetAttribute("WeaponLabReady",nil)
 end
 
 scheduleNavigationRefresh()

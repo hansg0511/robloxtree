@@ -53,6 +53,8 @@
 
 **Candybark paired study (schema 27):** next gallery stop after Oak; ten striped-wood/oversized wrapped-candy crown trees, four controlled palettes, mint terrain, fallen sweets and candy flowers, shared brick/mesh composition and connected brick corridor. Existing studded tree rule and integer checker grid preserved. Candidate order, live species and balance unchanged; Studio review pending.
 
+**Modular weapons first study:** user switches focus from forests to weapon design. Independent Studio Weapon Lab compares 3 current classes × 4 pure wood kits plus mixed-component example × 2 surface styles, fixed Iron head by class. Existing inventory currently resolves experimental weapons to legacy Tool templates; do not migrate production equip or recipes yet. Existing log-volume scale, combat, forging, progression and persistence unchanged. Next: visual review, then decide component mapping for mixed recipes and class socket constraints, and integrate only approved appearance standards. World theme/order, Candybark larger path curve and centrepiece remain open.
+
 This is the recommended next visual sequence, not approval of any particular Bamboo palette, geometry or new species design. The existing Forest 2 Bamboo and Forest 3 Oak gameplay remain unchanged. No economy, balance, progression or production changes in this documentation checkpoint. Previous gameplay checkpoints below retain their original scope; visual review does not constitute a full Studio regression pass.
 
 ## Current economy and progression checkpoint — 2026-11-28

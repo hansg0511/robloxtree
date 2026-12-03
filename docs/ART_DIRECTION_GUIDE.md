@@ -107,6 +107,10 @@ User wants every Brick World tree to read as studded, including future playful/b
 
 User approves Oak appearance and asks for Candybark next. First stronger playful woodland concept: ten gallery-only trees, two thick striped harvest-wood sections, three wrapped-candy crown lobes, chunky central bonbon, four curated strawberry/lavender/mint/honey palettes. Brick primary trunks and crowns use existing chamfer stud/inlet mesh treatment with native fallback; matte mesh shares dimensions, positions, colours and dressing. Mint checker floor/terraces use the same integer stud lattice, optional palette override leaves existing forests unchanged. Warm dirt, approved flat pebbles, varied low terraces, oversized fallen sweets, candy flowers and coordinated shrubs/rocks; no new water. Extend brick route from Oak; separate mesh comparison. Candybark is next gallery stop only; final species order and gameplay unchanged. Studio review pending.
 
+### Modular weapon appearance — first paired study
+
+User pauses further forest development to establish modular weapon identity across Dagger, Axe and Battlehammer (not axes alone). First visual-only lab: identical Iron striking components within each class; four wood kits (Sapwood, Bamboo, Oak, Candybark) and a mixed Candybark shaft/Bamboo grip/Oak pommel example for each class, compared in brick and matte styles. Class socket definitions control proportions; wood-specific geometry controls shaft, grip and pommel, with matching stud/inlet wood relief in brick. Thirty total display models, no Tools or changes to live crafting/equip/stats. These are candidate appearances and illustrative material-slot assignments, not an approved dominant-species algorithm. World themes and Candybark fountain/path revision remain open; no final world lineup locked. Review geometry, hand-scale proportions, grip clearance, surfaces and class readability in Studio before designing production sockets and persistence.
+
 Historical notes below are retained for provenance; this current checkpoint supersedes conflicting visual experiment descriptions.
 
 ## 2. Visual grammar

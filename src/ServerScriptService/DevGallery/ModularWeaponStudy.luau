@@ -1,0 +1,252 @@
+-- Studio-only modular weapon appearance comparison. No Tools, inventory,
+-- recipes or gameplay changes. Class sockets and species kits are separate.
+local RunService=game:GetService("RunService")
+local T=require(script.Parent.BambooForestStudy).GalleryTerrain
+local Chamfer=require(script.Parent.ChamferedSapwoodStudy)
+local Kit=require(script.Parent.Parent.WorldLayout.ForestBuildingKit)
+local Lab={}
+local IRON=Color3.fromRGB(112,125,141)
+local EDGE=Color3.fromRGB(203,216,226)
+local DARK=Color3.fromRGB(70,81,94)
+local FLOOR=Color3.fromRGB(61,70,79)
+local STAND=Color3.fromRGB(88,98,111)
+local FACES={"TopSurface","BottomSurface","LeftSurface","RightSurface","FrontSurface","BackSurface"}
+local SPECIES={
+	Sapwood={Bark=Color3.fromRGB(176,115,63),Accent=Color3.fromRGB(224,169,95),Dark=Color3.fromRGB(119,75,42)},
+	Bamboo={Bark=Color3.fromRGB(138,181,67),Accent=Color3.fromRGB(203,221,105),Dark=Color3.fromRGB(85,130,51)},
+	Oak={Bark=Color3.fromRGB(128,82,48),Accent=Color3.fromRGB(189,132,75),Dark=Color3.fromRGB(91,56,39)},
+	Candybark={Bark=Color3.fromRGB(213,91,132),Accent=Color3.fromRGB(255,229,186),Dark=Color3.fromRGB(151,73,112),Bonbon=Color3.fromRGB(255,203,94)},
+}
+-- Display units: deliberately enlarged to make surface geometry readable.
+-- Y is the shaft axis, Z is depth. Class-specific socket heights, grip
+-- spans and striking components are independent of the selected wood.
+local CLASSES={
+	Dagger={Length=3.4,Width=0.76,Grip=1.9,HeadY=3.4,Socket=0.86},
+	Axe={Length=6.1,Width=0.86,Grip=2.0,HeadY=5.62,Socket=1.12},
+	Battlehammer={Length=7.3,Width=1.08,Grip=2.55,HeadY=6.90,Socket=1.35},
+}
+local ORDER={"Dagger","Axe","Battlehammer"}
+local ROWS={
+	{Label="SAPWOOD",Primary="Sapwood",Grip="Sapwood",Pommel="Sapwood"},
+	{Label="BAMBOO",Primary="Bamboo",Grip="Bamboo",Pommel="Bamboo"},
+	{Label="OAK",Primary="Oak",Grip="Oak",Pommel="Oak"},
+	{Label="CANDYBARK",Primary="Candybark",Grip="Candybark",Pommel="Candybark"},
+	{Label="MIXED · CANDY / BAMBOO / OAK",Primary="Candybark",Grip="Bamboo",Pommel="Oak"},
+}
+local function mark(model)
+	model:SetAttribute("DevOnly",true)
+	model:SetAttribute("VisualOnly",true)
+	model:SetAttribute("NonHarvestable",true)
+end
+local function piece(parent,name,size,frame,color,role,brick,cache)
+	local stub={Name=name,Size=size,CFrame=frame,CastShadow=true}
+	local ok,p=pcall(Chamfer.CreatePart,stub,Vector3.zero,color,role,brick,cache)
+	if not ok then
+		p=T.Block(parent,name,size,frame,color,false,if brick and role=="Trunk" then "Bark" elseif brick and role=="Leaf" then "Leaf" else nil)
+		parent:SetAttribute("NativeFallback",true)
+	else p.Parent=parent end
+	mark(p)
+	p:SetAttribute("AppearanceRole",role)
+	return p
+end
+-- A closed faceted blade silhouette, extruded from the XY outline by
+-- reusing the terrain polygon prism helper and turning it upright.
+local function plate(parent,name,outline,frame,thickness,color)
+	local folder=T.Folder(parent,name)
+	Kit.PolygonLayer(folder,name,outline,Vector3.zero,-thickness/2,thickness/2,color,false)
+	local rot=frame*CFrame.Angles(math.pi/2,0,0)
+	for _,p in ipairs(folder:GetDescendants()) do
+		if p:IsA("BasePart") then
+			p.CFrame=rot*p.CFrame
+			p.Material=Enum.Material.Plastic
+			p.Reflectance=0
+			for _,face in ipairs(FACES) do p[face]=Enum.SurfaceType.Smooth end
+			T.Mark(p,false)
+			mark(p)
+		end
+	end
+	return folder
+end
+local function makeHead(model,class,s,frame,cache)
+	local function metal(name,size,localFrame,color)
+		return piece(model,name,size,frame*localFrame,color,"Detail",false,cache)
+	end
+	local y=s.HeadY
+	if class=="Dagger" then
+		-- Tip points up. Broad guard keeps the hand below the blade.
+		plate(model,"IronDaggerBlade",{{-0.68,0},{0.68,0},{0.60,-3.15},{0,-4.0},{-0.60,-3.15}},
+			frame*CFrame.new(0,y,0),0.37,IRON)
+		plate(model,"DaggerEdgeLeft",{{-0.68,0},{-0.45,0},{-0.39,-3.1},{0,-4.0},{-0.60,-3.15}},
+			frame*CFrame.new(0,y,0.012),0.39,EDGE)
+		plate(model,"DaggerEdgeRight",{{0.45,0},{0.68,0},{0.60,-3.15},{0,-4.0},{0.39,-3.1}},
+			frame*CFrame.new(0,y,0.012),0.39,EDGE)
+		metal("IronGuard",Vector3.new(2.05,0.35,0.81),CFrame.new(0,y,0),DARK)
+	elseif class=="Axe" then
+		-- One broad blade, narrow eye and an obvious bright cutting edge.
+		metal("IronEye",Vector3.new(1.35,1.36,1.18),CFrame.new(0,y,0),DARK)
+		plate(model,"IronAxeNeck",{{0.25,-0.48},{1.05,-0.85},{1.05,0.85},{0.25,0.48}},frame*CFrame.new(0,y,0),0.73,IRON)
+		plate(model,"IronAxeBlade",{{1.05,-0.85},{2.52,-1.50},{3.02,-0.72},{3.02,0.72},{2.52,1.50},{1.05,0.85}},
+			frame*CFrame.new(0,y,0),0.73,IRON)
+		plate(model,"AxeCuttingEdgeMiddle",{{2.77,-0.72},{3.02,-0.72},{3.02,0.72},{2.77,0.72}},
+			frame*CFrame.new(0,y,0),0.76,EDGE)
+		for _,sign in ipairs({-1,1}) do
+			plate(model,"AxeCuttingEdgeTip",{{2.45,sign*1.46},{2.52,sign*1.50},{3.02,sign*0.72},{2.77,sign*0.72}},
+				frame*CFrame.new(0,y,0),0.76,EDGE)
+		end
+		metal("AxeBackPoll",Vector3.new(0.75,1.18,0.96),CFrame.new(-0.94,y,0),IRON)
+	else
+		-- Twin large blunt faces; recognizable hammer even in silhouette.
+		metal("HammerEye",Vector3.new(1.58,1.8,1.48),CFrame.new(0,y,0),DARK)
+		metal("IronHammerBody",Vector3.new(4.45,2.35,1.9),CFrame.new(0,y,0),IRON)
+		for _,sign in ipairs({-1,1}) do
+			metal("HammerReinforcement",Vector3.new(0.38,2.60,2.14),CFrame.new(sign*1.82,y,0),DARK)
+			metal("HammerStrikeFace",Vector3.new(0.48,2.75,2.25),CFrame.new(sign*2.24,y,0),EDGE)
+		end
+	end
+end
+local function makeWood(model,class,s,row,frame,brick,cache)
+	local primary,grip,pommel=SPECIES[row.Primary],SPECIES[row.Grip],SPECIES[row.Pommel]
+	local w,L,g=s.Width,s.Length,s.Grip
+	local function wood(name,size,localFrame,color,role)
+		return piece(model,name,size,frame*localFrame,color,role or "Detail",brick,cache)
+	end
+	-- Every shaft has one continuous structural wood core; species motifs
+	-- occupy the same socket envelope and do not change class identity.
+	wood("PrimaryShaft",Vector3.new(w,L,w),CFrame.new(0,L/2,0),primary.Bark,"Trunk")
+	if row.Primary=="Sapwood" then
+		wood("SapwoodSpine",Vector3.new(w*0.23,L*0.72,0.08),CFrame.new(0,L*0.55,-w/2),primary.Accent)
+	elseif row.Primary=="Bamboo" then
+		for i=1,3 do
+			local y=g+(L-g)*i/4
+			wood("BambooNode",Vector3.new(w*1.23,0.17,w*1.23),CFrame.new(0,y,0),primary.Dark)
+			wood("BambooNodeHighlight",Vector3.new(w*1.20,0.10,w*1.20),CFrame.new(0,y+0.11,0),primary.Accent)
+		end
+	elseif row.Primary=="Oak" then
+		wood("OakUpperShaft",Vector3.new(w*1.17,(L-g)*0.74,w*1.17),CFrame.new(0,g+(L-g)*0.50,0),primary.Bark,"Trunk")
+		for _,sign in ipairs({-1,1}) do
+			wood("OakBarkRidge",Vector3.new(0.13,(L-g)*0.62,w*0.23),CFrame.new(sign*w*0.55,g+(L-g)*0.48,0),primary.Dark)
+		end
+	else
+		-- Cream bands wrap the pink harvest wood, without covering all studs.
+		for i=1,4 do
+			local y=g+(L-g)*i/5
+			wood("CandyStripe",Vector3.new(w*1.12,0.19,w*1.12),CFrame.new(0,y,0),primary.Accent)
+		end
+		-- Crown-inspired bonbon ornaments flank the collar, not the grip.
+		for _,sign in ipairs({-1,1}) do
+			wood("CandyCollarBonbon",Vector3.new(w*0.52,0.57,w*0.57),CFrame.new(sign*w*0.71,L-0.65,0)*CFrame.Angles(0,0,sign*0.22),primary.Bonbon,"Leaf")
+		end
+	end
+	-- Secondary species occupies a real component, not an arbitrary tint.
+	wood("GripCore",Vector3.new(w*1.17,g,w*1.17),CFrame.new(0,g/2,0),grip.Dark,"Trunk")
+	local n=if row.Grip=="Bamboo" then 3 else 4
+	for i=1,n do
+		local y=g*i/(n+1)
+		wood("GripBand",Vector3.new(w*1.23,0.13,w*1.23),CFrame.new(0,y,0),grip.Accent)
+	end
+	wood("UpperCollar",Vector3.new(s.Socket,0.29,s.Socket),CFrame.new(0,L-0.35,0),primary.Dark)
+	if row.Pommel=="Candybark" then
+		wood("BonbonPommel",Vector3.new(w*1.55,0.69,w*1.45),CFrame.new(0,-0.35,0)*CFrame.Angles(0,0.35,0),pommel.Bonbon,"Leaf")
+		for _,sign in ipairs({-1,1}) do
+			wood("PommelWrapper",Vector3.new(w*0.47,0.42,w*0.63),CFrame.new(sign*w*0.88,-0.35,0)*CFrame.Angles(0,0,sign*0.32),pommel.Accent)
+		end
+	elseif row.Pommel=="Bamboo" then
+		wood("BambooEndNode",Vector3.new(w*1.42,0.42,w*1.42),CFrame.new(0,-0.21,0),pommel.Accent,"Trunk")
+	elseif row.Pommel=="Oak" then
+		wood("OakCounterweight",Vector3.new(w*1.50,0.55,w*1.50),CFrame.new(0,-0.275,0),pommel.Bark,"Trunk")
+		wood("OakEndGrain",Vector3.new(w*1.18,0.08,w*1.18),CFrame.new(0,-0.59,0),pommel.Accent)
+	else
+		wood("SapwoodPommel",Vector3.new(w*1.30,0.40,w*1.30),CFrame.new(0,-0.20,0),pommel.Bark,"Trunk")
+	end
+end
+local function sign(parent,name,position,words,width)
+	local p=T.Block(parent,name,Vector3.new(width,1.12,0.22),CFrame.new(position),Color3.fromRGB(38,46,55),false)
+	local gui=Instance.new("SurfaceGui")
+	gui.Face=Enum.NormalId.Back
+	gui.SizingMode=Enum.SurfaceGuiSizingMode.PixelsPerStud
+	gui.PixelsPerStud=44
+	gui.Parent=p
+	local label=Instance.new("TextLabel")
+	label.Size=UDim2.fromScale(1,1)
+	label.BackgroundTransparency=1
+	label.Font=Enum.Font.GothamBold
+	label.Text=words
+	label.TextColor3=Color3.fromRGB(241,235,218)
+	label.TextScaled=true
+	label.Parent=gui
+	return p
+end
+local function buildHall(root,center,brick,cache)
+	local hall=Instance.new("Model")
+	hall.Name=if brick then "ModularWeaponBrick" else "ModularWeaponMesh"
+	hall.ModelStreamingMode=Enum.ModelStreamingMode.Atomic
+	hall:SetAttribute("DevGalleryOwner","Weapons")
+	hall:SetAttribute("BuildStatus","Building")
+	mark(hall)
+	hall.Parent=root
+	local floor=T.Block(hall,"WalkableWeaponFloor",Vector3.new(76,0.5,92),CFrame.new(center-Vector3.yAxis*0.25),FLOOR,true)
+	floor:SetAttribute("WalkableUtilitySurface",true)
+	-- Face the display from +Z; columns are arranged left to right.
+	-- Each row is a matched species family with a separate mixed-material
+	-- row. Compare geometry without changing metal, class or display scale.
+	local count,fallback=0,0
+	for ri,row in ipairs(ROWS) do
+		local z=36-(ri-1)*17
+		sign(hall,"SpeciesLabel",center+Vector3.new(-27,2.2,z),row.Label,14)
+		for ci,class in ipairs(ORDER) do
+			local x=-13+(ci-1)*17
+			local position=center+Vector3.new(x,1.72,z)
+			local model=Instance.new("Model")
+			model.Name=row.Primary.."_"..class.."_"..ri
+			model:SetAttribute("WeaponClass",class)
+			model:SetAttribute("Metal","Iron")
+			model:SetAttribute("PrimaryWood",row.Primary)
+			model:SetAttribute("GripWood",row.Grip)
+			model:SetAttribute("PommelWood",row.Pommel)
+			model:SetAttribute("SurfaceTreatment",if brick then "Brick" else "MatteMesh")
+			mark(model)
+			model.Parent=hall
+			T.Block(hall,"DisplayPedestal",Vector3.new(9,0.85,7),CFrame.new(position-Vector3.new(0,1.295,0)),STAND,false)
+			local frame=CFrame.new(position)
+			makeWood(model,class,CLASSES[class],row,frame,brick,cache)
+			makeHead(model,class,CLASSES[class],frame,cache)
+			sign(hall,"ClassLabel",center+Vector3.new(x,0.95,z+3.65),class.." · IRON",8.8)
+			count+=1
+			if model:GetAttribute("NativeFallback") then fallback+=1 end
+		end
+	end
+	sign(hall,"HallTitle",center+Vector3.new(0,4,43),if brick then "MODULAR WEAPONS · BRICK" else "MODULAR WEAPONS · MESH",26)
+	-- Continuous floor and invisible safety edges, not playable weapons.
+	for _,side in ipairs({{-38,0,1,92},{38,0,1,92},{0,-46,76,1},{0,46,76,1}}) do
+		local p=T.Block(hall,"SafetyBoundary",Vector3.new(side[3],32,side[4]),CFrame.new(center+Vector3.new(side[1],16,side[2])),FLOOR,true)
+		p.Transparency=1;p.CastShadow=false
+	end
+	local dest=CFrame.lookAt(center+Vector3.new(3,3.5,42),center+Vector3.new(3,3.5,25))
+	local focus=center+Vector3.new(3,4.5,36)
+	hall:SetAttribute("NavigationDestinationCFrame",dest)
+	hall:SetAttribute("NavigationFocusPosition",focus)
+	hall:SetAttribute("WeaponCount",count)
+	hall:SetAttribute("NativeFallbackCount",fallback)
+	hall:SetAttribute("BuildStatus","Ready")
+	return hall
+end
+function Lab.Build(parent,center)
+	assert(RunService:IsStudio(),"Weapon lab is Studio-only")
+	local root=Instance.new("Model")
+	root.Name="ModularWeaponLab"
+	root:SetAttribute("DevGalleryOwner","Weapons")
+	root:SetAttribute("BuildStatus","Building")
+	mark(root)
+	local cache={}
+	local ok,err=pcall(function()
+		buildHall(root,center,true,cache)
+		buildHall(root,center+Vector3.new(0,0,116),false,cache)
+	end)
+	Chamfer.DestroyCache(cache)
+	if not ok then root:Destroy();error(err,2) end
+	root:SetAttribute("BuildStatus","Ready")
+	root:SetAttribute("SchemaVersion",1)
+	root.Parent=parent
+	return root
+end
+return Lab

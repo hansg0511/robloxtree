@@ -7,6 +7,7 @@ return {
 		Tree = true,
 		Terrain = true,
 		Forest = true,
+		Weapons = true,
 		Archive = true,
 	},
 	Archive = {

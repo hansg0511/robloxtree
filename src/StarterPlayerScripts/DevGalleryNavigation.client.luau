@@ -68,6 +68,8 @@ local NAV_ORDER = {
 	BambooBrick = 11,
 	BambooMesh = 12,
 	Archive = 13,
+	WeaponBrick = 14,
+	WeaponMesh = 15,
 }
 
 local screenGui = Instance.new("ScreenGui")
@@ -387,6 +389,11 @@ local function resolveTarget(entry)
 		then
 			return nil
 		end
+	elseif targetName=="ModularWeaponBrick" or targetName=="ModularWeaponMesh" then
+		local floor=target:FindFirstChild("WalkableWeaponFloor")
+		if not target:IsA("Model") or target:GetAttribute("DevGalleryOwner")~="Weapons"
+			or target:GetAttribute("BuildStatus")~="Ready" or not floor or not floor:IsA("BasePart")
+			or floor:GetAttribute("WalkableUtilitySurface")~=true or not floor.CanCollide then return nil end
 	elseif targetName == "ForestAssetSelectionShowcase" then
 		if not target:IsA("Model")
 			or target:GetAttribute("DevGalleryOwner") ~= "ForestAssetSelectionShowcase"
