@@ -76,10 +76,12 @@ local function makeHead(model,class,s,frame,cache)
 		-- Tip points up. Broad guard keeps the hand below the blade.
 		plate(model,"IronDaggerBlade",{{-0.68,0},{0.68,0},{0.60,-3.15},{0,-4.0},{-0.60,-3.15}},
 			frame*CFrame.new(0,y,0),0.37,IRON)
-		plate(model,"DaggerEdgeLeft",{{-0.68,0},{-0.45,0},{-0.39,-3.1},{0,-4.0},{-0.60,-3.15}},
-			frame*CFrame.new(0,y,0.012),0.39,EDGE)
-		plate(model,"DaggerEdgeRight",{{0.45,0},{0.68,0},{0.60,-3.15},{0,-4.0},{0.39,-3.1}},
-			frame*CFrame.new(0,y,0.012),0.39,EDGE)
+		for _,sign in ipairs({-1,1}) do
+			plate(model,"DaggerEdgeSide",{{sign*0.68,0},{sign*0.45,0},{sign*0.39,-3.15},{sign*0.60,-3.15}},
+				frame*CFrame.new(0,y,0.012),0.39,EDGE)
+			plate(model,"DaggerEdgeTip",{{sign*0.60,-3.15},{sign*0.39,-3.15},{0,-4.0}},
+				frame*CFrame.new(0,y,0.012),0.39,EDGE)
+		end
 		metal("IronGuard",Vector3.new(2.05,0.35,0.81),CFrame.new(0,y,0),DARK)
 	elseif class=="Axe" then
 		-- One broad blade, narrow eye and an obvious bright cutting edge.
