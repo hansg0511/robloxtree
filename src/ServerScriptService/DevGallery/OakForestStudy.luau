@@ -75,7 +75,7 @@ local function oakTree(parent,position,seed,brick,scale,cache)
 	model:SetAttribute("ChamferedTreeStatus",if ok then "Ready" else "NativeFallback")
 	return ok
 end
-local function acorn(parent,pos,scale,brick)
+local function acorn(parent,pos,scale,brick,yaw)
 	-- Exaggerated acorns signal the playful direction before Candybark.
 	-- Native faceted layers are deliberately chunky, not smooth spheres.
 	local function outline(rx,rz)
@@ -93,6 +93,18 @@ local function acorn(parent,pos,scale,brick)
 	layer("AcornCap",0.98,1.43,1.80,Color3.fromRGB(113,77,43))
 	layer("AcornCapTop",0.76,1.80,2.0,Color3.fromRGB(136,92,49))
 	T.Block(model,"AcornStem",Vector3.new(0.25,0.48,0.25)*scale,CFrame.new(pos+Vector3.new(0,2.20*scale,0))*CFrame.Angles(0,0,0.20),EARTH,false,if brick then "Bark" else nil)
+	-- Roll the complete acorn onto its side, preserving the original
+	-- faceted layers, cap and stem. Centre the horizontal length on the
+	-- existing scatter point; the widest cap seats on the terrain.
+	local rotation=CFrame.Angles(0,yaw,0)*CFrame.Angles(0,0,math.pi/2)
+	local resting=CFrame.new(pos+Vector3.new(0,0.98*scale-0.025,0))*rotation
+		*CFrame.new(0,-1.22*scale,0)
+	for _,p in ipairs(model:GetDescendants()) do
+		if p:IsA("BasePart") then
+			p.CFrame=resting*(CFrame.new(pos):ToObjectSpace(p.CFrame))
+		end
+	end
+	model:SetAttribute("FallenAcorn",true)
 	if brick then T.BrickRock(model) end
 	clean(model,brick,false)
 end
@@ -250,7 +262,7 @@ function Study.Build(parent,center,brick)
 		scene:SetAttribute(name.."Count",placed)
 	end
 	local rockNames={"ground_rock_a","sculpted_flat_b","medium_rock_b"}
-	place("OakAcorn",5,2.4,false,function(pos,yaw,i) acorn(dressing,pos,1.15+(i%3)*0.32,brick) end)
+	place("OakAcorn",5,2.4,false,function(pos,yaw,i) acorn(dressing,pos,1.15+(i%3)*0.32,brick,yaw) end)
 	place("OakBush",16,3,false,function(pos,yaw,i)
 		local bush=Kit.Bush(dressing,pos,yaw,1.2,if i%2==0 then 2 else 1,LEAF)
 		if brick then T.BrickBush(bush) end

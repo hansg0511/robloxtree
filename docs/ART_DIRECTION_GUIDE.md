@@ -95,6 +95,10 @@ User approved the raised connected spring in Studio. Preserve basin shape, water
 
 User approves moving beyond Bamboo after the spring cleanup. Build quick Forest 3 Oak paired studies from all eight configured Oak positions and existing procedural Oak generator, preserve branching silhouettes, apply cached shared chamfer generator in brick and mesh styles with native fallback. Shared integer checker terrain/mesh grass, simpler asymmetric terraces, warm woodland accents, existing flat pebbles and faceted rocks, no new water feature. Five oversized acorns are an early playful/brainrot-lite cue, not a finalized species redesign. Connect brick Oak to Bamboo via exact route endpoint and open Bamboo rear safety barrier transactionally; mesh Oak remains a separately accessible matching comparison. Existing Bamboo Mesh already uses the same approved spring and layout. User wants more substantial brainrot direction in following forests; revisit Conewood/Candybark ordering and new absurd tree silhouettes after quick Oak review, without locking names or changing gameplay. Studio appearance and performance pending.
 
+### Oak fallen acorn refinement — schema 25
+
+User likes the Oak scene and oversized acorns; rotate all existing acorns onto their sides using their existing seeded scatter yaw, retaining the faceted shape, palette, scale and positions in both styles. Oak trunk surface review remains open: the gallery currently checks the immediate parent for HarvestableCore, but generated core parts are nested under Section models and carry a HarvestableCore attribute. This explains unintended smooth trunks. Proposed direction is prominent stud/inlet relief on primary harvestable wood, smooth smaller bark and branch details, and selective relief elsewhere; await user decision before changing log/trunk treatment or production visuals. No gameplay changes. Studio visual confirmation pending.
+
 Historical notes below are retained for provenance; this current checkpoint supersedes conflicting visual experiment descriptions.
 
 ## 2. Visual grammar
