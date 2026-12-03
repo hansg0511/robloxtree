@@ -87,6 +87,8 @@
 
 **Dagger animation v2:** Replace generic shoulder swing with actual body-relative hand targets: first right high-right to opposite low-left, then mirrored left high-left to opposite low-right; palms up during both. Both hands wind up across chest, pronate and release simultaneously in outward shallow opposing diagonals (right high-to-low, left low-to-high), palms down. 1.40s timeline, four strike windows, two-bone R15 IK and explicit wrist orientation solved in PreSimulation; R6 rigid-arm approximation. Approved Tool.Grip and meshes unchanged. Studio rig/palm-axis and reach validation pending; no gameplay change.
 
+**Dagger animation v3:** User requests wrist extension and reports that crossed finisher appears to stab the avatar. Increase forward hand reach during diagonal cuts; move crossed preparation away from chest, separate hands in height/depth, aim both blade tips forward before outward release. R15 wrist solver scores alignment of hand distal axis to forearm, with palm-direction and forward-blade penalties; preserves Tool.Grip and original ready orientation at zero weight. R6 has no wrist extension. Timeline, rarity, scaling, models and gameplay unchanged. This is a visual calibration requiring Studio review, not measured collision clearance.
+
 This is the recommended next visual sequence, not approval of any particular Bamboo palette, geometry or new species design. The existing Forest 2 Bamboo and Forest 3 Oak gameplay remain unchanged. No economy, balance, progression or production changes in this documentation checkpoint. Previous gameplay checkpoints below retain their original scope; visual review does not constitute a full Studio regression pass.
 
 ## Current economy and progression checkpoint — 2026-11-28

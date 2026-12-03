@@ -177,6 +177,44 @@ local function solveJoint(joint,parentFrame,jointPosition,rotation)
 	joint.Transform=joint.C0:Inverse()*parentFrame:ToObjectSpace(childFrame*joint.C1)
 	return childFrame
 end
+-- Blend an authored grip pose toward a physically extended wrist.
+-- Keep the hand's distal axis within a useful angle of its forearm,
+-- and choose only corrections that preserve palm direction and keep
+-- the blade aimed into the space in front of the player.
+local function extendedWrist(item,desiredHand,forearm,up,forward,pose)
+	local distal=item.Socket.Position-item.Wrist.C1.Position
+	if distal.Magnitude<0.05 then distal=Vector3.new(0,-1,0) end
+	distal=distal.Unit
+	local palmLocal=Vector3.new(-item.Side,0,0)
+	local wantedPalm=if pose.Palm>=0 then up else -up
+	local shaft=item.HandleInHand.UpVector
+	local axis=forearm.Unit
+	-- The actual palm centre should extend away from the elbow.
+	-- Search a small blend toward straight wrist alignment rather
+	-- than forcing an arbitrary wrist Euler rotation.
+	local straight=basis(axis,wantedPalm)*basis(distal,palmLocal):Inverse()
+	local best=desiredHand
+	local bestScore=-math.huge
+	for i=0,12 do
+		local alpha=i/12*0.85*pose.Weight
+		local candidate=desiredHand:Lerp(straight,alpha)
+		local d=candidate:VectorToWorldSpace(distal)
+		local p=candidate:VectorToWorldSpace(palmLocal)
+		local blade=candidate:VectorToWorldSpace(shaft)
+		local extension=d:Dot(axis)
+		local palmAgreement=p:Dot(wantedPalm)
+		local bladeForward=blade:Dot(forward)
+		-- Prefer natural extension while refusing an inward/backward
+		-- blade or a palm that flips during a fully authored pose.
+		local score=2.8*extension+0.7*palmAgreement+0.6*blade:Dot(desiredHand:VectorToWorldSpace(shaft))
+		if pose.Weight>0.8 then
+			if bladeForward<0.25 then score-=12*(0.25-bladeForward) end
+			if palmAgreement<0.15 then score-=8*(0.15-palmAgreement) end
+		end
+		if score>bestScore then bestScore=score;best=candidate end
+	end
+	return best
+end
 local function poseDagger(item,t)
 	local shoulder,elbow,wrist=item.Shoulder,item.Elbow,item.Wrist
 	if not shoulder or not shoulder.Part0 or not shoulder.Part1 or not item.SavedTransforms then return end
@@ -195,7 +233,6 @@ local function poseDagger(item,t)
 	-- supinated (palm up); the two-blade release is pronated (down).
 	local shaftLocal=item.HandleInHand.UpVector
 	local palmLocal=Vector3.new(-side,0,0)
-	local palmWorld=if pose.Palm>=0 then up else -up
 	local upRotation=basis(targetBlade,up)*basis(shaftLocal,palmLocal):Inverse()
 	local downRotation=basis(targetBlade,-up)*basis(shaftLocal,palmLocal):Inverse()
 	local desiredHand=upRotation:Lerp(downRotation,math.clamp((1-pose.Palm)*0.5,0,1))
@@ -210,6 +247,13 @@ local function poseDagger(item,t)
 		local target=shoulderPoint+sideAxis*(side*(pose.X*shoulderWidth-shoulderWidth))
 			+up*(pose.Y*reach)+forward*(-pose.Z*reach)
 		local ready=root.CFrame:PointToWorldSpace(item.ReadyWrist)
+		-- Crossed wrists must be held in front of the ribcage, not
+		-- pulled against it. The extra depth also opens the elbows.
+		if t>=0.78 and t<=1.24 then
+			local clearance=(target-root.Position):Dot(forward)
+			local minClearance=math.max(0.68,reach*0.60)
+			target+=forward*math.max(0,minClearance-clearance)
+		end
 		target=ready:Lerp(target,pose.Weight)
 		local delta=target-shoulderPoint
 		local distance=math.clamp(delta.Magnitude,math.abs(l1-l2)+0.002,reach-0.002)
@@ -231,7 +275,8 @@ local function poseDagger(item,t)
 		local lowerRest=(upperFrame*elbow.C0*elbow.C1:Inverse()).Rotation
 		local lowerRotation=alignAxis(lowerRest,lowerAxis,wristPoint-elbowPoint)
 		local lowerFrame=solveJoint(elbow,upperFrame,elbowPoint,lowerRotation)
-		solveJoint(wrist,lowerFrame,wristPoint,desiredHand)
+		local handRotation=extendedWrist(item,desiredHand,wristPoint-elbowPoint,up,forward,pose)
+		solveJoint(wrist,lowerFrame,wristPoint,handRotation)
 	else
 		-- R6 has no separate forearm/wrist. Aim its rigid arm at the
 		-- same across-body targets and approximate palm roll around it.

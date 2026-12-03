@@ -186,6 +186,10 @@ User approves the grip and six-stage progression after the +20-degree palm pitch
 
 Replace generic shoulder swing with actual body-relative hand targets: first right high-right to opposite low-left, then mirrored left high-left to opposite low-right; palms up during both. Both hands wind up across chest, pronate and release simultaneously in outward shallow opposing diagonals (right high-to-low, left low-to-high), palms down. 1.40s timeline, four strike windows, two-bone R15 IK and explicit wrist orientation solved in PreSimulation; R6 rigid-arm approximation. Approved Tool.Grip and meshes unchanged. Studio rig/palm-axis and reach validation pending; no gameplay change.
 
+### Dagger wrist extension and cross-cut clearance
+
+User requests wrist extension and reports that crossed finisher appears to stab the avatar. Increase forward hand reach during diagonal cuts; move crossed preparation away from chest, separate hands in height/depth, aim both blade tips forward before outward release. R15 wrist solver scores alignment of hand distal axis to forearm, with palm-direction and forward-blade penalties; preserves Tool.Grip and original ready orientation at zero weight. R6 has no wrist extension. Timeline, rarity, scaling, models and gameplay unchanged. This is a visual calibration requiring Studio review, not measured collision clearance.
+
 Historical notes below are retained for provenance; this current checkpoint supersedes conflicting visual experiment descriptions.
 
 ## 2. Visual grammar

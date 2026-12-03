@@ -12,6 +12,9 @@ for _,side in ipairs({"Right","Left"}) do
 	local crossStart,crossEnd=C.Pose(side,0.95),C.Pose(side,1.17)
 	assert(crossStart.X<0 and crossEnd.X>1)
 	assert(crossStart.Palm==-1 and crossEnd.Palm==-1)
+	assert(crossStart.Z<-0.8 and crossStart.Blade.Z<-0.9)
+	assert(crossEnd.X>crossStart.X and crossEnd.Blade.Z<0)
+	assert(b.Z<-0.6)
 end
 assert(C.Pose("Right",0.95).Y>C.Pose("Right",1.17).Y)
 assert(C.Pose("Left",0.95).Y<C.Pose("Left",1.17).Y)
