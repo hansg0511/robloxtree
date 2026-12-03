@@ -278,11 +278,25 @@ function Lab.Build(parent,center)
 	mixedStage:Destroy()
 	if not mixedReady then warn("[ModularWeaponStudy] Mixed evolution unavailable: "..tostring(mixedReason)) end
 	root:SetAttribute("MixedEvolutionReady",mixedReady)
+	local arenaStage=Instance.new("Model")
+	arenaStage.Name="ArenaStaging";arenaStage.Parent=root
+	local arenaReady,arenaReason=pcall(function()
+		local source=assert(root:FindFirstChild("CandyEvolutionBrick"),"Candybark source unavailable")
+		local A=require(script.Parent:WaitForChild("WeaponTestArena",10))
+		local result=A.Build(arenaStage,center+Vector3.new(-690,0,0),source,{
+			Block=T.Block,Mark=mark,Sign=sign,
+		})
+		assert(result:GetAttribute("WeaponCount")==18,"Incomplete weapon arena")
+		result.Parent=root
+	end)
+	arenaStage:Destroy()
+	if not arenaReady then warn("[ModularWeaponStudy] Weapon arena unavailable: "..tostring(arenaReason)) end
+	root:SetAttribute("ArenaReady",arenaReady)
 	Chamfer.DestroyCache(cache)
 	if not evolved then warn("[ModularWeaponStudy] Candybark evolution unavailable: "..tostring(reason)) end
 	root:SetAttribute("EvolutionReady",evolved)
 	root:SetAttribute("BuildStatus","Ready")
-	root:SetAttribute("SchemaVersion",8)
+	root:SetAttribute("SchemaVersion",9)
 	root.Parent=parent
 	return root
 end

@@ -76,6 +76,7 @@ local NAV_ORDER = {
 	SpeciesMesh = 19,
 	MixedBrick = 20,
 	MixedMesh = 21,
+	WeaponArena = 0,
 }
 
 local screenGui = Instance.new("ScreenGui")
@@ -95,7 +96,7 @@ local panel = Instance.new("Frame")
 panel.Name = "NavigationPanel"
 panel.AnchorPoint = Vector2.new(1, 1)
 panel.Position = UDim2.new(1, -14, 1, -58)
-panel.Size = UDim2.fromOffset(278, 370)
+panel.Size = UDim2.fromOffset(318, 408)
 panel.BackgroundColor3 = Color3.fromRGB(27, 36, 34)
 panel.BackgroundTransparency = 0.06
 panel.BorderSizePixel = 0
@@ -130,16 +131,45 @@ subtitle.Position = UDim2.fromOffset(12, 29)
 subtitle.Size = UDim2.new(1, -24, 0, 18)
 subtitle.BackgroundTransparency = 1
 subtitle.Font = Enum.Font.Gotham
-subtitle.Text = "Jump to a ready section"
+subtitle.Text = "Choose a lab category"
 subtitle.TextColor3 = Color3.fromRGB(190, 200, 184)
 subtitle.TextSize = 11
 subtitle.TextXAlignment = Enum.TextXAlignment.Left
 subtitle.Parent = panel
 
+local tabBar=Instance.new("Frame")
+tabBar.Name="CategoryTabs";tabBar.Position=UDim2.fromOffset(10,52)
+tabBar.Size=UDim2.new(1,-20,0,52);tabBar.BackgroundTransparency=1;tabBar.Parent=panel
+local tabLayout=Instance.new("UIGridLayout")
+tabLayout.CellSize=UDim2.new(1/3,-4,0,24);tabLayout.CellPadding=UDim2.fromOffset(5,4)
+tabLayout.SortOrder=Enum.SortOrder.LayoutOrder;tabLayout.Parent=tabBar
+local categories={"Home","Trees","Terrain","Forests","Weapons","Archive"}
+local tabs={}
+local selectedCategory="Home"
+local updateButtons
+local function categoryFor(entry)
+	local id=entry:GetAttribute("LabId")
+	if id=="Tree" then return "Trees" elseif id=="Terrain" then return "Terrain"
+	elseif id=="Forest" then return "Forests" elseif id=="Weapons" then return "Weapons"
+	elseif id=="Archive" then return "Archive" else return "Home" end
+end
+for i,name in ipairs(categories) do
+	local tab=Instance.new("TextButton")
+	tab.Name=name.."Tab";tab.LayoutOrder=i;tab.BorderSizePixel=0;tab.Font=Enum.Font.GothamBold
+	tab.TextSize=11;tab.TextColor3=Color3.fromRGB(245,242,225);tab.Text=name
+	tab.BackgroundColor3=Color3.fromRGB(48,63,56);tab.Parent=tabBar
+	local corner=Instance.new("UICorner");corner.CornerRadius=UDim.new(0,5);corner.Parent=tab
+	tabs[name]=tab
+	tab.Activated:Connect(function()
+		if updateButtons and tab.Active then
+			selectedCategory=name;updateButtons(true)
+		end
+	end)
+end
 local list = Instance.new("ScrollingFrame")
 list.Name = "Entries"
-list.Position = UDim2.fromOffset(10, 52)
-list.Size = UDim2.new(1, -20, 0, 232)
+list.Position = UDim2.fromOffset(10, 110)
+list.Size = UDim2.new(1, -20, 1, -145)
 list.BackgroundTransparency = 1
 list.BorderSizePixel = 0
 list.CanvasSize = UDim2.new()
@@ -395,7 +425,7 @@ local function resolveTarget(entry)
 		then
 			return nil
 		end
-	elseif targetName=="ModularWeaponBrick" or targetName=="ModularWeaponMesh" or targetName=="CandyEvolutionBrick" or targetName=="CandyEvolutionMesh" or targetName=="SpeciesEvolutionBrick" or targetName=="SpeciesEvolutionMesh" or targetName=="MixedEvolutionBrick" or targetName=="MixedEvolutionMesh" then
+	elseif targetName=="ModularWeaponBrick" or targetName=="ModularWeaponMesh" or targetName=="CandyEvolutionBrick" or targetName=="CandyEvolutionMesh" or targetName=="SpeciesEvolutionBrick" or targetName=="SpeciesEvolutionMesh" or targetName=="MixedEvolutionBrick" or targetName=="MixedEvolutionMesh" or targetName=="WeaponTestArena" then
 		local floor=target:FindFirstChild("WalkableWeaponFloor")
 		if not target:IsA("Model") or target:GetAttribute("DevGalleryOwner")~="Weapons"
 			or target:GetAttribute("BuildStatus")~="Ready" or not floor or not floor:IsA("BasePart")
@@ -551,7 +581,7 @@ local function restoreCamera(character)
 	end
 end
 
-local function updateButtons()
+updateButtons = function(resetScroll)
 	if not entriesFolder then
 		panel.Visible = false
 		toggleButton.Visible = false
@@ -590,8 +620,23 @@ local function updateButtons()
 		return orderA < orderB
 	end)
 
+	local counts={}
+	for _,entry in ipairs(visibleEntries) do
+		local category=categoryFor(entry);counts[category]=(counts[category] or 0)+1
+	end
+	if not counts[selectedCategory] then
+		for _,name in ipairs(categories) do if counts[name] then selectedCategory=name;break end end
+	end
+	for _,name in ipairs(categories) do
+		local tab=tabs[name];local count=counts[name] or 0
+		tab.Text=name.." ("..count..")";tab.Active=count>0 and not busy;tab.AutoButtonColor=tab.Active
+		tab.BackgroundColor3=if name==selectedCategory then Color3.fromRGB(68,116,82) else Color3.fromRGB(48,63,56)
+		tab.TextTransparency=if count==0 then 0.50 else 0
+	end
+	if resetScroll==true then list.CanvasPosition=Vector2.zero end
 	local wanted = {}
 	for index, entry in ipairs(visibleEntries) do
+		if categoryFor(entry)~=selectedCategory then continue end
 		wanted[entry.Name] = true
 		local button = entryButtons[entry.Name]
 		if not button then

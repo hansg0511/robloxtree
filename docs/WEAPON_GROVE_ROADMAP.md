@@ -71,6 +71,8 @@
 
 **Mixed appearance RNG gallery:** user approves primary species selected proportionally by actual wood volume, curated within-species palette RNG, subtle secondary accent only. Add seeded representative Stage VI mixed/pure comparisons for all classes, both halls. Use explicit sample volumes because Candybark has no production dimensions yet; do not alter live MaterialGeometry, recipes, rarity, inventory or equip. Next visual approval, then persisted appearance descriptor and production integration.
 
+**Interactive weapon arena / tabbed navigator:** prototype class/stage selection, local held Candybark models, F or Swing, rarity-scaled trails (none at Stage I), dummy contact and class-scaled physical/magical impact. Placeholder procedural swing poses for visual tuning, not production combat/equip animations. Categorize existing gallery destinations by lab; keep both worlds and previous static galleries. Studio test before live integration. Future dye feature remains separate from weapon stats.
+
 This is the recommended next visual sequence, not approval of any particular Bamboo palette, geometry or new species design. The existing Forest 2 Bamboo and Forest 3 Oak gameplay remain unchanged. No economy, balance, progression or production changes in this documentation checkpoint. Previous gameplay checkpoints below retain their original scope; visual review does not constitute a full Studio regression pass.
 
 ## Current economy and progression checkpoint — 2026-11-28
