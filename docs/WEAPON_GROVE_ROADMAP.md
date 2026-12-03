@@ -51,6 +51,8 @@
 
 **Brick tree identity (schema 26):** every Brick World tree should feature recognizable stud/inlet relief on primary harvestable wood and main foliage; smooth secondary details and decorations are permitted. Fix Oak gallery trunk role via HarvestableCore attribute, preserving matte mesh comparison. Apply this rule to upcoming brainrot tree studies; production/detached log integration remains deferred. Studio review pending.
 
+**Candybark paired study (schema 27):** next gallery stop after Oak; ten striped-wood/oversized wrapped-candy crown trees, four controlled palettes, mint terrain, fallen sweets and candy flowers, shared brick/mesh composition and connected brick corridor. Existing studded tree rule and integer checker grid preserved. Candidate order, live species and balance unchanged; Studio review pending.
+
 This is the recommended next visual sequence, not approval of any particular Bamboo palette, geometry or new species design. The existing Forest 2 Bamboo and Forest 3 Oak gameplay remain unchanged. No economy, balance, progression or production changes in this documentation checkpoint. Previous gameplay checkpoints below retain their original scope; visual review does not constitute a full Studio regression pass.
 
 ## Current economy and progression checkpoint — 2026-11-28

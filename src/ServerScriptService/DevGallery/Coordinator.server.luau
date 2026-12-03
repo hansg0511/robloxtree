@@ -15,7 +15,7 @@ local ROOT_NAME = "DevTreeGallery"
 local NAV_REGISTRY_NAME = "DevGalleryNavRegistry"
 local NAV_ENTRIES_NAME = "Entries"
 local COORDINATOR_VERSION = 2
-local FOREST_SHOWCASE_SCHEMA_VERSION = 26
+local FOREST_SHOWCASE_SCHEMA_VERSION = 27
 local CONTROLLED_COMPARISON_SCHEMA_VERSION = 1
 local FOREST_CONTROLLED_COMPARISONS = {
 	{
@@ -322,6 +322,10 @@ local FOREST_NAV_ATTRIBUTES = {
 	"OakBrickFocusPosition",
 	"OakMeshTeleportCFrame",
 	"OakMeshFocusPosition",
+	"CandybarkBrickTeleportCFrame",
+	"CandybarkBrickFocusPosition",
+	"CandybarkMeshTeleportCFrame",
+	"CandybarkMeshFocusPosition",
 	"ForestAssetSelectionReady",
 	"ForestAssetSelectionTeleportCFrame",
 	"ForestAssetSelectionFocusPosition",
@@ -470,7 +474,7 @@ local function buildForestDesignLab(targetGallery)
 		local existingMeshReady=existingShowcase:FindFirstChild("MeshSapwoodForest")~=nil
 			and isValidCFrame(existingMesh) and isInsideGalleryBounds(existingMesh.Position)
 		local bambooReady=true
-		for _,spec in ipairs({{"BambooBrick","StuddedBambooForest"},{"BambooMesh","MeshBambooForest"},{"OakBrick","StuddedOakForest"},{"OakMesh","MeshOakForest"}}) do
+		for _,spec in ipairs({{"BambooBrick","StuddedBambooForest"},{"BambooMesh","MeshBambooForest"},{"OakBrick","StuddedOakForest"},{"OakMesh","MeshOakForest"},{"CandybarkBrick","StuddedCandybarkForest"},{"CandybarkMesh","MeshCandybarkForest"}}) do
 			local target=existingShowcase:FindFirstChild(spec[2])
 			local landing=targetGallery:GetAttribute(spec[1].."TeleportCFrame")
 			bambooReady=bambooReady and target~=nil and target:GetAttribute("BuildStatus")=="Ready"
@@ -578,7 +582,7 @@ local function buildForestDesignLab(targetGallery)
 		targetGallery:SetAttribute("ForestMeshTeleportCFrame",meshDestination)
 		targetGallery:SetAttribute("ForestMeshFocusPosition",meshFocus)
 	end
-	for _,spec in ipairs({{"BambooBrick","StuddedBambooForest"},{"BambooMesh","MeshBambooForest"},{"OakBrick","StuddedOakForest"},{"OakMesh","MeshOakForest"}}) do
+	for _,spec in ipairs({{"BambooBrick","StuddedBambooForest"},{"BambooMesh","MeshBambooForest"},{"OakBrick","StuddedOakForest"},{"OakMesh","MeshOakForest"},{"CandybarkBrick","StuddedCandybarkForest"},{"CandybarkMesh","MeshCandybarkForest"}}) do
 		local key,targetName=spec[1],spec[2]
 		local target=showcase:FindFirstChild(targetName)
 		local destination=if type(variations)=="table" then variations[key] else nil
@@ -829,7 +833,7 @@ local function refreshNavigation()
 			addRootEntry(
 				wanted,
 				"ForestStudded",
-				if forestLab:FindFirstChild("ForestDesignLab") and forestLab.ForestDesignLab:GetAttribute("BrickConnectionReady")==true then (if forestLab.ForestDesignLab:GetAttribute("BrickOakConnectionReady")==true then "BRICK WORLD · SAPWOOD + BAMBOO + OAK" else "BRICK WORLD · SAPWOOD + BAMBOO") else "FOREST C · STUDDED SAPWOOD",
+				if forestLab:FindFirstChild("ForestDesignLab") and forestLab.ForestDesignLab:GetAttribute("BrickConnectionReady")==true then (if forestLab.ForestDesignLab:GetAttribute("BrickOakConnectionReady")==true then (if forestLab.ForestDesignLab:GetAttribute("BrickCandybarkConnectionReady")==true then "BRICK WORLD · SAPWOOD TO CANDYBARK" else "BRICK WORLD · SAPWOOD + BAMBOO + OAK") else "BRICK WORLD · SAPWOOD + BAMBOO") else "FOREST C · STUDDED SAPWOOD",
 				"Forest",
 				gallery:GetAttribute("ForestStuddedTeleportCFrame"),
 				gallery:GetAttribute("ForestStuddedFocusPosition"),
@@ -863,6 +867,14 @@ local function refreshNavigation()
 			addRootEntry(wanted,"OakMesh","OAK · MESH","Forest",
 				gallery:GetAttribute("OakMeshTeleportCFrame"),gallery:GetAttribute("OakMeshFocusPosition"),
 				"MeshOakForest","Forest 3 · stylized oak woodland")
+			if not designLab or designLab:GetAttribute("BrickCandybarkConnectionReady")~=true then
+				addRootEntry(wanted,"CandybarkBrick","CANDYBARK · BRICK","Forest",
+					gallery:GetAttribute("CandybarkBrickTeleportCFrame"),gallery:GetAttribute("CandybarkBrickFocusPosition"),
+					"StuddedCandybarkForest","Candybark · playful studded woodland")
+			end
+			addRootEntry(wanted,"CandybarkMesh","CANDYBARK · MESH","Forest",
+				gallery:GetAttribute("CandybarkMeshTeleportCFrame"),gallery:GetAttribute("CandybarkMeshFocusPosition"),
+				"MeshCandybarkForest","Candybark · playful matte woodland")
 		end
 		if LABS.Archive == true and gallery:GetAttribute("ArchiveLabReady") == true then
 			local studiesEnabled = ARCHIVE_CONFIG.TreeStudies == true

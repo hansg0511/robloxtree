@@ -103,6 +103,10 @@ User likes the Oak scene and oversized acorns; rotate all existing acorns onto t
 
 User wants every Brick World tree to read as studded, including future playful/brainrot species. Primary harvestable wood (standing trunks and eventually detached/held logs) and main foliage should carry recognizable studs/inlets on broad suitable surfaces; smooth bevels, cut ends, small branches and decorative accents are acceptable. Decorations do not require universal studs. This is a species-wide visual rule, not a mandate to cover every face. Mesh counterpart remains matte. Fix Oak gallery classification by reading the existing HarvestableCore attribute on the generated core parts rather than checking their immediate parent name (Section models). The shared chamfer generator now receives the trunk role, enabling its established geometric stud/inlet treatment on Brick Oak. Preserve tree geometry, acorns, terrain, mesh appearance and gameplay. Detached/held logs and production species migration remain separate integration work. Studio visual confirmation pending.
 
+### Candybark paired concept — schema 27
+
+User approves Oak appearance and asks for Candybark next. First stronger playful woodland concept: ten gallery-only trees, two thick striped harvest-wood sections, three wrapped-candy crown lobes, chunky central bonbon, four curated strawberry/lavender/mint/honey palettes. Brick primary trunks and crowns use existing chamfer stud/inlet mesh treatment with native fallback; matte mesh shares dimensions, positions, colours and dressing. Mint checker floor/terraces use the same integer stud lattice, optional palette override leaves existing forests unchanged. Warm dirt, approved flat pebbles, varied low terraces, oversized fallen sweets, candy flowers and coordinated shrubs/rocks; no new water. Extend brick route from Oak; separate mesh comparison. Candybark is next gallery stop only; final species order and gameplay unchanged. Studio review pending.
+
 Historical notes below are retained for provenance; this current checkpoint supersedes conflicting visual experiment descriptions.
 
 ## 2. Visual grammar

@@ -128,8 +128,8 @@ local function clipPolygon(points,axis,bound,keepGreater)
 	return clean
 end
 
-local function checkerColor(i,j)
-	return if (i+j)%2==0 then BRICK_GRASS else BRICK_GRASS_LIGHT
+local function checkerColor(i,j,grid)
+	return if (i+j)%2==0 then (grid and grid.GreenA or BRICK_GRASS) else (grid and grid.GreenB or BRICK_GRASS_LIGHT)
 end
 
 -- Integer checker edges share the same one-stud lattice as the native
@@ -173,7 +173,7 @@ local function alignedCapStuds(parent,outline,center,height,grid)
 		-- additional height; the top face uses Roblox's native stud render.
 		local p=block(layer,"AlignedStudTile",Vector3.new(w,0.025,d),
 			CFrame.new(center+Vector3.new((run.X0+run.X1)/2,height+0.0525,(run.Z0+run.Z1)/2)),
-			checkerColor(run.I,run.J),false,"Ground")
+			checkerColor(run.I,run.J,grid),false,"Ground")
 		p.CastShadow=false
 		rectangles+=1
 	end
@@ -245,7 +245,7 @@ local function addBrickCheckerCap(parent,outline,center,height,grid)
 				end
 				area=math.abs(area)*0.5
 				if area>0.0001 then
-					local color=checkerColor(i,j)
+					local color=checkerColor(i,j,grid)
 					local tileName="Checker_"..i.."_"..j
 					local w,d=maxX-minX,maxZ-minZ
 					if w>0.002 and d>0.002 and math.abs(area-w*d)<0.00001 then

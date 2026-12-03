@@ -43,7 +43,7 @@ function Connection.Build(parent,fromScene,toScene)
 	-- connector overlaps that short shoulder without a walkable gap.
 	assert(far>near and near-a.Z>=-0.1 and near-a.Z<=3 and b.Z>=far-0.1 and b.Z-far<=3,"Invalid connector floor boundaries")
 	local corridor=Instance.new("Model")
-	corridor.Name=if toScene.Name=="StuddedBambooForest" then "BrickSapwoodToBamboo" else "BrickBambooToOak"
+	corridor.Name=if toScene.Name=="StuddedBambooForest" then "BrickSapwoodToBamboo" elseif toScene.Name=="StuddedOakForest" then "BrickBambooToOak" else "BrickOakToCandybark"
 	corridor:SetAttribute("DevOnly",true)
 	corridor:SetAttribute("NonHarvestable",true)
 	local replacements={}
@@ -61,6 +61,9 @@ function Connection.Build(parent,fromScene,toScene)
 			for _,sign in ipairs({-1,1}) do
 				local segment=length/count
 				local color=if (i+(if sign<0 then 0 else 1))%2==0 then GREEN_A else GREEN_B
+				if toScene.Name=="StuddedCandybarkForest" then
+					color=color:Lerp(if (i+(if sign<0 then 0 else 1))%2==0 then Color3.fromRGB(109,220,141) else Color3.fromRGB(126,231,156),(i-0.5)/count)
+				end
 				part(corridor,"GrassShoulder",Vector3.new(12,0.07,segment),
 					Vector3.new(x+sign*6,floorY+0.035,near+(i-0.5)*segment),color,"Top",true)
 			end
