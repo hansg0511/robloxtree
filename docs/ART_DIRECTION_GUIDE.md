@@ -182,6 +182,10 @@ User approves the class rolls of all three weapon types; correct only common sha
 
 User approves the grip and six-stage progression after the +20-degree palm pitch and delayed ornament changes; lock all weapon models and grip transforms. Begin Studio animation studies with dual daggers: one F/Combo press plays an authored 1.35-second right slash, left slash, staggered two-blade cross-slash and recovery. Separate keyframed shoulder/elbow tracks, restrained R15 waist rotation, R6 shoulder fallback, no independent weapon movement or wrist/Tool.Grip edits. Four independent contact windows, one impact per hand per strike; sample blade segment between frames to reduce missed contacts. Trails only active inside strike windows and only if actual rarity permits (Stage I no trail). Dagger-only 0.5x/1x preview playback, five scale presets retained. Restore joints on completion, selection change, departure/respawn. Axe and hammer retain existing test motions. These are local procedural keyframed poses, not uploaded Animation assets, and Studio visual validation is pending. Next class animations, mutation VFX (Golden/Frenzied/Shocked), sound and eventual production equipment integration. Future dyes remain cosmetic-only. No balance/combat/inventory changes.
 
+### Dual-dagger combo revision — across-body slash paths
+
+Replace generic shoulder swing with actual body-relative hand targets: first right high-right to opposite low-left, then mirrored left high-left to opposite low-right; palms up during both. Both hands wind up across chest, pronate and release simultaneously in outward shallow opposing diagonals (right high-to-low, left low-to-high), palms down. 1.40s timeline, four strike windows, two-bone R15 IK and explicit wrist orientation solved in PreSimulation; R6 rigid-arm approximation. Approved Tool.Grip and meshes unchanged. Studio rig/palm-axis and reach validation pending; no gameplay change.
+
 Historical notes below are retained for provenance; this current checkpoint supersedes conflicting visual experiment descriptions.
 
 ## 2. Visual grammar

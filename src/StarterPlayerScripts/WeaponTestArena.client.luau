@@ -53,6 +53,13 @@ local function restoreArm(item)
 		item.Shoulder.C0=item.RestShoulder
 	end
 	if item.Elbow and item.Elbow.Parent and item.RestElbow then item.Elbow.C0=item.RestElbow end
+	-- Restore the animation layer only if this combo actually owned it.
+	if item.SavedTransforms then
+		for joint,transform in pairs(item.SavedTransforms) do
+			if joint.Parent then joint.Transform=transform end
+		end
+		item.SavedTransforms=nil
+	end
 end
 local function stopSwing()
 	for _,item in ipairs(held) do
@@ -139,14 +146,104 @@ local function applyBodyRotation(motor,rest,pitch,yaw,roll)
 	local p=motor.Part0.CFrame.Rotation
 	motor.C0=CFrame.new(rest.Position)*(p:Inverse()*delta*p)*rest.Rotation
 end
+-- Aim a bone without translating either joint. Predict the full chain
+-- analytically; Motor6D.Transform is applied in the PreSimulation batch.
+local function alignAxis(rotation,localAxis,worldAxis)
+	local from=rotation:VectorToWorldSpace(localAxis.Unit)
+	local to=worldAxis.Unit
+	local dot=math.clamp(from:Dot(to),-1,1)
+	local cross=from:Cross(to)
+	if cross.Magnitude>1e-5 then
+		return CFrame.fromAxisAngle(cross.Unit,math.acos(dot))*rotation
+	elseif dot<0 then
+		local axis=from:Cross(Vector3.yAxis)
+		if axis.Magnitude<1e-5 then axis=from:Cross(Vector3.xAxis) end
+		return CFrame.fromAxisAngle(axis.Unit,math.pi)*rotation
+	end
+	return rotation
+end
+local function basis(first,second)
+	local x=first.Unit
+	local projected=second-x*x:Dot(second)
+	if projected.Magnitude<1e-5 then
+		projected=Vector3.zAxis-x*x:Dot(Vector3.zAxis)
+		if projected.Magnitude<1e-5 then projected=Vector3.xAxis-x*x:Dot(Vector3.xAxis) end
+	end
+	local y=projected.Unit
+	return CFrame.fromMatrix(Vector3.zero,x,y,x:Cross(y))
+end
+local function solveJoint(joint,parentFrame,jointPosition,rotation)
+	local childFrame=CFrame.new(jointPosition-rotation:VectorToWorldSpace(joint.C1.Position))*rotation
+	joint.Transform=joint.C0:Inverse()*parentFrame:ToObjectSpace(childFrame*joint.C1)
+	return childFrame
+end
 local function poseDagger(item,t)
-	local pitch,yaw,roll,bend=DaggerCombo.Pose(item.Side==1 and "Right" or "Left",t)
-	applyBodyRotation(item.Shoulder,item.RestShoulder,pitch,yaw*item.Side,roll*item.Side)
-	-- A restrained elbow bend on R15; R6 simply has no elbow.
-	-- Use the upper arm's local X axis, rather than changing wrist
-	-- rotation or the approved Tool.Grip.
-	if item.Elbow and item.Elbow.Parent and item.RestElbow then
-		item.Elbow.C0=item.RestElbow*CFrame.Angles(math.rad(bend),0,0)
+	local shoulder,elbow,wrist=item.Shoulder,item.Elbow,item.Wrist
+	if not shoulder or not shoulder.Part0 or not shoulder.Part1 or not item.SavedTransforms then return end
+	local side=item.Side
+	local pose=DaggerCombo.Pose(side==1 and "Right" or "Left",t)
+	local parent=shoulder.Part0.CFrame
+	local shoulderPoint=(parent*shoulder.C0).Position
+	local body=root.CFrame.Rotation
+	local sideAxis=body:VectorToWorldSpace(Vector3.xAxis)
+	local up=body:VectorToWorldSpace(Vector3.yAxis)
+	local forward=root.CFrame.LookVector
+	local shoulderWidth=math.max(0.65,math.abs((shoulderPoint-root.Position):Dot(sideAxis)))
+	local targetBlade=body:VectorToWorldSpace(Vector3.new(side*pose.Blade.X,pose.Blade.Y,pose.Blade.Z))
+	-- The grip never changes. Orient the hand using the actual fixed
+	-- shaft axis and anatomical palm normal. First two releases are
+	-- supinated (palm up); the two-blade release is pronated (down).
+	local shaftLocal=item.HandleInHand.UpVector
+	local palmLocal=Vector3.new(-side,0,0)
+	local palmWorld=if pose.Palm>=0 then up else -up
+	local upRotation=basis(targetBlade,up)*basis(shaftLocal,palmLocal):Inverse()
+	local downRotation=basis(targetBlade,-up)*basis(shaftLocal,palmLocal):Inverse()
+	local desiredHand=upRotation:Lerp(downRotation,math.clamp((1-pose.Palm)*0.5,0,1))
+	local restHandRotation=body*item.ReadyHandRotation
+	desiredHand=restHandRotation:Lerp(desiredHand,pose.Weight)
+	if elbow and wrist and elbow.Part0==shoulder.Part1 and wrist.Part0==elbow.Part1 and wrist.Part1==item.Hand then
+		local upperAxis=elbow.C0.Position-shoulder.C1.Position
+		local lowerAxis=wrist.C0.Position-elbow.C1.Position
+		local l1,l2=upperAxis.Magnitude,lowerAxis.Magnitude
+		if l1<0.05 or l2<0.05 then return end
+		local reach=l1+l2
+		local target=shoulderPoint+sideAxis*(side*(pose.X*shoulderWidth-shoulderWidth))
+			+up*(pose.Y*reach)+forward*(-pose.Z*reach)
+		local ready=root.CFrame:PointToWorldSpace(item.ReadyWrist)
+		target=ready:Lerp(target,pose.Weight)
+		local delta=target-shoulderPoint
+		local distance=math.clamp(delta.Magnitude,math.abs(l1-l2)+0.002,reach-0.002)
+		local direction=if delta.Magnitude>0.001 then delta.Unit else forward
+		-- Elbow pole points outward and down. The hand crosses the
+		-- chest while the elbow stays on its own side where possible.
+		local pole=sideAxis*side-up*0.55+forward*0.20
+		local bend=pole-direction*pole:Dot(direction)
+		if bend.Magnitude<1e-4 then bend=up-direction*up:Dot(direction) end
+		if bend.Magnitude<1e-4 then bend=sideAxis-direction*sideAxis:Dot(direction) end
+		bend=bend.Unit
+		local along=(l1*l1-l2*l2+distance*distance)/(2*distance)
+		local height=math.sqrt(math.max(0,l1*l1-along*along))
+		local elbowPoint=shoulderPoint+direction*along+bend*height
+		local wristPoint=shoulderPoint+direction*distance
+		local upperRest=(parent*shoulder.C0*shoulder.C1:Inverse()).Rotation
+		local upperRotation=alignAxis(upperRest,upperAxis,elbowPoint-shoulderPoint)
+		local upperFrame=solveJoint(shoulder,parent,shoulderPoint,upperRotation)
+		local lowerRest=(upperFrame*elbow.C0*elbow.C1:Inverse()).Rotation
+		local lowerRotation=alignAxis(lowerRest,lowerAxis,wristPoint-elbowPoint)
+		local lowerFrame=solveJoint(elbow,upperFrame,elbowPoint,lowerRotation)
+		solveJoint(wrist,lowerFrame,wristPoint,desiredHand)
+	else
+		-- R6 has no separate forearm/wrist. Aim its rigid arm at the
+		-- same across-body targets and approximate palm roll around it.
+		local localEnd=item.Socket.Position-shoulder.C1.Position
+		if localEnd.Magnitude<0.05 then return end
+		local target=shoulderPoint+sideAxis*(side*(pose.X*shoulderWidth-shoulderWidth))
+			+up*(pose.Y*localEnd.Magnitude)+forward*(-pose.Z*localEnd.Magnitude)
+		target=root.CFrame:PointToWorldSpace(item.ReadyWrist):Lerp(target,pose.Weight)
+		local delta=target-shoulderPoint
+		if delta.Magnitude<0.001 then return end
+		local rot=basis(delta,desiredHand:VectorToWorldSpace(palmLocal))*basis(localEnd,palmLocal):Inverse()
+		solveJoint(shoulder,parent,shoulderPoint,rot)
 	end
 end
 local function addTrail(anchor,a,b,secondary)
@@ -165,15 +262,16 @@ local function makeHeld(source,grip,character,side)
 	local sideName=if side==1 then "Right" else "Left"
 	local hand=character:FindFirstChild(sideName.."Hand") or character:FindFirstChild(sideName.." Arm")
 	if not hand or not hand:IsA("BasePart") then return nil end
-	local shoulder,elbow
+	local shoulder,elbow,wrist
 	for _,p in ipairs(character:GetDescendants()) do
 		if p:IsA("Motor6D") then
 			if p.Name==sideName.."Shoulder" or p.Name==sideName.." Shoulder" then shoulder=p
-			elseif p.Name==sideName.."Elbow" then elbow=p end
+			elseif p.Name==sideName.."Elbow" then elbow=p
+			elseif p.Name==sideName.."Wrist" then wrist=p end
 		end
 	end
 	local item={Hand=hand,Side=side,Shoulder=shoulder,RestShoulder=shoulder and shoulder.C0 or nil,
-		Elbow=elbow,RestElbow=elbow and elbow.C0 or nil,Trails={}}
+		Elbow=elbow,RestElbow=elbow and elbow.C0 or nil,Wrist=wrist,Trails={}}
 	local geometry=source:Clone();geometry.Name="WeaponGeometry"
 	-- Scale the complete visual assembly around the authored grip
 	-- before converting the model to a native Tool + Handle.
@@ -201,6 +299,7 @@ local function makeHeld(source,grip,character,side)
 	end
 	local socket=handSocket(hand,sideName)
 	local handleInHand,gripOffset=gripInHand(socket,class)
+	item.Socket=socket;item.HandleInHand=handleInHand
 	geometry:PivotTo(hand.CFrame*handleInHand)
 	-- Same offset for either hand; the left hand's own local frame
 	-- and grip socket position automatically follow its arm.
@@ -358,6 +457,16 @@ local function swing()
 	for _,item in ipairs(held) do
 		if not item.Hand.Parent then return end
 		item.Hit=false;item.StrikeId=nil;item.PreviousA=nil;item.PreviousB=nil
+		if class=="Dagger" then
+			item.SavedTransforms={}
+			for _,joint in pairs({Shoulder=item.Shoulder,Elbow=item.Elbow,Wrist=item.Wrist}) do
+				item.SavedTransforms[joint]=joint.Transform
+			end
+			item.ReadyHandRotation=root.CFrame.Rotation:Inverse()*item.Hand.CFrame.Rotation
+			local point=if item.Wrist and item.Wrist.Part1==item.Hand
+				then (item.Hand.CFrame*item.Wrist.C1).Position else (item.Hand.CFrame*item.Socket).Position
+			item.ReadyWrist=root.CFrame:PointToObjectSpace(point)
+		end
 	end
 	activeSwing={Start=os.clock(),Hits=0,Rate=if class=="Dagger" then playbackRate else 1,Beat=nil}
 	status.Text=if class=="Dagger" then "Right slash" else "Swinging..."
@@ -377,6 +486,15 @@ speedButton.Visible=false
 button("RESET",204,183,88,43,function() scaleIndex=2;equip() end)
 local inputConnection=Input.InputBegan:Connect(function(input,processed)
 	if not processed and input.KeyCode==Enum.KeyCode.F and not Input:GetFocusedTextBox() then swing() end
+end)
+-- Animator writes Transform before PreSimulation; solve after it, then
+-- let the engine apply the entire shoulder/elbow/wrist chain together.
+local poseConnection=RunService.PreSimulation:Connect(function()
+	if class~="Dagger" or not activeSwing or not root or not root.Parent then return end
+	local t=math.clamp((os.clock()-activeSwing.Start)*activeSwing.Rate,0,DaggerCombo.Duration)
+	for _,item in ipairs(held) do
+		if item.Hand.Parent then poseDagger(item,t) end
+	end
 end)
 local lastCheck=0
 local renderName="DevWeaponArenaGrip_"..player.UserId
@@ -402,7 +520,6 @@ RunService:BindToRenderStep(renderName,Enum.RenderPriority.Character.Value+1,fun
 			local beat=DaggerCombo.Beat(t)
 			if activeSwing.Beat~=beat then activeSwing.Beat=beat;status.Text=beat end
 			for _,item in ipairs(held) do
-				poseDagger(item,t)
 				local strike=DaggerCombo.Strike(item.Side==1 and "Right" or "Left",t)
 				if strike~=item.StrikeId then
 					item.StrikeId=strike;item.Hit=false
@@ -429,5 +546,5 @@ RunService:BindToRenderStep(renderName,Enum.RenderPriority.Character.Value+1,fun
 end)
 local characterConnection=player.CharacterRemoving:Connect(function() clear();arena=nil;panel.Visible=false end)
 script.Destroying:Connect(function()
-	clear();inputConnection:Disconnect();RunService:UnbindFromRenderStep(renderName);characterConnection:Disconnect();previewFolder:Destroy();gui:Destroy()
+	clear();poseConnection:Disconnect();inputConnection:Disconnect();RunService:UnbindFromRenderStep(renderName);characterConnection:Disconnect();previewFolder:Destroy();gui:Destroy()
 end)
