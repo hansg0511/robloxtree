@@ -2,6 +2,7 @@
 -- independent of the primary species palette. No gameplay changes.
 local RunService=game:GetService("RunService")
 local G=require(script.Parent.WeaponFinishGeometry)
+local Appearance=require(script.Parent.WeaponAppearanceRoll)
 local E={}
 local IRON=Color3.fromRGB(132,148,167)
 local EDGE=Color3.fromRGB(217,230,240)
@@ -16,9 +17,39 @@ local PALETTES={
 	Bamboo={Base=Color3.fromRGB(68,144,94),Accent=Color3.fromRGB(180,224,138),Energy=Color3.fromRGB(111,255,199),Grip=Color3.fromRGB(36,75,63),Trim=Color3.fromRGB(190,211,169)},
 	Sapwood={Base=Color3.fromRGB(176,119,66),Accent=Color3.fromRGB(224,185,113),Energy=Color3.fromRGB(157,240,105),Grip=Color3.fromRGB(95,69,40),Trim=Color3.fromRGB(211,175,101)},
 }
+
+-- Curated hue families rather than unrestricted random RGB. Natural
+-- remains the existing approved palette in every pure-species hall.
+local VARIANTS={
+	Candybark={
+		Lavender={Base=Color3.fromRGB(148,85,193),Accent=Color3.fromRGB(244,223,255),Energy=Color3.fromRGB(217,157,255),Grip=Color3.fromRGB(78,49,105)},
+		Mint={Base=Color3.fromRGB(59,163,139),Accent=Color3.fromRGB(220,255,221),Energy=Color3.fromRGB(135,255,222),Grip=Color3.fromRGB(44,92,86)},
+	},
+	Bamboo={
+		Jade={Base=Color3.fromRGB(44,133,118),Accent=Color3.fromRGB(182,231,201),Energy=Color3.fromRGB(101,255,224),Grip=Color3.fromRGB(32,71,69)},
+		Emerald={Base=Color3.fromRGB(42,126,69),Accent=Color3.fromRGB(197,236,139),Energy=Color3.fromRGB(125,255,130),Grip=Color3.fromRGB(35,69,42)},
+	},
+	Oak={
+		Amber={Base=Color3.fromRGB(164,98,48),Accent=Color3.fromRGB(242,200,112),Energy=Color3.fromRGB(255,188,83),Grip=Color3.fromRGB(95,54,29)},
+		Darkwood={Base=Color3.fromRGB(83,54,43),Accent=Color3.fromRGB(206,153,105),Energy=Color3.fromRGB(255,151,79),Grip=Color3.fromRGB(48,34,31)},
+	},
+	Sapwood={
+		Honey={Base=Color3.fromRGB(201,146,69),Accent=Color3.fromRGB(251,216,151),Energy=Color3.fromRGB(214,247,122),Grip=Color3.fromRGB(110,75,40)},
+		Chestnut={Base=Color3.fromRGB(151,90,48),Accent=Color3.fromRGB(231,180,125),Energy=Color3.fromRGB(156,230,106),Grip=Color3.fromRGB(79,51,35)},
+	},
+}
+local function resolvePalette(species,variant)
+	local base=assert(PALETTES[species])
+	if not variant or variant=="Natural" then return base end
+	local selected=assert(VARIANTS[species][variant])
+	local p=table.clone(base)
+	for k,v in pairs(selected) do p[k]=v end
+	return p
+end
+
 local STAGES={{"I","COMMON / UNCOMMON"},{"II","RARE / EPIC"},{"III","LEGENDARY / MYTHICAL"},{"IV","ULTRA / DIVINE"},{"V","CELESTIAL / ETERNAL"},{"VI","PRIMORDIAL / TRANSCENDENT"}}
 local CLASSES={"Dagger","Axe","Battlehammer"}
-local function buildWeapon(model,class,stage,frame,species,H,cache)
+local function buildWeapon(model,class,stage,frame,species,H,cache,appearance)
 	local s=H.Classes[class]
 	local y,w,L,g=s.HeadY,s.Width,s.Length,s.Grip
 	-- Stop the wooden shaft inside the head. No bare handle protruding
@@ -27,7 +58,13 @@ local function buildWeapon(model,class,stage,frame,species,H,cache)
 	local shaftEnd=if class=="Dagger" then L else y-0.20
 	model:SetAttribute("AuthoredShaftEndY",shaftEnd)
 	model:SetAttribute("AuthoredHeadCenterY",y)
-	local P=assert(PALETTES[species])
+	local P=resolvePalette(species,appearance and appearance.Variant)
+	-- Only the central grip rib receives secondary colour. Blend toward
+	-- the primary accent to prevent incompatible saturated colours.
+	local secondaryAccent=P.Accent
+	if appearance and appearance.Secondary then
+		secondaryAccent=P.Accent:Lerp(PALETTES[appearance.Secondary].Base,0.38)
+	end
 	local prefix=class..":"..stage..":"
 	local function loft(name,profile,cf,color,material,sides)
 		return G.Loft(model,name,prefix..name,profile,frame*cf,color,material,cache,H,sides or 10)
@@ -61,7 +98,7 @@ local function buildWeapon(model,class,stage,frame,species,H,cache)
 		CFrame.new(),P.Grip,Enum.Material.Plastic,12)
 	-- Slim bands rather than stacked square blocks. A single primary
 	-- palette controls all species accents; mixed mapping is deferred.
-	for i=1,3 do ring("GripRib"..i,g*i/4,r*1.20,0.075,P.Accent,Enum.Material.Plastic) end
+	for i=1,3 do ring("GripRib"..i,g*i/4,r*1.20,0.075,if i==2 then secondaryAccent else P.Accent,Enum.Material.Plastic) end
 	if species=="Candybark" then
 		for i=1,3 do
 			ring("ShaftInlay"..i,g+(collarY-g)*i/4,r*1.015,0.10,P.Accent,Enum.Material.Plastic)
@@ -355,6 +392,11 @@ local function buildWeapon(model,class,stage,frame,species,H,cache)
 	end
 	model:SetAttribute("PremiumWeaponFinish",true)
 	model:SetAttribute("PrimaryWood",species)
+	if appearance then
+		model:SetAttribute("PaletteVariant",appearance.Variant)
+		model:SetAttribute("SecondaryWood",appearance.Secondary or "")
+		model:SetAttribute("SecondaryAccentColor",secondaryAccent)
+	end
 end
 -- Both halls intentionally share weapon finish. The world comparison is
 -- preserved; weapons are exempt from the environment's brick rule.
@@ -447,6 +489,94 @@ function E.BuildSpecies(parent,center,H)
 	local cache={}
 	local ok,a,b=pcall(function()
 		return speciesHall(parent,center,true,cache,H),speciesHall(parent,center+Vector3.new(0,0,140),false,cache,H)
+	end)
+	G.Destroy(cache)
+	if not ok then error(a,2) end
+	return a,b
+end
+
+-- Gallery fixture volumes only. Candybark has no live MaterialGeometry
+-- dimensions yet. Use explicit absolute volumes rather than invent them.
+local MIXED={{SpeciesId="Candybark",Volume=4},{SpeciesId="Candybark",Volume=4},
+	{SpeciesId="Candybark",Volume=4},{SpeciesId="Candybark",Volume=4},
+	{SpeciesId="Bamboo",Volume=4},{SpeciesId="Oak",Volume=4}}
+local PURE={{SpeciesId="Candybark",Volume=24}}
+local function samples()
+	-- Curate actual seeded rolls to show every outcome, not imply that
+	-- six selected examples represent the probability distribution.
+	local specs={
+		{Recipe=MIXED,Primary="Candybark",Variant="Natural"},
+		{Recipe=MIXED,Primary="Candybark",Variant="Lavender"},
+		{Recipe=MIXED,Primary="Bamboo",Variant="Jade"},
+		{Recipe=MIXED,Primary="Oak",Variant="Amber"},
+		{Recipe=PURE,Primary="Candybark",Variant="Natural"},
+		{Recipe=PURE,Primary="Candybark",Variant="Mint"},
+	}
+	for _,spec in ipairs(specs) do
+		for seed=1,4096 do
+			local result=Appearance.Roll(spec.Recipe,Random.new(seed))
+			if result.Primary==spec.Primary and result.Variant==spec.Variant then
+				spec.Appearance=result;spec.Seed=seed;break
+			end
+		end
+		assert(spec.Appearance,"Missing representative appearance roll")
+	end
+	return specs
+end
+local function mixedHall(parent,center,brick,cache,H,examples)
+	local model=Instance.new("Model")
+	model.Name=if brick then "MixedEvolutionBrick" else "MixedEvolutionMesh"
+	model.ModelStreamingMode=Enum.ModelStreamingMode.Atomic
+	model:SetAttribute("DevGalleryOwner","Weapons");model:SetAttribute("BuildStatus","Building")
+	H.Mark(model);model.Parent=parent
+	local width,depth=132,100
+	local floor=H.Block(model,"WalkableWeaponFloor",Vector3.new(width,0.5,depth),CFrame.new(center-Vector3.yAxis*0.25),FLOOR,true)
+	floor:SetAttribute("WalkableUtilitySurface",true)
+	H.Sign(model,"MixedRecipe",center+Vector3.new(-18,5,44),"MIXED VOLUME · CANDY 66.7% / BAMBOO 16.7% / OAK 16.7%",68)
+	H.Sign(model,"PureRecipe",center+Vector3.new(36,5,44),"PURE CANDY · 100%",30)
+	H.Sign(model,"SampleNote",center+Vector3.new(0,2.7,45),"SELECTED SEEDED ROLLS · SAME RECIPE CAN LOOK DIFFERENT",94)
+	local count,fallback=0,0
+	for j,spec in ipairs(examples) do
+		local x=-45+(j-1)*18
+		local appearance=spec.Appearance
+		H.Sign(model,"RollHeading",center+Vector3.new(x,3.4,37),string.upper(appearance.Primary).." / "..string.upper(appearance.Variant),16.5)
+		for ci,class in ipairs(CLASSES) do
+			local z=25-(ci-1)*29
+			local pos=center+Vector3.new(x,1.8,z)
+			local weapon=Instance.new("Model")
+			weapon.Name="Roll"..j.."_"..class
+			weapon:SetAttribute("WeaponClass",class);weapon:SetAttribute("Metal","Iron")
+			weapon:SetAttribute("VisualStage",6);weapon:SetAttribute("RarityPair",STAGES[6][2])
+			weapon:SetAttribute("SurfaceTreatment","PremiumFaceted")
+			weapon:SetAttribute("WorldComparison",if brick then "Brick" else "Mesh")
+			weapon:SetAttribute("AppearanceSeed",spec.Seed)
+			weapon:SetAttribute("RecipeFixture",if j<=4 then "MixedVolume16_4_4" else "PureCandyVolume24")
+			for _,w in ipairs(appearance.Weights) do weapon:SetAttribute("PrimaryChance_"..w.SpeciesId,w.Probability) end
+			H.Mark(weapon);weapon.Parent=model
+			H.Block(model,"StagePedestal",Vector3.new(13,0.7,8),CFrame.new(pos-Vector3.new(0,1.45,0)),STAND,false)
+			buildWeapon(weapon,class,6,CFrame.new(pos),appearance.Primary,H,cache,appearance)
+			local secondary=appearance.Secondary or "NONE"
+			H.Sign(model,"RollLabel",center+Vector3.new(x,1.1,z+4.3),class.." · ACCENT "..secondary,16)
+			count+=1;if weapon:GetAttribute("PremiumMeshFallback") then fallback+=1 end
+		end
+	end
+	for _,v in ipairs({{-width/2,0,1,depth},{width/2,0,1,depth},{0,-depth/2,width,1},{0,depth/2,width,1}}) do
+		local p=H.Block(model,"SafetyBoundary",Vector3.new(v[3],38,v[4]),CFrame.new(center+Vector3.new(v[1],19,v[2])),FLOOR,true)
+		p.Transparency=1;p.CastShadow=false
+	end
+	model:SetAttribute("NavigationDestinationCFrame",CFrame.lookAt(center+Vector3.new(-18,3.5,40),center+Vector3.new(-18,3.5,25)))
+	model:SetAttribute("NavigationFocusPosition",center+Vector3.new(-18,5,25))
+	model:SetAttribute("WeaponCount",count);model:SetAttribute("NativeFallbackCount",fallback)
+	if fallback>0 then warn("[MixedEvolution] "..model.Name.." fallback models: "..fallback.."/"..count) end
+	model:SetAttribute("BuildStatus","Ready")
+	return model
+end
+function E.BuildMixed(parent,center,H)
+	assert(RunService:IsStudio(),"Mixed evolution is Studio-only")
+	local cache={}
+	local ok,a,b=pcall(function()
+		local examples=samples()
+		return mixedHall(parent,center,true,cache,H,examples),mixedHall(parent,center+Vector3.new(0,0,130),false,cache,H,examples)
 	end)
 	G.Destroy(cache)
 	if not ok then error(a,2) end

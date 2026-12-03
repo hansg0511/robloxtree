@@ -69,6 +69,8 @@
 
 **Species weapon portability study:** 27 new designs (Bamboo, Oak, Sapwood × Dagger/Axe/Battlehammer × stages I/III/VI) in matching Brick/Mesh comparison halls. Reuse Candybark benchmark class geometry and FX; vary palette, shaft motifs, trim and small species crest. Original halls retained, separate staging. Review differentiation, geometry and performance before moving to production appearance descriptors/equipping. No mixed material or gameplay changes.
 
+**Mixed appearance RNG gallery:** user approves primary species selected proportionally by actual wood volume, curated within-species palette RNG, subtle secondary accent only. Add seeded representative Stage VI mixed/pure comparisons for all classes, both halls. Use explicit sample volumes because Candybark has no production dimensions yet; do not alter live MaterialGeometry, recipes, rarity, inventory or equip. Next visual approval, then persisted appearance descriptor and production integration.
+
 This is the recommended next visual sequence, not approval of any particular Bamboo palette, geometry or new species design. The existing Forest 2 Bamboo and Forest 3 Oak gameplay remain unchanged. No economy, balance, progression or production changes in this documentation checkpoint. Previous gameplay checkpoints below retain their original scope; visual review does not constitute a full Studio regression pass.
 
 ## Current economy and progression checkpoint — 2026-11-28

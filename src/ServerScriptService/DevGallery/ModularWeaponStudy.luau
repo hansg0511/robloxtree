@@ -264,11 +264,25 @@ function Lab.Build(parent,center)
 	speciesStage:Destroy()
 	if not speciesReady then warn("[ModularWeaponStudy] Species evolution unavailable: "..tostring(speciesReason)) end
 	root:SetAttribute("SpeciesEvolutionReady",speciesReady)
+	local mixedStage=Instance.new("Model")
+	mixedStage.Name="MixedEvolutionStaging";mixedStage.Parent=root
+	local mixedReady,mixedReason=pcall(function()
+		local E=require(script.Parent:WaitForChild("CandybarkWeaponEvolution",10))
+		local a,b=E.BuildMixed(mixedStage,center+Vector3.new(-510,0,0),{
+			Classes=CLASSES,MakeWood=makeWood,MakeHead=makeHead,Piece=piece,Plate=plate,
+			Block=T.Block,Mark=mark,Sign=sign,
+		})
+		assert(a:GetAttribute("WeaponCount")==18 and b:GetAttribute("WeaponCount")==18,"Incomplete mixed comparison")
+		a.Parent=root;b.Parent=root
+	end)
+	mixedStage:Destroy()
+	if not mixedReady then warn("[ModularWeaponStudy] Mixed evolution unavailable: "..tostring(mixedReason)) end
+	root:SetAttribute("MixedEvolutionReady",mixedReady)
 	Chamfer.DestroyCache(cache)
 	if not evolved then warn("[ModularWeaponStudy] Candybark evolution unavailable: "..tostring(reason)) end
 	root:SetAttribute("EvolutionReady",evolved)
 	root:SetAttribute("BuildStatus","Ready")
-	root:SetAttribute("SchemaVersion",7)
+	root:SetAttribute("SchemaVersion",8)
 	root.Parent=parent
 	return root
 end
