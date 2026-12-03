@@ -111,6 +111,21 @@ User approves Oak appearance and asks for Candybark next. First stronger playful
 
 User pauses further forest development to establish modular weapon identity across Dagger, Axe and Battlehammer (not axes alone). First visual-only lab: identical Iron striking components within each class; four wood kits (Sapwood, Bamboo, Oak, Candybark) and a mixed Candybark shaft/Bamboo grip/Oak pommel example for each class, compared in brick and matte styles. Class socket definitions control proportions; wood-specific geometry controls shaft, grip and pommel, with matching stud/inlet wood relief in brick. Thirty total display models, no Tools or changes to live crafting/equip/stats. These are candidate appearances and illustrative material-slot assignments, not an approved dominant-species algorithm. World themes and Candybark fountain/path revision remain open; no final world lineup locked. Review geometry, hand-scale proportions, grip clearance, surfaces and class readability in Studio before designing production sockets and persistence.
 
+### Approved six-stage weapon visual evolution
+
+User approves the six-stage Candybark Dagger, Axe and Battlehammer concept lineups (simple forged forms to highly ornate anime hero forms). Rarity determines the broad visual evolution stage using the twelve existing rarity IDs in ProgressionConfig; each stage spans two tiers:
+
+| Stage | Rarities | Visual direction |
+| --- | --- | --- |
+| I | Common, Uncommon | Clean, low-poly species-specific silhouette; current modular lab as baseline. |
+| II | Rare, Epic | Refined guard/head, fittings, coloured inlays, restrained ornament. |
+| III | Legendary, Mythical | Bold class silhouettes, species-signature medallions, larger layered geometry. |
+| IV | Ultra, Divine | Hero weapons with exaggerated blades/heads, wing-like motifs, elaborate collars and signature cores. |
+| V | Celestial, Eternal | Luminous cores, magical accents, floating ornaments and controlled animated energy. |
+| VI | Primordial, Transcendent | Spectacular ultimate forms, dramatic layered geometry, halo/trail/particle treatments. |
+
+Preserve class readability, wood identity and modular sockets across stages. The reference lineups approve the escalation and Candybark aesthetic, not a requirement to add identical wings, gold or pink glow to every species. Distinct species should have their own signature ornaments and colours; early species deserve equally impressive high-rarity forms. Metal retains its identity in the striking component; mixed wood component assignment is still open. Preserve actual log-volume scale/reach and combat balance: visual silhouette growth is not an independent gameplay size multiplier. Keep grip and collision envelopes practical. Brick and matte comparisons remain supported; appropriate primary wooden surfaces in brick retain recognizable relief. Use stylized, practical low-poly geometry and budgeted effects; final stage ornament details, within-stage rarity distinctions and mutation/rarity effect layering are not yet approved or implemented. Next: gallery-only six-stage Candybark weapon prototypes for all three existing classes, then evaluate reusable stage modules across species before production equip integration.
+
 Historical notes below are retained for provenance; this current checkpoint supersedes conflicting visual experiment descriptions.
 
 ## 2. Visual grammar
