@@ -190,6 +190,10 @@ Replace generic shoulder swing with actual body-relative hand targets: first rig
 
 User requests wrist extension and reports that crossed finisher appears to stab the avatar. Increase forward hand reach during diagonal cuts; move crossed preparation away from chest, separate hands in height/depth, aim both blade tips forward before outward release. R15 wrist solver scores alignment of hand distal axis to forearm, with palm-direction and forward-blade penalties; preserves Tool.Grip and original ready orientation at zero weight. R6 has no wrist extension. Timeline, rarity, scaling, models and gameplay unchanged. This is a visual calibration requiring Studio review, not measured collision clearance.
 
+### Free Creator Store animation comparison
+
+User requests free-only Creator Store animation trials after rejecting procedural dagger motion. Studio-only loader attempts Anim Dual Katana 8362844970, Dual Spec Gamma 3294125187, Dual Axes AzureWrath 1056028080, Dual Wield Sword 4686896258; no purchase, skip positive Robux prices and failed price checks. AssetService LoadAssetAsync with InsertService fallback, unparented raw model destroyed; reconstruct only Animation IDs and bounded KeyframeSequence/Pose objects, never copy or execute scripts. Dagger arena prev/next selector with original combo fallback, known incompatible rig types filtered, native Animator Action4 playback at 1x/0.5x without procedural overrides or VFX, cleanup on exit. No asset files actually retrieved in GitHub environment; Studio must run importer and may require third-party asset loading or animation permission. Unknown rig clips may not animate correctly; scripts-only sources yield no clips. No live gameplay changes.
+
 Historical notes below are retained for provenance; this current checkpoint supersedes conflicting visual experiment descriptions.
 
 ## 2. Visual grammar
