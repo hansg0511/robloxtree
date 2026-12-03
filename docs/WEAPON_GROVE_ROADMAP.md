@@ -65,6 +65,8 @@
 
 **Weapon evolution pass 4:** explicitly center baked profile vertices, log/count mesh fallback, bury axe/hammer wood below head center, modestly adjust shaft lengths and shrink high-tier axe crescent. Use integrated beveled head instead of bulky separate bridge; keep hero wings/FX, add reverse inlay and shoulder gem mount. Paired gallery only; Studio verification pending.
 
+**Candybark visual benchmark accepted in principle:** user likes pass 4; refine Stage I axe to a conventional chopping silhouette, leaving II–VI unchanged. Next recommended: test shared rarity geometry with other species palettes and limited signature components, then define production appearance data and equip integration. No gameplay changes.
+
 This is the recommended next visual sequence, not approval of any particular Bamboo palette, geometry or new species design. The existing Forest 2 Bamboo and Forest 3 Oak gameplay remain unchanged. No economy, balance, progression or production changes in this documentation checkpoint. Previous gameplay checkpoints below retain their original scope; visual review does not constitute a full Studio regression pass.
 
 ## Current economy and progression checkpoint — 2026-11-28

@@ -115,54 +115,64 @@ local function buildWeapon(model,class,stage,frame,species,H,cache)
 		local ry=1.58+(stage-1)*0.23
 		loft("Eye",{{-0.65,0.48,0.44},{-0.42,0.63,0.57},{0.42,0.63,0.57},{0.65,0.48,0.44}},
 			CFrame.new(0,y,0),DARK,Enum.Material.Metal,10)
-		-- One continuous forged head, with a curved crescent edge and
-		-- integral cheek reaching the shaft eye. No separate bulky bridge
-		-- to obscure the blade panels or appear disconnected.
-		local rows,arc={},{}
-		for i=0,18 do
-			local t=i/18
-			local angle=-math.pi*0.47+t*math.pi*0.94
-			local outer=0.44+rx*math.cos(angle)
-			local width=0.025+(1.22+stage*0.095)*math.sin(math.pi*t)^0.80
-			local py=ry*math.sin(angle)
-			local inner=outer-width
-			local cheek=math.clamp((0.68-math.abs(py)/ry)/0.34,0,1)
-			cheek=cheek*cheek*(3-2*cheek)
-			local left=inner+(0.08-inner)*cheek
-			local depth=0.018+0.24*math.sin(math.pi*t)+0.075*cheek
-			table.insert(rows,{py,left,outer,depth})
-			table.insert(arc,{py,inner,outer,depth})
-		end
-		blade("ForgedCrescentHead",rows,CFrame.new(0,y,0),IRON)
-		if stage>=2 then
-			local inlay={}
-			for i=2,#arc-1 do
-				local q=arc[i];local width=q[3]-q[2]
-				local left=if stage==2 then 0.39 else 0.12
-				local right=if stage==2 then 0.65 else 0.76
-				table.insert(inlay,{q[1],q[2]+width*left,q[2]+width*right,q[4]+0.027})
+		if stage==1 then
+			-- Familiar chopping axe: flat poll, flared wedge and gently
+			-- convex cutting edge. No swept horns before the higher tiers.
+			blade("StarterForgedAxe",{{-1.08,0.66,2.18,0.07},{-0.90,0.32,2.43,0.16},
+				{-0.48,0.08,2.59,0.25},{0,0.08,2.65,0.28},{0.48,0.08,2.59,0.25},
+				{0.90,0.32,2.43,0.16},{1.08,0.66,2.18,0.07}},CFrame.new(0,y,0),IRON)
+			loft("StarterPoll",{{-0.38,0.30,0.34},{-0.27,0.36,0.39},{0.27,0.36,0.39},{0.38,0.30,0.34}},
+				CFrame.new(-0.67,y,0)*CFrame.Angles(0,0,math.pi/2),IRON,Enum.Material.Metal,8)
+		else
+			-- One continuous forged head, with a curved crescent edge and
+			-- integral cheek reaching the shaft eye. No separate bulky bridge
+			-- to obscure the blade panels or appear disconnected.
+			local rows,arc={},{}
+			for i=0,18 do
+				local t=i/18
+				local angle=-math.pi*0.47+t*math.pi*0.94
+				local outer=0.44+rx*math.cos(angle)
+				local width=0.025+(1.22+stage*0.095)*math.sin(math.pi*t)^0.80
+				local py=ry*math.sin(angle)
+				local inner=outer-width
+				local cheek=math.clamp((0.68-math.abs(py)/ry)/0.34,0,1)
+				cheek=cheek*cheek*(3-2*cheek)
+				local left=inner+(0.08-inner)*cheek
+				local depth=0.018+0.24*math.sin(math.pi*t)+0.075*cheek
+				table.insert(rows,{py,left,outer,depth})
+				table.insert(arc,{py,inner,outer,depth})
 			end
-			blade("CrescentInlay",inlay,CFrame.new(0,y,0),P.Base)
-			if stage>=4 then
-				local rib={}
-				for i=3,#arc-2 do
+			blade("ForgedCrescentHead",rows,CFrame.new(0,y,0),IRON)
+			if stage>=2 then
+				local inlay={}
+				for i=2,#arc-1 do
 					local q=arc[i];local width=q[3]-q[2]
-					table.insert(rib,{q[1],q[2]+width*0.27,q[2]+width*0.37,q[4]+0.05})
+					local left=if stage==2 then 0.39 else 0.12
+					local right=if stage==2 then 0.65 else 0.76
+					table.insert(inlay,{q[1],q[2]+width*left,q[2]+width*right,q[4]+0.027})
 				end
-				blade("CrescentAccentRib",rib,CFrame.new(0,y,0),P.Energy)
+				blade("CrescentInlay",inlay,CFrame.new(0,y,0),P.Base)
+				if stage>=4 then
+					local rib={}
+					for i=3,#arc-2 do
+						local q=arc[i];local width=q[3]-q[2]
+						table.insert(rib,{q[1],q[2]+width*0.27,q[2]+width*0.37,q[4]+0.05})
+					end
+					blade("CrescentAccentRib",rib,CFrame.new(0,y,0),P.Energy)
+				end
+				-- Small metal cheek ornament fills the transition from the
+				-- core to the curved inlay, with pointed ends and a thin bevel.
+				if stage>=3 then
+					local length=rx*0.46
+					blade("ForgedCheekAccent",{{-ry*0.36,length*0.78,length*0.81,0.02},{-ry*0.18,0.22,length,0.12},{0,0.13,length*1.08,0.14},{ry*0.18,0.22,length,0.12},{ry*0.36,length*0.78,length*0.81,0.02}},
+						CFrame.new(0,y,0.30),trim)
+				end
 			end
-			-- Small metal cheek ornament fills the transition from the
-			-- core to the curved inlay, with pointed ends and a thin bevel.
-			if stage>=3 then
-				local length=rx*0.46
-				blade("ForgedCheekAccent",{{-ry*0.36,length*0.78,length*0.81,0.02},{-ry*0.18,0.22,length,0.12},{0,0.13,length*1.08,0.14},{ry*0.18,0.22,length,0.12},{ry*0.36,length*0.78,length*0.81,0.02}},
-					CFrame.new(0,y,0.30),trim)
-			end
+			local hook=if stage>=3 then 1.05+(stage-3)*0.13 else 0.77
+			blade("BackHook",{{-0.60,-hook,-0.32,0.08},{-0.20,-hook-0.30,-0.10,0.19},{0.28,-hook-0.14,-0.08,0.20},{0.80,-hook+0.10,-hook+0.125,0.012}},CFrame.new(0,y,0),IRON)
+			table.insert(effectSites,Vector3.new(rx*0.80,y+ry*0.48,0.14))
+			table.insert(effectSites,Vector3.new(rx*0.90,y-ry*0.30,0.14))
 		end
-		local hook=if stage>=3 then 1.05+(stage-3)*0.13 else 0.77
-		blade("BackHook",{{-0.60,-hook,-0.32,0.08},{-0.20,-hook-0.30,-0.10,0.19},{0.28,-hook-0.14,-0.08,0.20},{0.80,-hook+0.10,-hook+0.125,0.012}},CFrame.new(0,y,0),IRON)
-		table.insert(effectSites,Vector3.new(rx*0.80,y+ry*0.48,0.14))
-		table.insert(effectSites,Vector3.new(rx*0.90,y-ry*0.30,0.14))
 	else
 		-- Keep blunt faces, but use round faceted barrels with tapered
 		-- shoulders instead of giant rectangular bricks.

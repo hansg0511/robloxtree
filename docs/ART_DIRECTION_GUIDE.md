@@ -142,6 +142,10 @@ User approves pass 2's sharper shapes and particles but prefers the first pass's
 
 User reports exposed shaft above axe/hammer heads, possible missing parts and oversized high-stage axe blades. Center all premium mesh profile vertices explicitly before baking; apply the authored bounds center once at placement. This removes an implicit mesh-origin assumption (suspected source of observed offsets, not yet confirmed in Studio). Record profile center/size and per-model fallback counts, warn on first failed template. Both Axe and Battlehammer end wood 0.20 stud below head center; adjusted display lengths 4.85 and 5.30, head centers 5.05 and 5.50. Axe stage VI crescent radius parameters reduced 4.40→3.48 horizontal and 3.52→2.73 vertical; replace separate bulky bridge with integral swept cheek/continuous beveled metal blade. Add restrained cheek accent, back-side wing inlays and supported shoulder gems. Preserve restored wings, cores, smooth finishes and particle effects; no halos. Both halls and shared base modular profile helper updated; no live gameplay changes. Studio must confirm missing/displaced parts and actual fallback status.
 
+### Candybark evolution review — starter axe refinement
+
+User approves pass 4 as nearly perfect, requesting a conventional first-stage axe rather than immediately introducing crescent horns. Stage I now uses a simple flared, beveled chopping head and blunt poll; stages II–VI retain their approved geometry and effects. Both evolution halls share the change. Treat Candybark as the accepted visual benchmark subject to this final starter review. Next validate palette/component portability on existing wood species (especially Bamboo and Oak), preserve the ornate escalation, and defer live crafting/equip integration and mixed-species decisions until that comparison. No gameplay changes.
+
 Historical notes below are retained for provenance; this current checkpoint supersedes conflicting visual experiment descriptions.
 
 ## 2. Visual grammar
