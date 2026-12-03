@@ -9,6 +9,7 @@ local TweenService=game:GetService("TweenService")
 local Debris=game:GetService("Debris")
 local Workspace=game:GetService("Workspace")
 local Geometry=require(game:GetService("ReplicatedStorage").Shared.MaterialGeometry)
+local DaggerCombo=require(script.Parent:WaitForChild("DevDaggerCombo"))
 local player=Players.LocalPlayer
 local gui=Instance.new("ScreenGui");gui.Name="WeaponArenaControls";gui.ResetOnSpawn=false;gui.DisplayOrder=999;gui.Parent=player:WaitForChild("PlayerGui")
 local panel=Instance.new("Frame");panel.Size=UDim2.fromOffset(300,302);panel.Position=UDim2.new(0,14,1,-316)
@@ -25,14 +26,16 @@ local function button(text,x,y,w,h,fn)
 	local c=Instance.new("UICorner");c.CornerRadius=UDim.new(0,5);c.Parent=b
 	b.Activated:Connect(fn);return b
 end
-label("WEAPON VFX ARENA",8,6,284,22,15)
+label("WEAPON VFX ARENA",8,6,184,22,15)
 local status=label("Choose a class and stage.",8,235,284,39,12)
 label("F or SWING · preview only",8,276,284,18,11)
 local sizeLabel=label("Weapon scale",8,114,284,20,12)
 local classes={"Dagger","Axe","Battlehammer"}
 local rarity={"I","II","III","IV","V","VI"}
 local class,stage="Axe",1
-local arena,root
+local arena,root,waist,restWaist
+local playbackRate=1
+local swingButton,speedButton
 local previewFolder=Instance.new("Folder");previewFolder.Name="LocalArenaToolPreviews";previewFolder.Parent=Workspace
 local held={}
 local activeSwing=nil
@@ -49,12 +52,15 @@ local function restoreArm(item)
 	if item.Shoulder and item.Shoulder.Parent and item.RestShoulder then
 		item.Shoulder.C0=item.RestShoulder
 	end
+	if item.Elbow and item.Elbow.Parent and item.RestElbow then item.Elbow.C0=item.RestElbow end
 end
 local function stopSwing()
 	for _,item in ipairs(held) do
 		for _,trail in ipairs(item.Trails) do trail.Enabled=false end
 		restoreArm(item)
+		item.StrikeId=nil;item.PreviousA=nil;item.PreviousB=nil
 	end
+	if waist and waist.Parent and restWaist then waist.C0=restWaist end
 	activeSwing=nil
 end
 local function clear()
@@ -63,7 +69,7 @@ local function clear()
 		item.GripJoint:Destroy()
 		item.Tool:Destroy()
 	end
-	table.clear(held);root=nil
+	table.clear(held);root=nil;waist=nil;restWaist=nil
 end
 local function findArena()
 	local gallery=Workspace:FindFirstChild("DevTreeGallery")
@@ -124,6 +130,25 @@ local function swingArm(item,t)
 	local p=shoulder.Part0.CFrame.Rotation
 	shoulder.C0=CFrame.new(rest.Position)*(p:Inverse()*delta*p)*rest.Rotation
 end
+-- Body-space joint delta: preserve each joint's authored pivot and
+-- convert the desired body rotation into its actual Part0 basis.
+local function applyBodyRotation(motor,rest,pitch,yaw,roll)
+	if not motor or not motor.Parent or not motor.Part0 or not rest or not root then return end
+	local body=root.CFrame.Rotation
+	local delta=body*CFrame.Angles(math.rad(pitch),math.rad(yaw),math.rad(roll))*body:Inverse()
+	local p=motor.Part0.CFrame.Rotation
+	motor.C0=CFrame.new(rest.Position)*(p:Inverse()*delta*p)*rest.Rotation
+end
+local function poseDagger(item,t)
+	local pitch,yaw,roll,bend=DaggerCombo.Pose(item.Side==1 and "Right" or "Left",t)
+	applyBodyRotation(item.Shoulder,item.RestShoulder,pitch,yaw*item.Side,roll*item.Side)
+	-- A restrained elbow bend on R15; R6 simply has no elbow.
+	-- Use the upper arm's local X axis, rather than changing wrist
+	-- rotation or the approved Tool.Grip.
+	if item.Elbow and item.Elbow.Parent and item.RestElbow then
+		item.Elbow.C0=item.RestElbow*CFrame.Angles(math.rad(bend),0,0)
+	end
+end
 local function addTrail(anchor,a,b,secondary)
 	local at0=Instance.new("Attachment");at0.Position=a;at0.Parent=anchor
 	local at1=Instance.new("Attachment");at1.Position=b;at1.Parent=anchor
@@ -140,11 +165,15 @@ local function makeHeld(source,grip,character,side)
 	local sideName=if side==1 then "Right" else "Left"
 	local hand=character:FindFirstChild(sideName.."Hand") or character:FindFirstChild(sideName.." Arm")
 	if not hand or not hand:IsA("BasePart") then return nil end
-	local shoulder
+	local shoulder,elbow
 	for _,p in ipairs(character:GetDescendants()) do
-		if p:IsA("Motor6D") and (p.Name==sideName.."Shoulder" or p.Name==sideName.." Shoulder") then shoulder=p;break end
+		if p:IsA("Motor6D") then
+			if p.Name==sideName.."Shoulder" or p.Name==sideName.." Shoulder" then shoulder=p
+			elseif p.Name==sideName.."Elbow" then elbow=p end
+		end
 	end
-	local item={Hand=hand,Side=side,Shoulder=shoulder,RestShoulder=shoulder and shoulder.C0 or nil,Trails={}}
+	local item={Hand=hand,Side=side,Shoulder=shoulder,RestShoulder=shoulder and shoulder.C0 or nil,
+		Elbow=elbow,RestElbow=elbow and elbow.C0 or nil,Trails={}}
 	local geometry=source:Clone();geometry.Name="WeaponGeometry"
 	-- Scale the complete visual assembly around the authored grip
 	-- before converting the model to a native Tool + Handle.
@@ -226,6 +255,11 @@ local function equip()
 	local character=player.Character
 	root=character and character:FindFirstChild("HumanoidRootPart")
 	if not source or not root then status.Text="Preview not ready.";return end
+	if class=="Dagger" then
+		for _,p in ipairs(character:GetDescendants()) do
+			if p:IsA("Motor6D") and p.Name=="Waist" then waist=p;restWaist=p.C0;break end
+		end
+	end
 	local grip=source:GetAttribute("ArenaGripFrame")
 	if typeof(grip)~="CFrame" then status.Text="Missing preview grip.";return end
 	for _,side in ipairs(if class=="Dagger" then {1,-1} else {1}) do
@@ -237,7 +271,9 @@ local function equip()
 	for i,bn in pairs(stageButtons) do bn.BackgroundColor3=if i==stage then Color3.fromRGB(83,137,93) else Color3.fromRGB(62,91,72) end
 	for i,bn in pairs(scaleButtons) do bn.BackgroundColor3=if i==scaleIndex then Color3.fromRGB(83,137,93) else Color3.fromRGB(62,91,72) end
 	sizeLabel.Text=("Scale %.2fx · relative to normal"):format(scalePresets[scaleIndex])
-	status.Text=(if class=="Dagger" then "Dual daggers" else class).." · Stage "..rarity[stage].." · "..(if stage==1 then "physical impact only" else "swing trail enabled")
+	if swingButton then swingButton.Text=if class=="Dagger" then "COMBO  [F]" else "SWING  [F]" end
+	if speedButton then speedButton.Visible=class=="Dagger" end
+	status.Text=(if class=="Dagger" then "Right · Left · Cross-slash" else class).." · Stage "..rarity[stage].." · "..(if stage==1 then "no trail" else "trail enabled")
 end
 local function impact(position,ground)
 	local p=Instance.new("Part");p.Name="LocalArenaImpact";p.Size=Vector3.new(0.1,0.1,0.1);p.CFrame=CFrame.new(position)
@@ -285,6 +321,11 @@ local function tryHit(item)
 	if not folder then return end
 	local a=item.Anchor.CFrame:PointToWorldSpace(item.ContactA)
 	local b=item.Anchor.CFrame:PointToWorldSpace(item.ContactB)
+	local previousA,previousB=item.PreviousA or a,item.PreviousB or b
+	item.PreviousA=a;item.PreviousB=b
+	-- Sample between successive actual handle positions to avoid
+	-- missing quick slashes merely because of a low frame rate.
+	local swept=math.clamp(math.ceil(math.max((a-previousA).Magnitude,(b-previousB).Magnitude)/0.20),1,16)
 	for _,dummy in ipairs(folder:GetChildren()) do
 		local trunk=dummy:FindFirstChild("ContactTrunk")
 		if not trunk or not trunk:GetAttribute("ArenaDummy") then continue end
@@ -295,10 +336,15 @@ local function tryHit(item)
 		if flat:Dot(root.CFrame.LookVector)<0.25 then continue end
 		local hit
 		local samples=math.max(8,math.ceil((b-a).Magnitude/0.25))
-		for i=0,samples do
-			local q=a:Lerp(b,i/samples)
-			local horizontal=Vector3.new(q.X-c.X,0,q.Z-c.Z)
-			if horizontal.Magnitude<=1.7 and math.abs(q.Y-c.Y)<=3.6 then hit=q;break end
+		for step=0,swept do
+			local sa=previousA:Lerp(a,step/swept)
+			local sb=previousB:Lerp(b,step/swept)
+			for i=0,samples do
+				local q=sa:Lerp(sb,i/samples)
+				local horizontal=Vector3.new(q.X-c.X,0,q.Z-c.Z)
+				if horizontal.Magnitude<=1.7 and math.abs(q.Y-c.Y)<=3.6 then hit=q;break end
+			end
+			if hit then break end
 		end
 		if hit then
 			item.Hit=true;activeSwing.Hits+=1;impact(hit,Vector3.new(c.X,c.Y-3.5,c.Z))
@@ -311,16 +357,23 @@ local function swing()
 	if not panel.Visible or #held==0 or activeSwing then return end
 	for _,item in ipairs(held) do
 		if not item.Hand.Parent then return end
-		item.Hit=false
+		item.Hit=false;item.StrikeId=nil;item.PreviousA=nil;item.PreviousB=nil
 	end
-	activeSwing={Start=os.clock(),Hits=0};status.Text="Swinging..."
+	activeSwing={Start=os.clock(),Hits=0,Rate=if class=="Dagger" then playbackRate else 1,Beat=nil}
+	status.Text=if class=="Dagger" then "Right slash" else "Swinging..."
 end
 for i,name in ipairs(classes) do classButtons[name]=button(name,8+(i-1)*96,35,92,32,function() class=name;equip() end) end
 for i,name in ipairs(rarity) do stageButtons[i]=button(name,8+(i-1)*48,76,44,30,function() stage=i;equip() end) end
 for i,value in ipairs(scalePresets) do
 	scaleButtons[i]=button(("%.2gx"):format(value),8+(i-1)*57,140,53,29,function() scaleIndex=i;equip() end)
 end
-button("SWING  [F]",8,183,190,43,swing)
+swingButton=button("SWING  [F]",8,183,190,43,swing)
+speedButton=button("1x SPEED",202,6,90,23,function()
+	if activeSwing then return end
+	playbackRate=if playbackRate==1 then 0.5 else 1
+	speedButton.Text=if playbackRate==1 then "1x SPEED" else "0.5x SPEED"
+end)
+speedButton.Visible=false
 button("RESET",204,183,88,43,function() scaleIndex=2;equip() end)
 local inputConnection=Input.InputBegan:Connect(function(input,processed)
 	if not processed and input.KeyCode==Enum.KeyCode.F and not Input:GetFocusedTextBox() then swing() end
@@ -339,17 +392,34 @@ RunService:BindToRenderStep(renderName,Enum.RenderPriority.Character.Value+1,fun
 	if not arena or not root or not root.Parent then clear();return end
 	for _,item in ipairs(held) do if not item.Hand.Parent then clear();return end end
 	if activeSwing then
-		local finished=true
-		for _,item in ipairs(held) do
-			local delay=if class=="Dagger" and item.Side==-1 then 0.10 else 0
-			local t=math.clamp((now-activeSwing.Start-delay)/configs[class].Duration,0,1)
-			if t<1 then finished=false end
-			-- Animate the arm; the fixed Tool grip carries the assembly.
-			-- No independent weapon rotations fighting the wrist.
-			if t>0 and t<1 then swingArm(item,t) else restoreArm(item) end
-			local release=t>0.20 and t<0.83
-			for _,trail in ipairs(item.Trails) do trail.Enabled=release end
-			if release then tryHit(item) end
+		local elapsed=(now-activeSwing.Start)*activeSwing.Rate
+		local finished
+		if class=="Dagger" then
+			local t=math.clamp(elapsed,0,DaggerCombo.Duration)
+			finished=elapsed>=DaggerCombo.Duration
+			local yaw,pitch=DaggerCombo.Body(t)
+			applyBodyRotation(waist,restWaist,pitch,yaw,0)
+			local beat=DaggerCombo.Beat(t)
+			if activeSwing.Beat~=beat then activeSwing.Beat=beat;status.Text=beat end
+			for _,item in ipairs(held) do
+				poseDagger(item,t)
+				local strike=DaggerCombo.Strike(item.Side==1 and "Right" or "Left",t)
+				if strike~=item.StrikeId then
+					item.StrikeId=strike;item.Hit=false
+					item.PreviousA=nil;item.PreviousB=nil
+				end
+				for _,trail in ipairs(item.Trails) do trail.Enabled=strike~=nil end
+				if strike then tryHit(item) end
+			end
+		else
+			local t=math.clamp(elapsed/configs[class].Duration,0,1)
+			finished=t>=1
+			for _,item in ipairs(held) do
+				if t>0 and t<1 then swingArm(item,t) else restoreArm(item) end
+				local release=t>0.20 and t<0.83
+				for _,trail in ipairs(item.Trails) do trail.Enabled=release end
+				if release then tryHit(item) end
+			end
 		end
 		if finished then
 			local hits=activeSwing.Hits;stopSwing()

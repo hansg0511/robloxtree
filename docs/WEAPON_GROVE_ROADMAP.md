@@ -83,6 +83,8 @@
 
 **Weapon progression v2:** user approves class rolls but requests shared shaft pitch adjustment and later dramatic visual transitions. +20-degree hand-local pitch, no roll changes; actual stages I–VI use shape stages 1,1,2,3,4,6, early dark/steel trim, IV precious core only, V full precious fittings, VI existing final form. Stage II adds restrained inlays to conventional geometry. VFX use actual rarity; contact endpoints use authored shape stage. Gallery-only, review in Studio before production integration.
 
+**Weapon modelling approved; animation phase:** lock existing models, progression, palettes and Tool grips. Dagger arena combo (right, left, two-blade cross-slash; 1.35s normal / 2.70s half-speed), keyed arm/waist pose, independent hit/trail windows and swept contact sampling. Review across scales before axe/hammer animation, then mutation effects, sound and live forge/equip persistence. Studio-only, no gameplay changes.
+
 This is the recommended next visual sequence, not approval of any particular Bamboo palette, geometry or new species design. The existing Forest 2 Bamboo and Forest 3 Oak gameplay remain unchanged. No economy, balance, progression or production changes in this documentation checkpoint. Previous gameplay checkpoints below retain their original scope; visual review does not constitute a full Studio regression pass.
 
 ## Current economy and progression checkpoint — 2026-11-28
