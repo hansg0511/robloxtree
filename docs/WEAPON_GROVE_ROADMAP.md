@@ -61,6 +61,8 @@
 
 **Premium weapons pass 2:** Brick World selected; maintain mesh backup. Weapons exempt from brick relief. Sharper genuine beveled profile meshes, rounded grips and hammer barrels; shared class/stage forms with primary palette accents, mixed visual decisions deferred. Replace halos with attached core glow, sparkle and local mist; no live equip/forge changes. Both 18-model evolution halls retained. Studio verification pending.
 
+**Weapon evolution pass 3:** user prefers first-pass wings/ornamental richness with second-pass sleekness and particles. Restore layered hero wings, prominent cores, broad blade panels and hammer armor; shorten axe/hammer display shafts and seat inside heads. No halos or studs, no mixed mapping or gameplay changes. Paired halls retained; Studio review pending.
+
 This is the recommended next visual sequence, not approval of any particular Bamboo palette, geometry or new species design. The existing Forest 2 Bamboo and Forest 3 Oak gameplay remain unchanged. No economy, balance, progression or production changes in this documentation checkpoint. Previous gameplay checkpoints below retain their original scope; visual review does not constitute a full Studio regression pass.
 
 ## Current economy and progression checkpoint — 2026-11-28

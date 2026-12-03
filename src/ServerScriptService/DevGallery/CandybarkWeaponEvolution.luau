@@ -1,4 +1,4 @@
--- Gallery-only second visual pass. Class + rarity shape geometry is
+-- Gallery-only third visual pass. Class + rarity shape geometry is
 -- independent of the primary species palette. No gameplay changes.
 local RunService=game:GetService("RunService")
 local G=require(script.Parent.WeaponFinishGeometry)
@@ -20,6 +20,9 @@ local CLASSES={"Dagger","Axe","Battlehammer"}
 local function buildWeapon(model,class,stage,frame,species,H,cache)
 	local s=H.Classes[class]
 	local y,w,L,g=s.HeadY,s.Width,s.Length,s.Grip
+	-- Stop the wooden shaft inside the head. No bare handle protruding
+	-- through the top; the upper fitting sits below the striking assembly.
+	local collarY=if class=="Dagger" then L-0.16 else y-(if class=="Axe" then 0.72 else 1.02)
 	local P=assert(PALETTES[species])
 	local prefix=class..":"..stage..":"
 	local function loft(name,profile,cf,color,material,sides)
@@ -53,22 +56,48 @@ local function buildWeapon(model,class,stage,frame,species,H,cache)
 	local trim=if stage==1 then DARK else GOLD
 	ring("GripBottom",0.08,r*1.30,0.20,trim,Enum.Material.Metal)
 	ring("GripTop",g,r*1.30,0.20,trim,Enum.Material.Metal)
-	ring("Socket",L-0.16,r*1.48,0.34,trim,Enum.Material.Metal)
-	local pr=r*(1.28+stage*0.045)
+	ring("Socket",collarY,r*1.48,0.34,trim,Enum.Material.Metal)
+	if stage>=3 then
+		ring("SocketUpperLip",collarY+0.20,r*1.66,0.16,trim,Enum.Material.Metal)
+		ring("GripShoulder",g+0.16,r*1.40,0.13,trim,Enum.Material.Metal)
+	end
+	local pr=r*(1.28+stage*0.12)
 	loft("Pommel",{{-0.67,0.02,0.02},{-0.42,pr,pr},{-0.12,pr*0.82,pr*0.82},{0,pr*0.50,pr*0.50}},CFrame.new(),trim,Enum.Material.Metal,10)
-	if stage>=3 then crystal("PommelInset",0,-0.35,pr*0.84,0.32,P.Energy,stage>=5) end
+	if stage>=3 then
+		crystal("PommelInset",0,-0.36,pr*0.84,0.34+stage*0.035,P.Energy,stage>=5)
+		for _,sign in ipairs({-1,1}) do
+			local flare=0.43+(stage-3)*0.14
+			blade("PommelFin"..sign,{{0,-0.14,0.14,0.10},{flare*0.46,-0.23,0.12,0.13},{flare,0.05,0.075,0.012}},
+				CFrame.new(sign*pr*0.55,-0.33,0)*CFrame.Angles(0,0,-sign*1.18),trim)
+		end
+	end
 	-- Neutral weapon shapes. Real bevels narrow to a tiny edge in depth.
 	local effectSites={}
 	if class=="Dagger" then
-		local h=3.95+(stage-1)*0.28
-		local bend=(stage-1)*0.19
-		local rows={{0,-0.56,0.56,0.18},{h*0.18,-0.67,0.67,0.21},
-			{h*0.48,-0.54,0.48,0.19},{h*0.74,bend*0.37-0.31,bend*0.37+0.31,0.12},
-			{h*0.93,bend*0.83-0.10,bend*0.83+0.11,0.045},{h,bend-0.012,bend+0.012,0.012}}
+		local h=3.95+(stage-1)*0.32
+		local bend=(stage-1)*0.23
+		local broad=1+math.max(0,stage-2)*0.12
+		local rows={{0,-0.56,0.56,0.18},{h*0.18,-0.67*broad,0.67*broad,0.23},
+			{h*0.42,-0.47*broad,0.54*broad,0.22},{h*0.62,bend*0.23-0.55*broad,bend*0.23+0.46*broad,0.18},
+			{h*0.81,bend*0.58-0.25,bend*0.58+0.31,0.11},
+			{h*0.94,bend*0.88-0.09,bend*0.88+0.11,0.04},{h,bend-0.012,bend+0.012,0.012}}
 		blade("DaggerBlade",rows,CFrame.new(0,y,0),IRON)
 		if stage>=2 then
-			blade("DaggerInlay",{{h*0.12,-0.13,0.13,0.028},{h*0.40,-0.16,0.16,0.028},{h*0.70,bend*0.34-0.07,bend*0.34+0.07,0.022},{h*0.87,bend*0.62-0.01,bend*0.62+0.01,0.009}},
-				CFrame.new(0,y,0.205),P.Energy)
+			-- Raised coloured blade panel follows the underlying curved
+			-- ridge, on both faces, leaving silver cutting bevels visible.
+			local panel={}
+			local fraction=if stage==2 then 0.23 else 0.48+0.045*(stage-3)
+			for i=1,#rows do
+				local a=rows[i]
+				local mid=(a[2]+a[3])/2
+				local half=(a[3]-a[2])*fraction/2
+				table.insert(panel,{a[1],mid-half,mid+half,a[4]+0.018})
+			end
+			blade("DaggerInlay",panel,CFrame.new(0,y,0),P.Base)
+			if stage>=5 then
+				blade("DaggerLuminousRidge",{{h*0.17,-0.032,0.032,0.021},{h*0.42,0.006,0.08,0.021},{h*0.62,bend*0.23-0.04,bend*0.23+0.04,0.018},{h*0.81,bend*0.58-0.018,bend*0.58+0.018,0.012}},
+					CFrame.new(0,y,0.225),P.Energy)
+			end
 		end
 		for _,sign in ipairs({-1,1}) do
 			loft("GuardArm"..sign,{{0,0.32,0.29},{0.42,0.26,0.24},{0.92+stage*0.10,0.018,0.018}},
@@ -77,8 +106,8 @@ local function buildWeapon(model,class,stage,frame,species,H,cache)
 		table.insert(effectSites,Vector3.new(bend*0.45,y+h*0.60,0.2))
 		table.insert(effectSites,Vector3.new(bend,y+h-0.14,0))
 	elseif class=="Axe" then
-		local rx=2.65+(stage-1)*0.27
-		local ry=1.72+(stage-1)*0.29
+		local rx=2.65+(stage-1)*0.35
+		local ry=1.72+(stage-1)*0.36
 		loft("Eye",{{-0.65,0.48,0.44},{-0.42,0.63,0.57},{0.42,0.63,0.57},{0.65,0.48,0.44}},
 			CFrame.new(0,y,0),DARK,Enum.Material.Metal,10)
 		-- Smooth crescent row profile, pointed horns and thin metal edge.
@@ -88,18 +117,34 @@ local function buildWeapon(model,class,stage,frame,species,H,cache)
 			local t=i/14
 			local a=-math.pi*0.47+t*math.pi*0.94
 			local outer=0.44+rx*math.cos(a)
-			local width=0.025+(1.20+stage*0.065)*math.sin(math.pi*t)
+			local width=0.025+(1.55+stage*0.13)*math.sin(math.pi*t)^0.78
 			table.insert(rows,{ry*math.sin(a),outer-width,outer,0.018+0.24*math.sin(math.pi*t)})
 		end
 		blade("CrescentBlade",rows,CFrame.new(0,y,0),IRON)
-		loft("AxeBridge",{{0,0.43,0.37},{0.55,0.45,0.38},{rx-0.65,0.56,0.22}},CFrame.new(0,y,0)*CFrame.Angles(0,0,-math.pi/2),IRON,Enum.Material.Metal,8)
+		-- Replace the narrow cylindrical bridge with an overlapping
+		-- swept metal cheek. It widens toward the main blade and reads
+		-- as one continuous axe head, not a crescent on a stick.
+		local bridgeEnd=rx-0.37
+		blade("AxeBridge",{{-ry*0.62,bridgeEnd-0.37,bridgeEnd+0.16,0.08},{-ry*0.39,0.45,bridgeEnd+0.18,0.31},
+			{-0.34,0.04,bridgeEnd+0.22,0.40},{0.34,0.04,bridgeEnd+0.22,0.40},
+			{ry*0.39,0.45,bridgeEnd+0.18,0.31},{ry*0.62,bridgeEnd-0.37,bridgeEnd+0.16,0.08}},CFrame.new(0,y,0),IRON)
 		if stage>=2 then
 			local inlay={}
-			for i=2,12 do
+			for i=2,#rows-1 do
 				local a=rows[i];local width=a[3]-a[2]
-				table.insert(inlay,{a[1],a[2]+width*0.45,a[2]+width*0.64,0.025})
+				local left=if stage==2 then 0.40 else 0.16
+				local right=if stage==2 then 0.64 else 0.75
+				table.insert(inlay,{a[1],a[2]+width*left,a[2]+width*right,a[4]+0.024})
 			end
-			blade("CrescentInlay",inlay,CFrame.new(0,y,0.24),P.Energy)
+			blade("CrescentInlay",inlay,CFrame.new(0,y,0),P.Base)
+			if stage>=4 then
+				local rib={}
+				for i=3,#rows-2 do
+					local a=rows[i];local width=a[3]-a[2]
+					table.insert(rib,{a[1],a[2]+width*0.30,a[2]+width*0.39,a[4]+0.045})
+				end
+				blade("CrescentAccentRib",rib,CFrame.new(0,y,0),P.Energy)
+			end
 		end
 		local hook=if stage>=3 then 1.15+(stage-3)*0.15 else 0.80
 		blade("BackHook",{{-0.60,-hook,-0.35,0.08},{-0.20,-hook-0.40,-0.15,0.17},{0.28,-hook-0.18,-0.10,0.18},{0.80,-hook+0.10,-hook+0.125,0.012}},CFrame.new(0,y,0),IRON)
@@ -108,38 +153,76 @@ local function buildWeapon(model,class,stage,frame,species,H,cache)
 	else
 		-- Keep blunt faces, but use round faceted barrels with tapered
 		-- shoulders instead of giant rectangular bricks.
-		local half=2.12+(stage-1)*0.17
-		local radius=1.08+(stage-1)*0.075
+		local half=2.25+(stage-1)*0.24
+		local radius=1.18+(stage-1)*0.13
 		local hf=CFrame.new(0,y,0)*CFrame.Angles(0,0,-math.pi/2)
 		loft("HammerBarrel",{{-half,radius*0.76,radius*0.73},{-half+0.24,radius,radius*0.88},{-0.68,radius*0.82,radius*0.76},{0.68,radius*0.82,radius*0.76},{half-0.24,radius,radius*0.88},{half,radius*0.76,radius*0.73}},hf,IRON,Enum.Material.Metal,10)
 		for _,sign in ipairs({-1,1}) do
 			local at=sign*(half-0.27)
 			loft("StrikeRim"..sign,{{-0.24,radius*0.83,radius*0.76},{-0.14,radius*1.08,radius*0.95},{0.14,radius*1.08,radius*0.95},{0.24,radius*0.83,radius*0.76}},hf*CFrame.new(0,at,0),EDGE,Enum.Material.Metal,10)
-			if stage>=2 then loft("Reinforcement"..sign,{{-0.10,radius*0.91,radius*0.83},{0.10,radius*0.91,radius*0.83}},hf*CFrame.new(0,sign*(half-0.73),0),trim,Enum.Material.Metal,10) end
+			if stage>=2 then
+				local width=0.23+stage*0.045
+				loft("Reinforcement"..sign,{{-width,radius*0.90,radius*0.82},{-width*0.63,radius*1.02,radius*0.96},{width*0.63,radius*1.02,radius*0.96},{width,radius*0.90,radius*0.82}},
+					hf*CFrame.new(0,sign*(half-0.73),0),trim,Enum.Material.Metal,10)
+				loft("HammerInset"..sign,{{-0.29,radius*0.85,radius*0.80},{-0.19,radius*0.96,radius*0.90},{0.19,radius*0.96,radius*0.90},{0.29,radius*0.85,radius*0.80}},
+					hf*CFrame.new(0,sign*(half-1.20),0),P.Base,Enum.Material.Metal,10)
+			end
+			if stage>=4 then
+				for _,v in ipairs({-1,1}) do
+					local arm=0.82+(stage-4)*0.33
+					blade("HammerCrown"..sign..":"..v,{{0,-0.33,0.33,0.19},{arm*0.44,-0.40,0.22,0.20},{arm,0.12,0.145,0.014}},
+						CFrame.new(sign*(half-0.84),y+v*radius*0.61,0)*CFrame.Angles(0,0,if v==1 then -sign*0.65 else math.pi+sign*0.65),trim)
+				end
+			end
 			table.insert(effectSites,Vector3.new(sign*(half-0.45),y+radius*0.35,0.45))
 		end
 	end
-	-- Shared metal motifs, rather than candy wrappers or huge peppermint
-	-- medallions. The gem/inset is a replaceable species accent socket.
+	-- Bring back the visual drama of the first evolution: a framed
+	-- statement core and wide swept wings. These sockets are neutral
+	-- class/stage shapes; palette and core are replaceable species parts.
 	if stage>=2 then
-		local z=if class=="Battlehammer" then 0.98 else 0.60
-		local size=0.30+stage*0.095
+		local z=if class=="Battlehammer" then (1.18+(stage-1)*0.13)*0.83 else 0.59
+		local size=if stage==2 then 0.42 else 0.68+(stage-3)*0.15
 		for _,sign in ipairs({-1,1}) do
-			loft("CoreMount"..sign,{{-size,0.02,0.02},{-size*0.22,size*0.75,size*0.26},{size*0.22,size*0.75,size*0.26},{size,0.02,0.02}},
-				CFrame.new(0,y,sign*z),trim,Enum.Material.Metal,8)
-			crystal("CoreGem"..sign,0,y,sign*(z+0.12),size*0.72,P.Energy,stage>=4)
+			local face=CFrame.new(0,y,sign*(z+0.06))*CFrame.Angles(math.pi/2,0,0)
+			loft("CoreBezel"..sign,{{-0.13,size*0.80,size*0.80},{-0.07,size,size},{0.07,size,size},{0.13,size*0.80,size*0.80}},
+				face,trim,Enum.Material.Metal,12)
+			loft("CoreStone"..sign,{{-0.08,size*0.70,size*0.70},{0,size*0.77,size*0.77},{0.13,size*0.45,size*0.45},{0.19,0.025,0.025}},
+				CFrame.new(0,y,sign*(z+0.15))*CFrame.Angles(sign*math.pi/2,0,0),P.Base,Enum.Material.Glass,12)
+			crystal("CoreGem"..sign,0,y,sign*(z+0.30),size*0.58,P.Energy,stage>=4)
 		end
 		if stage>=3 then
-			for _,sign in ipairs({-1,1}) do
-				local arm=0.84+(stage-3)*0.24
-				-- Sharp swept metal fins close to the head, not floating.
-				blade("GuardFin"..sign,{{0,-0.20,0.20,0.13},{0.36,-0.18,0.23,0.16},{arm,0.10,0.13,0.015}},
-					CFrame.new(sign*0.31,y-0.10,0)*CFrame.Angles(0,0,-sign*0.96),trim)
-				if stage>=5 then
-					blade("UpperFin"..sign,{{0,-0.15,0.15,0.09},{0.38,-0.19,0.19,0.12},{arm*1.15,0.04,0.065,0.012}},
-						CFrame.new(sign*0.40,y+0.22,-0.11)*CFrame.Angles(0,0,-sign*0.57),EDGE)
+			local span=if class=="Dagger" then 1.15 else if class=="Axe" then 1.48 else 1.75
+			span+=0.34*(stage-3)
+			local n=if stage==3 then 1 elseif stage==4 then 2 else 3
+			for _,side in ipairs({-1,1}) do
+				for j=1,n do
+					local len=span*(1-0.13*(j-1))
+					local width=(0.42+0.055*(stage-3))*(1-0.09*(j-1))
+					local angle=-side*(1.18-0.30*(j-1))
+					local root=CFrame.new(side*size*0.38,y-0.23+(j-1)*0.18,z+0.03)*CFrame.Angles(0,0,angle)
+					-- Broad feather-like curved fins taper to needle points.
+					-- Layered gold/silver frame and coloured inner facets.
+					local outline={{0,-width*0.50,width*0.50,0.13},{len*0.30,-width,width*0.68,0.20},
+						{len*0.64,-width*0.69,width*0.36,0.14},{len*0.86,-width*0.27,width*0.10,0.07},{len,0.02,0.045,0.012}}
+					blade("HeroWing"..side..":"..j,outline,root,if j==1 then trim else EDGE)
+					blade("WingInlay"..side..":"..j,{{len*0.10,-width*0.24,width*0.22,0.142},{len*0.34,-width*0.61,width*0.35,0.216},
+						{len*0.64,-width*0.40,width*0.20,0.155},{len*0.88,-width*0.05,width*0.02,0.05}},
+						root,if j==1 then P.Base else P.Energy)
+					-- Mirror the ornament to the reverse face for in-hand
+					-- viewing, using a shared cached mesh rather than rebakes.
+					local back=CFrame.new(0,0,-2*(z+0.03))*root
+					blade("HeroWing"..side..":"..j,outline,back,if j==1 then trim else EDGE)
+				end
+				if stage>=4 then
+					local len=0.8+(stage-4)*0.29
+					blade("CollarSweep"..side,{{0,-0.17,0.17,0.12},{len*0.44,-0.29,0.16,0.16},{len,0.08,0.105,0.012}},
+						CFrame.new(side*0.25,collarY+0.04,0)*CFrame.Angles(0,0,-side*2.12),trim)
 				end
 			end
+			-- A distinct shoulder emblem and strengthened pommel restore
+			-- the original layered fantasy silhouette without candy bows.
+			if class~="Dagger" then crystal("ShoulderGem",0,collarY-0.26,r*1.10,0.30+stage*0.025,P.Energy,stage>=5) end
 		end
 	end
 	-- Effects live on attachments at the actual blade/head. No halos,
