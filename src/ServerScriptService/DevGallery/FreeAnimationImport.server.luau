@@ -9,6 +9,15 @@ local InsertService=game:GetService("InsertService")
 local MarketplaceService=game:GetService("MarketplaceService")
 local catalog=Instance.new("Folder")
 catalog.Name="DevFreeAnimationClips";catalog:SetAttribute("Status","Loading");catalog.Parent=ReplicatedStorage
+-- Explicit user-supplied animation IDs are references only; no model
+-- insertion, purchase, or attempt to bypass playback permissions.
+local direct=Instance.new("Folder")
+direct.Name="Direct animation IDs";direct:SetAttribute("Status","Ready");direct.Parent=catalog
+local clip=Instance.new("Animation")
+clip.Name="4312743070";clip.AnimationId="rbxassetid://4312743070"
+clip:SetAttribute("Rig","Unknown");clip:SetAttribute("SourceId",4312743070)
+clip.Parent=direct
+direct:SetAttribute("ClipCount",1)
 local candidates={
 	{Id=8362844970,Name="Anim Dual Katana"},
 	{Id=3294125187,Name="Dual Spec Gamma"},
