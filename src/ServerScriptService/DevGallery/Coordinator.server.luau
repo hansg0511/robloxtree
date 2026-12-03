@@ -878,11 +878,11 @@ local function refreshNavigation()
 		end
 		if LABS.Weapons == true and gallery:GetAttribute("WeaponLabReady")==true then
 			local lab=gallery:FindFirstChild("ModularWeaponLab")
-			for _,spec in ipairs({{"WeaponBrick","WEAPONS · BRICK","ModularWeaponBrick"},{"WeaponMesh","WEAPONS · MESH","ModularWeaponMesh"}}) do
+			for _,spec in ipairs({{"WeaponBrick","WEAPONS · BRICK","ModularWeaponBrick"},{"WeaponMesh","WEAPONS · MESH","ModularWeaponMesh"},{"EvolutionBrick","CANDYBARK EVOLUTION · BRICK","CandyEvolutionBrick"},{"EvolutionMesh","CANDYBARK EVOLUTION · MESH","CandyEvolutionMesh"}}) do
 				local hall=lab and lab:FindFirstChild(spec[3])
 				if hall and hall:GetAttribute("BuildStatus")=="Ready" then
 					addRootEntry(wanted,spec[1],spec[2],"Weapons",hall:GetAttribute("NavigationDestinationCFrame"),
-						hall:GetAttribute("NavigationFocusPosition"),spec[3],"Iron · 3 classes · 4 woods + mixed recipe")
+						hall:GetAttribute("NavigationFocusPosition"),spec[3],if string.sub(spec[1],1,9)=="Evolution" then "Candybark · 3 classes · 6 rarity stages" else "Iron · 3 classes · 4 woods + mixed recipe")
 				end
 			end
 		end

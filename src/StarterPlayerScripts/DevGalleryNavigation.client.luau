@@ -70,6 +70,8 @@ local NAV_ORDER = {
 	Archive = 13,
 	WeaponBrick = 14,
 	WeaponMesh = 15,
+	EvolutionBrick = 16,
+	EvolutionMesh = 17,
 }
 
 local screenGui = Instance.new("ScreenGui")
@@ -389,7 +391,7 @@ local function resolveTarget(entry)
 		then
 			return nil
 		end
-	elseif targetName=="ModularWeaponBrick" or targetName=="ModularWeaponMesh" then
+	elseif targetName=="ModularWeaponBrick" or targetName=="ModularWeaponMesh" or targetName=="CandyEvolutionBrick" or targetName=="CandyEvolutionMesh" then
 		local floor=target:FindFirstChild("WalkableWeaponFloor")
 		if not target:IsA("Model") or target:GetAttribute("DevGalleryOwner")~="Weapons"
 			or target:GetAttribute("BuildStatus")~="Ready" or not floor or not floor:IsA("BasePart")

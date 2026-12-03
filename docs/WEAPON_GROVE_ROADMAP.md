@@ -57,6 +57,8 @@
 
 **Six-stage weapon evolution approved:** user likes the generated Candybark Dagger/Axe/Battlehammer lineups. Pair the existing twelve rarity tiers into six visual stages: Common/Uncommon, Rare/Epic, Legendary/Mythical, Ultra/Divine, Celestial/Eternal, Primordial/Transcendent. Escalate from current clean modular baseline to elaborate anime hero weapons; preserve species personality and class silhouette, not just recolours. Next build gallery-only stage studies; exact geometry, per-rarity refinements, mixed-material mapping, effect budgets and equip integration remain open. No rarity, power, reach, crafting, or progression changes.
 
+**Candybark evolution gallery source implemented:** six rarity stages × three classes × two treatments, 36 new display models alongside original modular comparison. Class-specific heads, constant grip/shaft sockets, candy signature ornaments, neon and bounded particles at later stages. Review in Studio before expanding species, deciding within-stage variations or production equip integration. No gameplay changes.
+
 This is the recommended next visual sequence, not approval of any particular Bamboo palette, geometry or new species design. The existing Forest 2 Bamboo and Forest 3 Oak gameplay remain unchanged. No economy, balance, progression or production changes in this documentation checkpoint. Previous gameplay checkpoints below retain their original scope; visual review does not constitute a full Studio regression pass.
 
 ## Current economy and progression checkpoint — 2026-11-28

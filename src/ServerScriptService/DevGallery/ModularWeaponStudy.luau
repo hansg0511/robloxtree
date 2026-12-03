@@ -244,10 +244,25 @@ function Lab.Build(parent,center)
 		buildHall(root,center,true,cache)
 		buildHall(root,center+Vector3.new(0,0,116),false,cache)
 	end)
+	if not ok then Chamfer.DestroyCache(cache);root:Destroy();error(err,2) end
+	local stage=Instance.new("Model")
+	stage.Name="CandyEvolutionStaging"
+	stage.Parent=root
+	local evolved,reason=pcall(function()
+		local E=require(script.Parent:WaitForChild("CandybarkWeaponEvolution",10))
+		local a,b=E.Build(stage,center+Vector3.new(-150,0,0),cache,{
+			Classes=CLASSES,MakeWood=makeWood,MakeHead=makeHead,Piece=piece,Plate=plate,
+			Block=T.Block,Mark=mark,Sign=sign,
+		})
+		assert(a:GetAttribute("WeaponCount")==18 and b:GetAttribute("WeaponCount")==18,"Incomplete evolution comparison")
+		a.Parent=root;b.Parent=root
+	end)
+	stage:Destroy()
 	Chamfer.DestroyCache(cache)
-	if not ok then root:Destroy();error(err,2) end
+	if not evolved then warn("[ModularWeaponStudy] Candybark evolution unavailable: "..tostring(reason)) end
+	root:SetAttribute("EvolutionReady",evolved)
 	root:SetAttribute("BuildStatus","Ready")
-	root:SetAttribute("SchemaVersion",1)
+	root:SetAttribute("SchemaVersion",2)
 	root.Parent=parent
 	return root
 end
