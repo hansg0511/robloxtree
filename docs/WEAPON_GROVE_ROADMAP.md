@@ -49,6 +49,8 @@
 
 **Oak acorn refinement (schema 25):** lay existing oversized acorns on their sides in both comparisons, preserving placement and seeded yaw. Oak's smooth main trunk is traced to an immediate-parent classification mismatch; selective stud/inlet treatment for harvestable wood is proposed, not applied pending user direction. Continue toward brainrot forest concepts after Oak review.
 
+**Brick tree identity (schema 26):** every Brick World tree should feature recognizable stud/inlet relief on primary harvestable wood and main foliage; smooth secondary details and decorations are permitted. Fix Oak gallery trunk role via HarvestableCore attribute, preserving matte mesh comparison. Apply this rule to upcoming brainrot tree studies; production/detached log integration remains deferred. Studio review pending.
+
 This is the recommended next visual sequence, not approval of any particular Bamboo palette, geometry or new species design. The existing Forest 2 Bamboo and Forest 3 Oak gameplay remain unchanged. No economy, balance, progression or production changes in this documentation checkpoint. Previous gameplay checkpoints below retain their original scope; visual review does not constitute a full Studio regression pass.
 
 ## Current economy and progression checkpoint — 2026-11-28

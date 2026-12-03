@@ -38,7 +38,9 @@ local function oakTree(parent,position,seed,brick,scale,cache)
 	for _,p in ipairs(source:GetDescendants()) do
 		if p:IsA("BasePart") and p.Transparency<1 then
 			local foliage=p.Parent.Name=="FoliageDecorations"
-			local kind=if foliage then "Leaf" elseif p.Parent.Name=="HarvestableCore" then "Trunk" else "Detail"
+			-- Core parts live inside Section models, not directly in the
+			-- HarvestableCore folder. Use the generator's explicit role.
+			local kind=if foliage then "Leaf" elseif p:GetAttribute("HarvestableCore")==true then "Trunk" else "Detail"
 			local localFrame=p.CFrame
 			local color=if foliage then p.Color:Lerp(LEAF,0.15) else p.Color
 			-- Keep the procedural branch/crown silhouette. Template sizes

@@ -99,6 +99,10 @@ User approves moving beyond Bamboo after the spring cleanup. Build quick Forest 
 
 User likes the Oak scene and oversized acorns; rotate all existing acorns onto their sides using their existing seeded scatter yaw, retaining the faceted shape, palette, scale and positions in both styles. Oak trunk surface review remains open: the gallery currently checks the immediate parent for HarvestableCore, but generated core parts are nested under Section models and carry a HarvestableCore attribute. This explains unintended smooth trunks. Proposed direction is prominent stud/inlet relief on primary harvestable wood, smooth smaller bark and branch details, and selective relief elsewhere; await user decision before changing log/trunk treatment or production visuals. No gameplay changes. Studio visual confirmation pending.
 
+### Brick tree identity — schema 26
+
+User wants every Brick World tree to read as studded, including future playful/brainrot species. Primary harvestable wood (standing trunks and eventually detached/held logs) and main foliage should carry recognizable studs/inlets on broad suitable surfaces; smooth bevels, cut ends, small branches and decorative accents are acceptable. Decorations do not require universal studs. This is a species-wide visual rule, not a mandate to cover every face. Mesh counterpart remains matte. Fix Oak gallery classification by reading the existing HarvestableCore attribute on the generated core parts rather than checking their immediate parent name (Section models). The shared chamfer generator now receives the trunk role, enabling its established geometric stud/inlet treatment on Brick Oak. Preserve tree geometry, acorns, terrain, mesh appearance and gameplay. Detached/held logs and production species migration remain separate integration work. Studio visual confirmation pending.
+
 Historical notes below are retained for provenance; this current checkpoint supersedes conflicting visual experiment descriptions.
 
 ## 2. Visual grammar
