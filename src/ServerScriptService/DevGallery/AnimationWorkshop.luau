@@ -90,4 +90,22 @@ function Workshop.Equip(class,stage,species,multiplier)
 	print(("[AnimationWorkshop] %s · %s · stage %d · %.2fx. Open Clip Editor on selected rig."):format(species,class,stage,multiplier))
 	return group
 end
+-- Create a new editable clip without overwriting the user's original.
+function Workshop.ImportDaggerCombo()
+	checkEdit()
+	local rig=selectedRig()
+	local saves=game:GetService("ServerStorage"):FindFirstChild("RBX_ANIMSAVES")
+	assert(saves,"Save an animation on this rig first")
+	local link=rig:FindFirstChild("AnimSaves")
+	local folder=if link and link:IsA("ObjectValue") then link.Value else saves:FindFirstChild(rig.Name)
+	assert(folder and folder:IsDescendantOf(saves),"Cannot resolve rig animation saves")
+	local sequence=require(game.ReplicatedStorage.Shared.DevAuthoredDaggerCombo).BuildSequence()
+	if folder:FindFirstChild(sequence.Name) then
+		sequence:Destroy()
+		error("Refined clip already exists; rename it before importing another copy")
+	end
+	sequence.Parent=folder
+	print("[AnimationWorkshop] Imported "..sequence.Name.." into "..folder:GetFullName().."; reopen Animation Editor")
+	return sequence
+end
 return Workshop

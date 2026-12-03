@@ -9,6 +9,11 @@ local InsertService=game:GetService("InsertService")
 local MarketplaceService=game:GetService("MarketplaceService")
 local catalog=Instance.new("Folder")
 catalog.Name="DevFreeAnimationClips";catalog:SetAttribute("Status","Loading");catalog.Parent=ReplicatedStorage
+-- Native authored clip; no external animation permissions needed for local preview.
+local authored=Instance.new("Folder");authored.Name="Authored dagger combo";authored:SetAttribute("Status","Ready");authored.Parent=catalog
+local sequence=require(ReplicatedStorage.Shared.DevAuthoredDaggerCombo).BuildSequence()
+sequence:SetAttribute("Rig","R15");sequence:SetAttribute("AuthoredDaggerCombo",true);sequence.Parent=authored
+authored:SetAttribute("ClipCount",1)
 local candidates={
 	{Id=1056028080,Name="Dual Axes AzureWrath"},
 }
