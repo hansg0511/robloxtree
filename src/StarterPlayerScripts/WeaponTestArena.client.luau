@@ -1,5 +1,6 @@
--- Studio-only local weapon VFX preview. Never creates a Tool, invokes
--- a combat/forge remote, changes inventory, or damages a live tree.
+-- Studio-only local weapon VFX preview. Real Tool assemblies with
+-- explicit hand grip joints, kept outside Backpack/Character inventory.
+-- Never invokes combat/forge remotes or damages a live tree.
 local RunService=game:GetService("RunService")
 if not RunService:IsStudio() then return end
 local Players=game:GetService("Players")
@@ -32,6 +33,7 @@ local classes={"Dagger","Axe","Battlehammer"}
 local rarity={"I","II","III","IV","V","VI"}
 local class,stage="Axe",1
 local arena,root
+local previewFolder=Instance.new("Folder");previewFolder.Name="LocalArenaToolPreviews";previewFolder.Parent=Workspace
 local held={}
 local activeSwing=nil
 local scalePresets={Geometry.WEAPON_MIN_SCALE,1,1.5,2,Geometry.WEAPON_MAX_SCALE}
@@ -43,21 +45,23 @@ local configs={
 	Axe={Duration=0.58,Trail=0.22,BaseScale=0.44},
 	Battlehammer={Duration=0.78,Trail=0.28,BaseScale=0.44},
 }
+local function restoreArm(item)
+	if item.Shoulder and item.Shoulder.Parent and item.RestShoulder then
+		item.Shoulder.C0=item.RestShoulder
+	end
+end
 local function stopSwing()
 	for _,item in ipairs(held) do
 		for _,trail in ipairs(item.Trails) do trail.Enabled=false end
+		restoreArm(item)
 	end
 	activeSwing=nil
 end
 local function clear()
 	stopSwing()
 	for _,item in ipairs(held) do
-		-- Restore the entire arena pose, not just the swing pose.
-		-- Original joints belong to the avatar/Animator.
-		for motor,original in pairs(item.RestJoints) do
-			if motor.Parent then motor.C0=original end
-		end
-		item.Weapon:Destroy()
+		item.GripJoint:Destroy()
+		item.Tool:Destroy()
 	end
 	table.clear(held);root=nil
 end
@@ -74,20 +78,16 @@ local function findArena()
 	if math.abs(offset.X)>65 or math.abs(offset.Z)>49 or offset.Y< -5 or offset.Y>25 then return nil end
 	return a
 end
--- Grip alignment: the avatar's grip frame and the weapon's grip frame
--- are different spaces. Weapon +Y follows the shaft, +X is the axe edge.
--- Native grip position stays authoritative; orient the wrist to the
--- weapon rather than rotating the model independently through the fist.
-local function palmPosition(item)
-	local attachment=item.GripAttachment
-	if attachment and attachment.Parent==item.Hand then
-		return attachment.WorldPosition
-	end
-	local hand=item.Hand
-	local offset=if item.IsR6 then -hand.Size.Y*0.40 else 0
-	return hand.CFrame:PointToWorldSpace(Vector3.new(0,offset,0))
+-- Author class-specific grip orientation in character space at equip
+-- time, then convert it once to the Tool's handle-space Grip. Never
+-- overwrite wrist orientation or PivotTo a floating held mesh per frame.
+local function handSocket(hand,sideName)
+	local attachment=hand:FindFirstChild(sideName.."GripAttachment")
+	if attachment and attachment:IsA("Attachment") then return attachment.CFrame end
+	local offset=if hand.Name==sideName.." Arm" then -hand.Size.Y*0.40 else 0
+	return CFrame.new(0,offset,0)
 end
-local function orientation(axis,edge)
+local function orientedFrame(position,axis,edge)
 	local y=root.CFrame:VectorToWorldSpace(axis.Unit)
 	local x=root.CFrame:VectorToWorldSpace(edge)
 	local projected=x-y*x:Dot(y)
@@ -95,96 +95,34 @@ local function orientation(axis,edge)
 		x=root.CFrame.RightVector;projected=x-y*x:Dot(y)
 	end
 	x=projected.Unit
-	return CFrame.fromMatrix(Vector3.zero,x,y,x:Cross(y))
+	return CFrame.fromMatrix(position,x,y,x:Cross(y))
 end
-local function weaponRotation(item,t)
-	local side=item.Side
-	local size=scalePresets[scaleIndex]
-	local big=math.clamp((size-1)/1.5,0,1)
-	local axis,edge
-	if class=="Dagger" then
-		-- Matching forward grips: slightly raised tips, both away from
-		-- the player. Large daggers flare out rather than crossing.
-		if t==nil then
-			axis=Vector3.new(side*(0.18+0.28*big),0.82-0.24*big,-0.57-0.12*big)
-		else
-			local angle=side*math.rad(65-130*t)
-			axis=Vector3.new(math.sin(angle),0.36,-math.cos(angle))
-		end
-		edge=Vector3.new(side,0,0)
-	elseif class=="Axe" then
-		-- Ready pose leans forward and outward at a low diagonal.
-		-- +X cutting edge projects forward/down, never back at the torso.
-		if t==nil then
-			axis=Vector3.new(0.38+0.18*big,0.66-0.35*big,-0.68)
-		else
-			local angle=math.rad(68-136*t)
-			axis=Vector3.new(math.sin(angle)*0.88,0.42,-math.cos(angle)*0.82)
-		end
-		edge=Vector3.new(0,0,-1)
-	else
-		-- Carry a heavy hammer low and forward, with the striking
-		-- barrel across the movement direction, not across the face.
-		if t==nil then
-			axis=Vector3.new(0.45+0.10*big,0.20-0.13*big,-0.89)
-			edge=Vector3.new(1,0,0)
-		else
-			local angle=math.rad(-25+135*t)
-			axis=Vector3.new(0.22,math.cos(angle),-math.sin(angle))
-			edge=Vector3.new(1,0,0)
-		end
-	end
-	return orientation(axis,edge)
-end
-local function setJointWorldRotation(motor,rest,desiredPart1)
-	if not motor or not motor.Parent or not motor.Part0 or not motor.Part1 then return end
-	-- Motor6D: Part0*C0*Transform = Part1*C1. Solve the rotational
-	-- component while retaining the rig's original joint location.
-	local localRotation=motor.Part0.CFrame.Rotation:Inverse()*desiredPart1.Rotation
-		*motor.C1.Rotation*motor.Transform.Rotation:Inverse()
-	motor.C0=CFrame.new(rest.Position)*localRotation
-end
-local function poseArm(item,t,rotation)
-	local shoulder=item.Shoulder
-	local elbow=item.Elbow
-	local wrist=item.Wrist
-	local side=item.Side
+local function readyGrip(position,side)
 	local big=math.clamp((scalePresets[scaleIndex]-1)/1.5,0,1)
-	-- Shift the resting arms away from the sides and slightly forward.
-	-- This leaves actual room for the grip and pommel. Animate from
-	-- this pose, not from the unarmed avatar's idle pose.
-	local motion=if t then math.sin(math.pi*t) else 0
-	local forward=if class=="Battlehammer" then -0.40 elseif class=="Dagger" then -0.32 else -0.35
-	local yaw=if t then side*math.rad((if class=="Axe" then -65+130*t else -32+64*t))*motion else 0
-	local pitch=if t then math.rad((if class=="Battlehammer" then -105+155*t else -60+90*t))*motion else 0
-	if shoulder and shoulder.Parent then
-		local rest=item.RestJoints[shoulder]
-		-- Apply a body-space pose delta to the actual joint, preserving
-		-- left/right rig joint conventions.
-		local part0=shoulder.Part0
-		if part0 then
-			local delta=root.CFrame.Rotation*CFrame.Angles(forward+pitch,yaw,side*(0.14+0.16*big+0.10*motion))*root.CFrame.Rotation:Inverse()
-			local localDelta=part0.CFrame.Rotation:Inverse()*delta*part0.CFrame.Rotation
-			shoulder.C0=CFrame.new(rest.Position)*localDelta*rest.Rotation
-		end
-	end
-	if elbow and elbow.Parent then
-		local rest=item.RestJoints[elbow]
-		-- Modest ready bend; no detached hands or translated joints.
-		elbow.C0=rest*CFrame.Angles(math.rad(22+22*motion),0,0)
-	end
-	if wrist and wrist.Parent then
-		local gripLocal=if item.GripAttachment then item.GripAttachment.CFrame.Rotation else CFrame.identity
-		setJointWorldRotation(wrist,item.RestJoints[wrist],rotation*gripLocal:Inverse())
-	elseif item.IsR6 and shoulder and shoulder.Part0 then
-		-- R6 has no separate wrist. Retain the shoulder pose instead of
-		-- rotating the entire arm unnaturally to force a grip.
+	if class=="Dagger" then
+		-- Restore the original low, forward-held twin daggers. Their
+		-- authored +X curved cutting side points DOWN on both hands;
+		-- the broad blade faces are vertical, not facing one another.
+		return orientedFrame(position,Vector3.new(side*(0.16+0.22*big),-0.14,-1),Vector3.new(0,-1,0))
+	elseif class=="Axe" then
+		return orientedFrame(position,Vector3.new(0.38+0.18*big,0.66-0.35*big,-0.68),Vector3.new(0,0,-1))
+	else
+		-- The barrel is along local X. Roll it 90 degrees from the
+		-- previous sideways carry: one striking face points down,
+		-- the other up, while the shaft is held low and forward.
+		return orientedFrame(position,Vector3.new(0.30+0.12*big,0.02,-1),Vector3.new(0,-1,0))
 	end
 end
-local function heldFrame(item,t)
-	local rotation=weaponRotation(item,t)
-	poseArm(item,t,rotation)
-	return CFrame.new(palmPosition(item))*rotation
+local function swingArm(item,t)
+	local shoulder=item.Shoulder
+	if not shoulder or not shoulder.Parent or not shoulder.Part0 or not item.RestShoulder then return end
+	local rest=item.RestShoulder
+	local motion=math.sin(math.pi*t)
+	local yaw=if class=="Axe" then math.rad(-80+160*t) elseif class=="Dagger" then item.Side*math.rad(-48+96*t) else 0
+	local pitch=if class=="Battlehammer" then math.rad(-105+155*t) else math.rad(-60+90*t)
+	local delta=root.CFrame.Rotation*CFrame.Angles(pitch*motion,yaw*motion,item.Side*math.rad(14)*motion)*root.CFrame.Rotation:Inverse()
+	local p=shoulder.Part0.CFrame.Rotation
+	shoulder.C0=CFrame.new(rest.Position)*(p:Inverse()*delta*p)*rest.Rotation
 end
 local function addTrail(anchor,a,b,secondary)
 	local at0=Instance.new("Attachment");at0.Position=a;at0.Parent=anchor
@@ -202,46 +140,77 @@ local function makeHeld(source,grip,character,side)
 	local sideName=if side==1 then "Right" else "Left"
 	local hand=character:FindFirstChild(sideName.."Hand") or character:FindFirstChild(sideName.." Arm")
 	if not hand or not hand:IsA("BasePart") then return nil end
-	local gripAttachment=hand:FindFirstChild(sideName.."GripAttachment")
-	if not gripAttachment or not gripAttachment:IsA("Attachment") then gripAttachment=nil end
-	local shoulder,elbow,wrist
-	local restJoints={}
+	local shoulder
 	for _,p in ipairs(character:GetDescendants()) do
-		if p:IsA("Motor6D") then
-			if p.Name==sideName.."Shoulder" or p.Name==sideName.." Shoulder" then shoulder=p;restJoints[p]=p.C0
-			elseif p.Name==sideName.."Elbow" then elbow=p;restJoints[p]=p.C0
-			elseif p.Name==sideName.."Wrist" then wrist=p;restJoints[p]=p.C0 end
+		if p:IsA("Motor6D") and (p.Name==sideName.."Shoulder" or p.Name==sideName.." Shoulder") then shoulder=p;break end
+	end
+	local item={Hand=hand,Side=side,Shoulder=shoulder,RestShoulder=shoulder and shoulder.C0 or nil,Trails={}}
+	local geometry=source:Clone();geometry.Name="WeaponGeometry"
+	-- Scale the complete visual assembly around the authored grip
+	-- before converting the model to a native Tool + Handle.
+	local handle=Instance.new("Part");handle.Name="Handle";handle.Size=Vector3.new(0.12,0.12,0.12)
+	handle.Transparency=1;handle.Anchored=true;handle.CanCollide=false;handle.CanTouch=false;handle.CanQuery=false
+	handle.CastShadow=false;handle.Massless=true;handle.CFrame=grip;handle.Parent=geometry
+	geometry.PrimaryPart=handle
+	local scale=configs[class].BaseScale*scalePresets[scaleIndex]
+	geometry:ScaleTo(scale)
+	local tool=Instance.new("Tool");tool.Name="Arena_"..class.."_"..sideName
+	tool.RequiresHandle=true;tool.CanBeDropped=false;tool.ManualActivationOnly=true;tool.Enabled=false
+	tool:SetAttribute("DevOnly",true);tool:SetAttribute("ArenaPreview",true)
+	tool:SetAttribute("WeaponClass",class);tool:SetAttribute("VisualStage",stage)
+	tool:SetAttribute("PreviewScale",scalePresets[scaleIndex])
+	-- One physical assembly, with each visible part welded to Handle.
+	-- Set all parts massless/noncolliding before parenting to Workspace.
+	local parts={}
+	for _,p in ipairs(geometry:GetDescendants()) do
+		if p:IsA("BasePart") then
+			p.CanCollide=false;p.CanTouch=false;p.CanQuery=false;p.Massless=true;p.Anchored=true
+			if p~=handle then table.insert(parts,p) end
+		elseif p:IsA("ParticleEmitter") or p:IsA("PointLight") then
+			p.Enabled=p:GetAttribute("ArenaOriginalEnabled")==true
 		end
 	end
-	local item={Hand=hand,Side=side,GripAttachment=gripAttachment,IsR6=hand.Name==sideName.." Arm",
-		Shoulder=shoulder,Elbow=elbow,Wrist=wrist,RestJoints=restJoints,Trails={}}
-	local weapon=source:Clone();weapon.Name="LocalArenaWeapon_"..sideName
-	-- An invisible PrimaryPart at the original grip is the authoritative
-	-- pivot before scale or movement. Avoid depending on cloned
-	-- WorldPivot offsets or a model bounding-box center.
-	local anchor=Instance.new("Part");anchor.Name="GripPivot";anchor.Size=Vector3.new(0.1,0.1,0.1)
-	anchor.Transparency=1;anchor.Anchored=true;anchor.CanCollide=false;anchor.CanTouch=false;anchor.CanQuery=false
-	anchor.CastShadow=false;anchor.CFrame=grip;anchor.Parent=weapon
-	weapon.PrimaryPart=anchor
-	for _,p in ipairs(weapon:GetDescendants()) do
-		if p:IsA("BasePart") then p.Anchored=true;p.CanCollide=false;p.CanTouch=false;p.CanQuery=false
-		elseif p:IsA("ParticleEmitter") or p:IsA("PointLight") then p.Enabled=p:GetAttribute("ArenaOriginalEnabled")==true end
+	local socket=handSocket(hand,sideName)
+	local socketWorld=hand.CFrame*socket
+	local desired=readyGrip(socketWorld.Position,side)
+	geometry:PivotTo(desired)
+	-- Grip is expressed in Handle-local space, as for Roblox Tools.
+	-- Motor6D equation: Hand*C0 = Handle*C1 (Tool.Grip).
+	tool.Grip=desired:ToObjectSpace(socketWorld)
+	handle.Parent=tool
+	geometry.Parent=tool
+	for _,p in ipairs(parts) do
+		local weld=Instance.new("WeldConstraint");weld.Name="ArenaToolAssemblyWeld"
+		weld.Part0=handle;weld.Part1=p;weld.Parent=handle
 	end
-	local scale=configs[class].BaseScale*scalePresets[scaleIndex]
-	weapon:ScaleTo(scale)
-	item.Weapon=weapon;item.Anchor=anchor
+	item.Tool=tool;item.Anchor=handle
 	local a,b
 	if class=="Dagger" then a=Vector3.new(0,2.45,0);b=Vector3.new((stage-1)*0.23,6.40+(stage-1)*0.32,0)
 	elseif class=="Axe" then a=Vector3.new(0.65,4.175,0);b=Vector3.new(if stage==1 then 2.65 else 2.92+(stage-1)*0.20,4.175,0)
-	else a=Vector3.new(1.25,4.5,0);b=Vector3.new(2.50+(stage-1)*0.19,4.5,0) end
+	else
+		-- +X is the downward striking face after the grip roll.
+		local half=2.25+(stage-1)*0.19
+		a=Vector3.new(half,4.5-(1.18+(stage-1)*0.10)*0.70,0)
+		b=Vector3.new(half,4.5+(1.18+(stage-1)*0.10)*0.70,0)
+	end
 	item.ContactA=a*scale;item.ContactB=b*scale
 	if stage>=2 then
-		table.insert(item.Trails,addTrail(anchor,item.ContactA,item.ContactB,false))
+		table.insert(item.Trails,addTrail(handle,item.ContactA,item.ContactB,false))
 		if stage>=5 then
-			table.insert(item.Trails,addTrail(anchor,(a-Vector3.new(0.10,0.10,0))*scale,(b+Vector3.new(0.12,0.15,0))*scale,true))
+			table.insert(item.Trails,addTrail(handle,(a-Vector3.new(0.10,0.10,0))*scale,(b+Vector3.new(0.12,0.15,0))*scale,true))
 		end
 	end
-	weapon:PivotTo(heldFrame(item));weapon.Parent=Workspace
+	-- Explicit grip joints use native Tool grip semantics for BOTH hands.
+	-- Do not put preview tools in Backpack or Character, or EquipTool:
+	-- that could unequip a real inventory weapon. Client-only Tools and
+	-- joints avoid live equip events and support the offhand dagger.
+	local joint=Instance.new("Motor6D");joint.Name="Arena"..sideName.."Grip"
+	joint.Part0=hand;joint.Part1=handle;joint.C0=socket;joint.C1=tool.Grip
+	item.GripJoint=joint
+	for _,p in ipairs(parts) do p.Anchored=false end
+	handle.Anchored=false
+	tool.Parent=previewFolder
+	joint.Parent=hand
 	return item
 end
 local function equip()
@@ -370,9 +339,9 @@ RunService:BindToRenderStep(renderName,Enum.RenderPriority.Character.Value+1,fun
 			local delay=if class=="Dagger" and item.Side==-1 then 0.10 else 0
 			local t=math.clamp((now-activeSwing.Start-delay)/configs[class].Duration,0,1)
 			if t<1 then finished=false end
-			-- Both hands use the same class pose solver, with a staggered
-			-- mirrored dagger swing. Return to the ready pose at the end.
-			item.Weapon:PivotTo(heldFrame(item,if t>0 and t<1 then t else nil))
+			-- Animate the arm; the fixed Tool grip carries the assembly.
+			-- No independent weapon rotations fighting the wrist.
+			if t>0 and t<1 then swingArm(item,t) else restoreArm(item) end
 			local release=t>0.20 and t<0.83
 			for _,trail in ipairs(item.Trails) do trail.Enabled=release end
 			if release then tryHit(item) end
@@ -381,11 +350,9 @@ RunService:BindToRenderStep(renderName,Enum.RenderPriority.Character.Value+1,fun
 			local hits=activeSwing.Hits;stopSwing()
 			status.Text=if hits>0 then ("Contact (%d) · swing again"):format(hits) else "Miss · move closer and face the trunk"
 		end
-	else
-		for _,item in ipairs(held) do item.Weapon:PivotTo(heldFrame(item)) end
 	end
 end)
 local characterConnection=player.CharacterRemoving:Connect(function() clear();arena=nil;panel.Visible=false end)
 script.Destroying:Connect(function()
-	clear();inputConnection:Disconnect();RunService:UnbindFromRenderStep(renderName);characterConnection:Disconnect();gui:Destroy()
+	clear();inputConnection:Disconnect();RunService:UnbindFromRenderStep(renderName);characterConnection:Disconnect();previewFolder:Destroy();gui:Destroy()
 end)
