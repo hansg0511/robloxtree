@@ -1,0 +1,93 @@
+-- Command Bar utility, explicitly invoked in Studio EDIT mode.
+-- Select an R15 rig, then require this module and call Equip.
+-- No runtime scripts, gameplay equip events or asset purchases.
+local RunService=game:GetService("RunService")
+local Selection=game:GetService("Selection")
+local Workshop={}
+local SCALE={Dagger=0.34,Axe=0.44,Battlehammer=0.44}
+local OWNER="DevAnimationWorkshop"
+local function selectedRig()
+	local selected=Selection:Get()
+	assert(#selected==1,"Select exactly one R15 rig model in Explorer")
+	local rig=selected[1]
+	assert(rig:IsA("Model") and rig:IsDescendantOf(workspace),"Select the rig Model in Workspace")
+	local humanoid=rig:FindFirstChildOfClass("Humanoid")
+	assert(humanoid and humanoid.RigType==Enum.HumanoidRigType.R15,"Use a standard R15 rig")
+	return rig
+end
+local function checkEdit()
+	assert(RunService:IsStudio() and not RunService:IsRunning(),"Stop playtesting before using AnimationWorkshop")
+end
+local function clear(rig)
+	for _,child in ipairs(rig:GetChildren()) do
+		if child:GetAttribute(OWNER)==true then child:Destroy() end
+	end
+end
+function Workshop.Clear()
+	checkEdit()
+	clear(selectedRig())
+end
+function Workshop.Equip(class,stage,species,multiplier)
+	checkEdit()
+	class=class or "Dagger";stage=stage or 3;species=species or "Candybark";multiplier=multiplier or 1
+	assert(SCALE[class],"Use Dagger, Axe or Battlehammer")
+	assert(type(stage)=="number" and stage%1==0 and stage>=1 and stage<=6,"Stage must be 1 through 6")
+	assert(type(multiplier)=="number" and multiplier>=0.75 and multiplier<=2.5,"Scale must be 0.75 to 2.5")
+	local rig=selectedRig()
+	local sides=if class=="Dagger" then {"Right","Left"} else {"Right"}
+	for _,side in ipairs(sides) do
+		local hand=rig:FindFirstChild(side.."Hand")
+		assert(hand and hand:IsA("BasePart") and hand:FindFirstChild(side.."GripAttachment"),"Missing R15 hand/grip attachment: "..side)
+	end
+	local template=require(script.Parent.ModularWeaponStudy).BuildPreviewWeapon(class,stage,species)
+	local grip=template:GetAttribute("AuthoredGripFrame")
+	assert(typeof(grip)=="CFrame","Missing authored grip")
+	-- Match the approved WeaponTestArena grip exactly.
+	local shaft=Vector3.new(0,0,-1)
+	local down=Vector3.new(0,-1,0)
+	local palm=CFrame.Angles(math.rad(20),0,0)*CFrame.fromMatrix(Vector3.zero,down,shaft,down:Cross(shaft))
+	local rotation=if class=="Dagger" then palm*CFrame.Angles(0,math.pi,0) else palm
+	local group=Instance.new("Model")
+	group.Name="AnimationWorkshopWeapons";group:SetAttribute(OWNER,true)
+	local ok,err=pcall(function()
+		local handle=Instance.new("Part")
+		handle.Name="Handle";handle.Size=Vector3.new(0.12,0.12,0.12);handle.Transparency=1
+		handle.CFrame=grip;handle.Anchored=true;handle.Parent=template
+		template.PrimaryPart=handle
+		template:ScaleTo(SCALE[class]*multiplier)
+		for _,side in ipairs(sides) do
+			local hand=rig:FindFirstChild(side.."Hand")
+			local socket=hand:FindFirstChild(side.."GripAttachment")
+			local weapon=template:Clone()
+			weapon.Name=side..class
+			weapon.Parent=group
+			local anchor=weapon.PrimaryPart
+			local offset=CFrame.new(socket.Position)*rotation
+			weapon:PivotTo(hand.CFrame*offset)
+			for _,part in ipairs(weapon:GetDescendants()) do
+				if part:IsA("BasePart") then
+					part.CanCollide=false;part.CanQuery=false;part.CanTouch=false;part.Massless=true
+					if part~=anchor then
+						local weld=Instance.new("WeldConstraint");weld.Part0=anchor;weld.Part1=part;weld.Parent=anchor
+					end
+					part.Anchored=false
+				elseif part:IsA("ParticleEmitter") or part:IsA("PointLight") or part:IsA("Trail") then
+					part.Enabled=false
+				end
+			end
+			-- Rigid weld, not an extra animation track. The editor should
+			-- animate the original R15 joints and carry the weapon along.
+			local weld=Instance.new("Weld")
+			weld.Name="WorkshopGrip";weld.Part0=hand;weld.Part1=anchor
+			weld.C0=offset;weld.C1=CFrame.identity;weld.Parent=anchor
+		end
+	end)
+	template:Destroy()
+	if not ok then group:Destroy();error(err,2) end
+	clear(rig)
+	group.Parent=rig
+	Selection:Set({rig})
+	print(("[AnimationWorkshop] %s · %s · stage %d · %.2fx. Open Clip Editor on selected rig."):format(species,class,stage,multiplier))
+	return group
+end
+return Workshop

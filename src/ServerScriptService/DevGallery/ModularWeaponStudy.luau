@@ -300,4 +300,13 @@ function Lab.Build(parent,center)
 	root.Parent=parent
 	return root
 end
+-- Reuse the exact production gallery geometry helpers without building
+-- any display halls, forests or arena. Returned model is unparented.
+function Lab.BuildPreviewWeapon(class,stage,species)
+	assert(RunService:IsStudio(),"Preview weapon is Studio-only")
+	return require(script.Parent.CandybarkWeaponEvolution).BuildPreviewWeapon(class,stage,species,{
+		Classes=CLASSES,MakeWood=makeWood,MakeHead=makeHead,Piece=piece,Plate=plate,
+		Block=T.Block,Mark=mark,Sign=sign,
+	})
+end
 return Lab

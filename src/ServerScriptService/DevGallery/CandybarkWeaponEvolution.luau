@@ -616,4 +616,19 @@ function E.Build(parent,center,_,H)
 	if not ok then error(a,2) end
 	return a,b
 end
+-- Single weapon for edit-mode animation authoring. No exhibition halls.
+function E.BuildPreviewWeapon(class,stage,species,H)
+	assert(RunService:IsStudio(),"Preview weapon is Studio-only")
+	assert(H.Classes[class] and GEOMETRY_STAGE[stage] and PALETTES[species],"Invalid preview weapon")
+	local model=Instance.new("Model")
+	model.Name=species.."_"..class.."_Stage"..stage
+	model:SetAttribute("WeaponClass",class)
+	model:SetAttribute("VisualStage",stage)
+	H.Mark(model)
+	local cache={}
+	local ok,err=pcall(buildWeapon,model,class,stage,CFrame.new(),species,H,cache)
+	G.Destroy(cache)
+	if not ok then model:Destroy();error(err,2) end
+	return model
+end
 return E
