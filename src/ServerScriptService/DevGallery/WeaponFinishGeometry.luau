@@ -7,13 +7,19 @@ local function bake(rings)
 	local part
 	local ok,err=pcall(function()
 		local ids,lo,hi={},Vector3.new(math.huge,math.huge,math.huge),Vector3.new(-math.huge,-math.huge,-math.huge)
-		local uv=mesh:AddUV(Vector2.new(0.5,0.5))
-		local function id(v)
-			if not ids[v] then
-				ids[v]=mesh:AddVertex(v)
+		-- Explicitly center the vertex coordinates BEFORE baking. The
+		-- template's CFrame carries the authored center exactly once.
+		-- This avoids depending on MeshPart's implicit origin handling.
+		for _,ring in ipairs(rings) do
+			for _,v in ipairs(ring) do
 				lo=Vector3.new(math.min(lo.X,v.X),math.min(lo.Y,v.Y),math.min(lo.Z,v.Z))
 				hi=Vector3.new(math.max(hi.X,v.X),math.max(hi.Y,v.Y),math.max(hi.Z,v.Z))
 			end
+		end
+		local origin=(lo+hi)/2
+		local uv=mesh:AddUV(Vector2.new(0.5,0.5))
+		local function id(v)
+			if not ids[v] then ids[v]=mesh:AddVertex(v-origin) end
 			return ids[v]
 		end
 		local function triangle(a,b,c,outward)
@@ -49,7 +55,9 @@ local function bake(rings)
 		assert(result==Enum.CreateContentResult.Success,"Weapon mesh bake failed: "..tostring(result))
 		part=assert(AssetService:CreateMeshPartAsync(content,{CollisionFidelity=Enum.CollisionFidelity.Box,RenderFidelity=Enum.RenderFidelity.Precise}))
 		part.Size=hi-lo
-		part.CFrame=CFrame.new((lo+hi)/2)
+		part.CFrame=CFrame.new(origin)
+		part:SetAttribute("AuthoredProfileCenter",origin)
+		part:SetAttribute("AuthoredProfileSize",hi-lo)
 		part.Anchored=true;part.CanCollide=false;part.CanTouch=false;part.CanQuery=false
 		part.Material=Enum.Material.Metal
 		part.Reflectance=0.08
@@ -64,9 +72,11 @@ local function cached(parent,name,key,rings,frame,color,material,cache)
 		local ok,p=pcall(bake,rings)
 		entry=if ok then {Part=p} else {Error=tostring(p)}
 		cache[key]=entry
+		if not ok then warn("[WeaponFinishGeometry] Mesh fallback "..key..": "..tostring(p)) end
 	end
 	if not entry.Part then
 		parent:SetAttribute("PremiumMeshFallback",true)
+		parent:SetAttribute("PremiumMeshFallbackCount",(parent:GetAttribute("PremiumMeshFallbackCount") or 0)+1)
 		return nil
 	end
 	local p=entry.Part:Clone()

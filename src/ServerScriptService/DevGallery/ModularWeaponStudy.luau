@@ -23,8 +23,8 @@ local SPECIES={
 -- spans and striking components are independent of the selected wood.
 local CLASSES={
 	Dagger={Length=3.4,Width=0.76,Grip=1.9,HeadY=3.4,Socket=0.86},
-	Axe={Length=4.55,Width=0.86,Grip=1.75,HeadY=4.50,Socket=1.12},
-	Battlehammer={Length=5.25,Width=1.08,Grip=2.0,HeadY=5.20,Socket=1.35},
+	Axe={Length=4.85,Width=0.86,Grip=1.75,HeadY=5.05,Socket=1.12},
+	Battlehammer={Length=5.30,Width=1.08,Grip=2.0,HeadY=5.50,Socket=1.35},
 }
 local ORDER={"Dagger","Axe","Battlehammer"}
 local ROWS={
@@ -251,7 +251,7 @@ function Lab.Build(parent,center)
 	if not evolved then warn("[ModularWeaponStudy] Candybark evolution unavailable: "..tostring(reason)) end
 	root:SetAttribute("EvolutionReady",evolved)
 	root:SetAttribute("BuildStatus","Ready")
-	root:SetAttribute("SchemaVersion",4)
+	root:SetAttribute("SchemaVersion",5)
 	root.Parent=parent
 	return root
 end

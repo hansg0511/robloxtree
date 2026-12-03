@@ -63,6 +63,8 @@
 
 **Weapon evolution pass 3:** user prefers first-pass wings/ornamental richness with second-pass sleekness and particles. Restore layered hero wings, prominent cores, broad blade panels and hammer armor; shorten axe/hammer display shafts and seat inside heads. No halos or studs, no mixed mapping or gameplay changes. Paired halls retained; Studio review pending.
 
+**Weapon evolution pass 4:** explicitly center baked profile vertices, log/count mesh fallback, bury axe/hammer wood below head center, modestly adjust shaft lengths and shrink high-tier axe crescent. Use integrated beveled head instead of bulky separate bridge; keep hero wings/FX, add reverse inlay and shoulder gem mount. Paired gallery only; Studio verification pending.
+
 This is the recommended next visual sequence, not approval of any particular Bamboo palette, geometry or new species design. The existing Forest 2 Bamboo and Forest 3 Oak gameplay remain unchanged. No economy, balance, progression or production changes in this documentation checkpoint. Previous gameplay checkpoints below retain their original scope; visual review does not constitute a full Studio regression pass.
 
 ## Current economy and progression checkpoint — 2026-11-28
