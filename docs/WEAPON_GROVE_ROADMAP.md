@@ -59,6 +59,8 @@
 
 **Candybark evolution gallery source implemented:** six rarity stages × three classes × two treatments, 36 new display models alongside original modular comparison. Class-specific heads, constant grip/shaft sockets, candy signature ornaments, neon and bounded particles at later stages. Review in Studio before expanding species, deciding within-stage variations or production equip integration. No gameplay changes.
 
+**Premium weapons pass 2:** Brick World selected; maintain mesh backup. Weapons exempt from brick relief. Sharper genuine beveled profile meshes, rounded grips and hammer barrels; shared class/stage forms with primary palette accents, mixed visual decisions deferred. Replace halos with attached core glow, sparkle and local mist; no live equip/forge changes. Both 18-model evolution halls retained. Studio verification pending.
+
 This is the recommended next visual sequence, not approval of any particular Bamboo palette, geometry or new species design. The existing Forest 2 Bamboo and Forest 3 Oak gameplay remain unchanged. No economy, balance, progression or production changes in this documentation checkpoint. Previous gameplay checkpoints below retain their original scope; visual review does not constitute a full Studio regression pass.
 
 ## Current economy and progression checkpoint — 2026-11-28

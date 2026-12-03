@@ -4,6 +4,7 @@ local RunService=game:GetService("RunService")
 local T=require(script.Parent.BambooForestStudy).GalleryTerrain
 local Chamfer=require(script.Parent.ChamferedSapwoodStudy)
 local Kit=require(script.Parent.Parent.WorldLayout.ForestBuildingKit)
+local G=require(script.Parent.WeaponFinishGeometry)
 local Lab={}
 local IRON=Color3.fromRGB(112,125,141)
 local EDGE=Color3.fromRGB(203,216,226)
@@ -39,6 +40,8 @@ local function mark(model)
 	model:SetAttribute("NonHarvestable",true)
 end
 local function piece(parent,name,size,frame,color,role,brick,cache)
+	-- Weapons are exempt from the studded world aesthetic.
+	brick=false
 	local stub={Name=name,Size=size,CFrame=frame,CastShadow=true}
 	local ok,p=pcall(Chamfer.CreatePart,stub,Vector3.zero,color,role,brick,cache)
 	if not ok then
@@ -73,29 +76,14 @@ local function makeHead(model,class,s,frame,cache)
 	end
 	local y=s.HeadY
 	if class=="Dagger" then
-		-- Tip points up. Broad guard keeps the hand below the blade.
-		plate(model,"IronDaggerBlade",{{-0.68,0},{0.68,0},{0.60,-3.15},{0,-4.0},{-0.60,-3.15}},
-			frame*CFrame.new(0,y,0),0.37,IRON)
-		for _,sign in ipairs({-1,1}) do
-			plate(model,"DaggerEdgeSide",{{sign*0.68,0},{sign*0.45,0},{sign*0.39,-3.15},{sign*0.60,-3.15}},
-				frame*CFrame.new(0,y,0.012),0.39,EDGE)
-			plate(model,"DaggerEdgeTip",{{sign*0.60,-3.15},{sign*0.39,-3.15},{0,-4.0}},
-				frame*CFrame.new(0,y,0.012),0.39,EDGE)
-		end
-		metal("IronGuard",Vector3.new(2.05,0.35,0.81),CFrame.new(0,y,0),DARK)
+		G.Blade(model,"IronDaggerBlade","Base:Dagger",{{0,-0.58,0.58,0.16},{0.75,-0.65,0.65,0.19},{2.8,-0.43,0.43,0.13},{3.65,-0.12,0.12,0.045},{4,-0.012,0.012,0.012}},
+			frame*CFrame.new(0,y,0),IRON,cache,plate)
+		metal("IronGuard",Vector3.new(1.85,0.26,0.62),CFrame.new(0,y,0),DARK)
 	elseif class=="Axe" then
-		-- One broad blade, narrow eye and an obvious bright cutting edge.
-		metal("IronEye",Vector3.new(1.35,1.36,1.18),CFrame.new(0,y,0),DARK)
-		plate(model,"IronAxeNeck",{{0.25,-0.48},{1.05,-0.85},{1.05,0.85},{0.25,0.48}},frame*CFrame.new(0,y,0),0.73,IRON)
-		plate(model,"IronAxeBlade",{{1.05,-0.85},{2.52,-1.50},{3.02,-0.72},{3.02,0.72},{2.52,1.50},{1.05,0.85}},
-			frame*CFrame.new(0,y,0),0.73,IRON)
-		plate(model,"AxeCuttingEdgeMiddle",{{2.77,-0.72},{3.02,-0.72},{3.02,0.72},{2.77,0.72}},
-			frame*CFrame.new(0,y,0),0.76,EDGE)
-		for _,sign in ipairs({-1,1}) do
-			plate(model,"AxeCuttingEdgeTip",{{2.45,sign*1.46},{2.52,sign*1.50},{3.02,sign*0.72},{2.77,sign*0.72}},
-				frame*CFrame.new(0,y,0),0.76,EDGE)
-		end
-		metal("AxeBackPoll",Vector3.new(0.75,1.18,0.96),CFrame.new(-0.94,y,0),IRON)
+		metal("IronEye",Vector3.new(1.25,1.20,0.92),CFrame.new(0,y,0),DARK)
+		G.Blade(model,"IronAxeBlade","Base:Axe",{{-1.65,2.15,2.18,0.015},{-1.20,1.0,2.75,0.18},{-0.60,0.32,2.98,0.26},{0.60,0.32,2.98,0.26},{1.20,1.0,2.75,0.18},{1.65,2.15,2.18,0.015}},
+			frame*CFrame.new(0,y,0),IRON,cache,plate)
+		metal("AxeBackPoll",Vector3.new(0.68,0.98,0.75),CFrame.new(-0.86,y,0),IRON)
 	else
 		-- Twin large blunt faces; recognizable hammer even in silhouette.
 		metal("HammerEye",Vector3.new(1.58,1.8,1.48),CFrame.new(0,y,0),DARK)
@@ -205,7 +193,8 @@ local function buildHall(root,center,brick,cache)
 			model:SetAttribute("PrimaryWood",row.Primary)
 			model:SetAttribute("GripWood",row.Grip)
 			model:SetAttribute("PommelWood",row.Pommel)
-			model:SetAttribute("SurfaceTreatment",if brick then "Brick" else "MatteMesh")
+			model:SetAttribute("SurfaceTreatment","SmoothWeapon")
+			model:SetAttribute("WorldComparison",if brick then "Brick" else "Mesh")
 			mark(model)
 			model.Parent=hall
 			T.Block(hall,"DisplayPedestal",Vector3.new(9,0.85,7),CFrame.new(position-Vector3.new(0,1.295,0)),STAND,false)
@@ -262,7 +251,7 @@ function Lab.Build(parent,center)
 	if not evolved then warn("[ModularWeaponStudy] Candybark evolution unavailable: "..tostring(reason)) end
 	root:SetAttribute("EvolutionReady",evolved)
 	root:SetAttribute("BuildStatus","Ready")
-	root:SetAttribute("SchemaVersion",2)
+	root:SetAttribute("SchemaVersion",3)
 	root.Parent=parent
 	return root
 end
