@@ -63,10 +63,28 @@ local function findArena()
 	if math.abs(offset.X)>65 or math.abs(offset.Z)>49 or offset.Y< -5 or offset.Y>25 then return nil end
 	return a
 end
-local function heldFrame()
-	-- Start with a hand-relative pose. Shoulder C0 is changed only during
-	-- the local test swing and restored on release/exit/respawn.
-	return hand.CFrame*CFrame.new(0,-0.12,-0.04)*CFrame.Angles(0,0,-math.pi/2)
+local function heldFrame(t)
+	-- Anchor the grip at the actual hand, but author the swing direction
+	-- in player-root coordinates. This keeps the blade aimed forward
+	-- regardless of R6/R15 hand joint conventions.
+	local axis,edge
+	if t==nil then
+		axis=Vector3.new(0.08,0.96,-0.27)
+		edge=Vector3.new(0,0,-1)
+	elseif class=="Battlehammer" then
+		local angle=math.rad(-35+155*t)
+		axis=Vector3.new(0,math.cos(angle),-math.sin(angle))
+		edge=Vector3.new(0,-math.sin(angle),-math.cos(angle))
+	else
+		local angle=math.rad(if class=="Axe" then 95-190*t else 50-100*t)
+		axis=Vector3.new(math.sin(angle),if class=="Axe" then 0.24 else 0.10,-math.cos(angle))
+		edge=Vector3.new(-math.cos(angle),0,-math.sin(angle))
+	end
+	local y=root.CFrame:VectorToWorldSpace(axis.Unit)
+	local x=root.CFrame:VectorToWorldSpace(edge)
+	x=(x-y*x:Dot(y)).Unit
+	local gripPosition=hand.CFrame:PointToWorldSpace(Vector3.new(0,-0.12,-0.04))
+	return CFrame.fromMatrix(gripPosition,x,y,x:Cross(y))
 end
 local function addTrail(anchor,a,b,secondary)
 	local at0=Instance.new("Attachment");at0.Position=a;at0.Parent=anchor
@@ -105,7 +123,7 @@ local function equip()
 	-- Real blade positions relative to grip, scaled with the held mesh.
 	local a,b
 	if class=="Dagger" then a=Vector3.new(0,2.45,0);b=Vector3.new((stage-1)*0.23,6.40+(stage-1)*0.32,0)
-	elseif class=="Axe" then a=Vector3.new(1.55,4.175,0);b=Vector3.new(2.92+(stage-1)*0.20,4.175,0)
+	elseif class=="Axe" then a=Vector3.new(0.65,4.175,0);b=Vector3.new(if stage==1 then 2.65 else 2.92+(stage-1)*0.20,4.175,0)
 	else a=Vector3.new(1.25,4.5,0);b=Vector3.new(2.50+(stage-1)*0.19,4.5,0) end
 	-- The helper stores local contact sites even for Stage I (no trail).
 	anchor:SetAttribute("ContactA",a*scale);anchor:SetAttribute("ContactB",b*scale)
@@ -131,6 +149,19 @@ local function impact(position,ground)
 	end
 	-- Native dust and wood-tinted particles even at the lowest rarity.
 	burst("WoodDust","rbxasset://textures/particles/smoke_main.dds",Color3.fromRGB(174,132,82),if class=="Battlehammer" then 16 elseif class=="Axe" then 11 else 5,0.30,NumberRange.new(2,5),0)
+	-- Small physical-looking wood fragments, local and time-bounded.
+	local count=if class=="Battlehammer" then 9 elseif class=="Axe" then 7 else 3
+	for i=1,count do
+		local chip=Instance.new("WedgePart");chip.Name="LocalWoodChip"
+		chip.Size=Vector3.new(0.09,0.12,0.22);chip.Color=Color3.fromRGB(169,116,65)
+		chip.Material=Enum.Material.Wood;chip.Anchored=true;chip.CanCollide=false;chip.CanTouch=false;chip.CanQuery=false
+		chip.CFrame=CFrame.new(position)*CFrame.Angles(i*1.7,i*0.8,i*2.4);chip.Parent=Workspace
+		local angle=i*2.39996
+		local endpoint=position+Vector3.new(math.cos(angle)*0.85,0.25+0.45*(i%3),math.sin(angle)*0.85)
+		TweenService:Create(chip,TweenInfo.new(0.30,Enum.EasingStyle.Quad,Enum.EasingDirection.Out),
+			{CFrame=CFrame.new(endpoint)*CFrame.Angles(i*2.2,i*1.6,i*3),Transparency=1}):Play()
+		Debris:AddItem(chip,0.4)
+	end
 	if stage>=3 then
 		burst("EnergyImpact","rbxasset://textures/particles/sparkles_main.dds",energy,6+stage*2,if class=="Dagger" then 0.24 else 0.37,NumberRange.new(3,8),0.90)
 	end
@@ -207,8 +238,7 @@ local renderConnection=RunService.RenderStepped:Connect(function()
 		if shoulder and originalC0 then
 			shoulder.C0=originalC0*CFrame.Angles(pitch*motion,yaw*motion,math.rad(18)*motion)
 		end
-		local sweep=if class=="Axe" then CFrame.Angles(0,yaw*motion,0) elseif class=="Battlehammer" then CFrame.Angles(pitch*motion,0,0) else CFrame.Angles(0,yaw*motion,math.rad(-35)*motion)
-		weapon:PivotTo(heldFrame()*sweep)
+		weapon:PivotTo(heldFrame(t))
 		local release=t>0.20 and t<0.83
 		if trail then trail.Enabled=release end
 		if trail2 then trail2.Enabled=release end
