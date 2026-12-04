@@ -408,4 +408,75 @@ function H.BuildPocketRevision(rig,previous)
 	print(("[HammerAttackWorkshop] V3: copied first 15 keys exactly; pocket finish grip error %.3f studs"):format(maxGap))
 	return clip
 end
+-- V4 is deliberately a local edit of the accepted V3 motion.
+-- Keep the first 15 keys and final idle verbatim. Reduce only the late
+-- waist yaw and extend the left elbow by translating the shared grip.
+function H.BuildExtensionRevision(rig,previous)
+	assert(previous and previous:IsA("KeyframeSequence"),"Missing local hammer_normal_completed_v3")
+	local keys=previous:GetKeyframes()
+	table.sort(keys,function(a,b) return a.Time<b.Time end)
+	assert(#keys==34 and math.abs(keys[15].Time-14/30)<0.02,"Expected the 34-key V3")
+	local cut,duration=keys[15].Time,keys[#keys].Time
+	local j=joints(rig)
+	local right,left=arm(j,"Right"),arm(j,"Left")
+	local data=tracks(previous)
+	local clip=previous:Clone()
+	clip.Name="hammer_normal_completed_v4"
+	local copy=clip:GetKeyframes()
+	table.sort(copy,function(a,b) return a.Time<b.Time end)
+	local function reach(a) return a.Upper.Magnitude+a.Lower.Magnitude end
+	local function maxTravel(a,hand,dir)
+		local delta=(hand*a.W.C1).Position-a.S.C0.Position
+		-- Intersection of a translation ray and the arm's reach sphere.
+		-- Never force either elbow past straight just to achieve extension.
+		local radius=reach(a)-0.015
+		local b=delta:Dot(dir)
+		local disc=b*b+radius*radius-delta:Dot(delta)
+		if disc<=0 then return 0 end
+		return math.max(0,-b+math.sqrt(disc))
+	end
+	local maxGap,maxExtension,maxYawReduction=0,0,0
+	for i=16,#copy-1 do
+		local key=copy[i]
+		local t=key.Time
+		local old=readAt(data,t)
+		local p=table.clone(old)
+		-- Ease in only after the approved section; retain the original
+		-- impact timing, pocket trajectory and recovery endpoint.
+		local weight=between(t,cut,0.60)*(1-between(t,0.70,duration))
+		local pitch,yaw,roll=old.UpperTorso:ToOrientation()
+		local newYaw=yaw*(1-0.38*weight)
+		p.UpperTorso=CFrame.new(old.UpperTorso.Position)*CFrame.fromOrientation(pitch,newYaw,roll)
+		maxYawReduction=math.max(maxYawReduction,math.abs(math.deg(yaw-newYaw)))
+		local _,_,rh=armFK(right,old)
+		local _,_,lh=armFK(left,old)
+		local rel=rh:ToObjectSpace(lh)
+		local radial=(lh*left.W.C1).Position-left.S.C0.Position
+		if weight>0.0001 and radial.Magnitude>0.0001 then
+			local dir=radial.Unit
+			-- A modest outward/downward reach of the whole grip straightens
+			-- the left forearm without rotating the shaft or crossing hands.
+			local desired=math.min(0.20*reach(left),math.max(0,0.96*reach(left)-radial.Magnitude))*weight
+			local travel=math.min(desired,maxTravel(right,rh,dir),maxTravel(left,lh,dir))
+			if travel>0.0001 then
+				local target=rh+dir*travel
+				local er=solve(right,target,old,p)
+				local _,_,actual=armFK(right,p)
+				local el=solve(left,actual*rel,old,p)
+				local _,_,newLeft=armFK(left,p)
+				local newDistance=((newLeft*left.W.C1).Position-left.S.C0.Position).Magnitude
+				maxExtension=math.max(maxExtension,newDistance-radial.Magnitude)
+				maxGap=math.max(maxGap,er,el)
+			end
+		end
+		for _,pose in ipairs(key:GetDescendants()) do
+			if pose:IsA("Pose") and p[pose.Name] then pose.CFrame=p[pose.Name] end
+		end
+	end
+	clip:SetAttribute("V4MaxAddedLeftReach",maxExtension)
+	clip:SetAttribute("V4MaxYawReductionDegrees",maxYawReduction)
+	clip:SetAttribute("V4GripError",maxGap)
+	print(("[HammerAttackWorkshop] V4: first 15 keys retained; yaw reduction %.1f deg; left reach +%.3f studs; grip error %.3f studs"):format(maxYawReduction,maxExtension,maxGap))
+	return clip
+end
 return H
