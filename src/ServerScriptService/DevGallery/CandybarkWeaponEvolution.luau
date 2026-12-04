@@ -64,6 +64,7 @@ local function buildWeapon(model,class,rarityStage,frame,species,H,cache,appeara
 	local collarY=if class=="Dagger" then L-0.16 else y-(if class=="Axe" then 0.72 else 1.02)
 	local shaftEnd=if class=="Dagger" then L else y-0.20
 	model:SetAttribute("AuthoredGripFrame",frame*CFrame.new(0,g*0.50,0))
+	model:SetAttribute("AuthoredGripLength",g)
 	model:SetAttribute("AuthoredShaftEndY",shaftEnd)
 	model:SetAttribute("AuthoredHeadCenterY",y)
 	local P=resolvePalette(species,appearance and appearance.Variant)
