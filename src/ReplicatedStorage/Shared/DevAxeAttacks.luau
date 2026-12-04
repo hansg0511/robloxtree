@@ -5,7 +5,7 @@ A.BaseInterval=0.90
 A.Order={"Normal","Special"}
 A.Specs={
 	Normal={Name="Axe Diagonal Chop Final",ActiveStart=0.30,ActiveEnd=0.47,Impact=0.39,Side="Right"},
-	Special={Name="Axe Slam Dunk v3",ActiveStart=0.535,ActiveEnd=0.65,Impact=0.59,Side="Right"},
+	Special={Name="Axe Slam Dunk v4",ActiveStart=0.535,ActiveEnd=0.65,Impact=0.59,Side="Right"},
 }
 local FRAMES={
 	Normal={
@@ -42,9 +42,9 @@ local function pose(parent,name,cf,weight)
 end
 -- The approved normal is mounted directly from the exported binary model.
 -- Never reconstruct its poses or add markers to the user's source.
-local function buildApprovedNormal(spec)
+local function buildApprovedNormal(spec,sourceOverride)
 	local shared=game:GetService("ReplicatedStorage"):WaitForChild("Shared")
-	local source=shared:FindFirstChild("DevAxeNormalSource") or shared:WaitForChild("DevAxeNormalSource",5)
+	local source=sourceOverride or shared:FindFirstChild("DevAxeNormalSource") or shared:WaitForChild("DevAxeNormalSource",5)
 	assert(source,"Missing Shared.DevAxeNormalSource; sync Rojo before testing normal axe")
 	local original=if source:IsA("KeyframeSequence") then source else source:FindFirstChildWhichIsA("KeyframeSequence",true)
 	assert(original,"Axe normal export has no KeyframeSequence")
@@ -70,9 +70,8 @@ local function buildApprovedNormal(spec)
 	clip:SetAttribute("ImpactTime",impact)
 	return clip
 end
-function A.BuildSequence(kind)
+local function buildDraft(kind)
 	local spec=assert(A.Specs[kind],"Unknown axe attack")
-	if kind=="Normal" then return buildApprovedNormal(spec) end
 	local seq=Instance.new("KeyframeSequence")
 	seq.Name=spec.Name;seq.Priority=Enum.AnimationPriority.Action4;seq.Loop=false
 	for _,row in ipairs(FRAMES[kind]) do
@@ -93,5 +92,80 @@ function A.BuildSequence(kind)
 	seq:SetAttribute("AttackDuration",A.BaseInterval)
 	seq:SetAttribute("ActiveStart",spec.ActiveStart);seq:SetAttribute("ActiveEnd",spec.ActiveEnd)
 	return seq
+end
+-- The normal clip is the source of truth. Preserve its actual initial
+-- frames, normalized to the same 0.90 s playback interval as F.
+-- Select the strongest authored waist twist in the early windup.
+local function waistYaw(key)
+	local p=key:FindFirstChild("UpperTorso",true)
+	if p and p:IsA("Pose") and p.Weight>0 then
+		local _,y,_z=p.CFrame:ToOrientation()
+		return y
+	end
+	return nil
+end
+local function stripMarkers(key)
+	for _,marker in ipairs(key:GetMarkers()) do marker:Destroy() end
+end
+local function buildSpecial(sourceOverride)
+	local normal=buildApprovedNormal(A.Specs.Normal,sourceOverride)
+	local duration=normal:GetAttribute("AttackDuration")
+	local scale=A.BaseInterval/duration
+	local frames=normal:GetKeyframes()
+	table.sort(frames,function(a,b) return a.Time<b.Time end)
+	assert(#frames>0,"Empty normal source")
+	local initialYaw=waistYaw(frames[1]) or 0
+	local function delta(y) return math.atan2(math.sin(y-initialYaw),math.cos(y-initialYaw)) end
+	-- Branch before the normal hit and before the overhead lift.
+	-- The maximum twist criterion avoids hardcoding a source frame number.
+	local latest=math.min(0.28,normal:GetAttribute("ActiveStart")*scale-0.015)
+	latest=math.max(0,latest)
+	local branch=frames[1]
+	local best=-1
+	local lastYaw=initialYaw
+	local branchYaw=initialYaw
+	for _,key in ipairs(frames) do
+		local t=key.Time*scale
+		if t>latest+0.00001 then break end
+		lastYaw=waistYaw(key) or lastYaw
+		if t>=0.08 then
+			local score=math.abs(delta(lastYaw))
+			if score>=best then best=score;branch=key;branchYaw=lastYaw end
+		elseif best<0 then branch=key;branchYaw=lastYaw end
+	end
+	local branchTime=branch.Time*scale
+	local clip=buildDraft("Special")
+	for _,key in ipairs(clip:GetKeyframes()) do
+		if key.Time<0.33-0.00001 or key.Time>=A.BaseInterval-0.00001 then key:Destroy() end
+	end
+	for _,key in ipairs(frames) do
+		if key.Time>branch.Time+0.00001 then break end
+		local copy=key:Clone()
+		copy.Time=key.Time*scale;stripMarkers(copy);copy.Parent=clip
+	end
+	-- At Rise deepen the normal's torso turn in the same direction;
+	-- then unwind into the centered overhead stretch and vertical slam.
+	local turn=delta(branchYaw)
+	local direction=if math.abs(turn)>math.rad(1) then math.sign(turn) else -1
+	local extraYaw=initialYaw+direction*math.min(math.rad(75),math.max(math.rad(35),math.abs(turn)+math.rad(22)))
+	local rise=clip:FindFirstChild("Rise")
+	local torso=rise and rise:FindFirstChild("UpperTorso",true)
+	if torso and torso:IsA("Pose") then
+		local pitch,_,roll=torso.CFrame:ToOrientation()
+		torso.CFrame=CFrame.new(torso.CFrame.Position)*CFrame.fromOrientation(pitch,extraYaw,roll)
+	end
+	-- Return to the actual authored start, not an assumed neutral rig.
+	local ready=frames[1]:Clone();ready.Time=A.BaseInterval;ready.Name="Ready";stripMarkers(ready);ready.Parent=clip
+	clip:SetAttribute("SharedWindupEnd",branchTime)
+	clip:SetAttribute("SharedWindupSourceTime",branch.Time)
+	clip:SetAttribute("SharedWindupSourceName",branch.Name)
+	clip:SetAttribute("WindupYawDegrees",math.deg(extraYaw))
+	normal:Destroy()
+	return clip
+end
+function A.BuildSequence(kind,sourceOverride)
+	local spec=assert(A.Specs[kind],"Unknown axe attack")
+	if kind=="Normal" then return buildApprovedNormal(spec,sourceOverride) end
+	return buildSpecial(sourceOverride)
 end
 return A

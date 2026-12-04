@@ -17,6 +17,28 @@ for _,kind in ipairs(A.Order) do
 			end
 		end
 		assert(count==1)
+		local normal=A.BuildSequence("Normal")
+		local sourceTime=clip:GetAttribute("SharedWindupSourceTime")
+		local scale=A.BaseInterval/normal:GetAttribute("AttackDuration")
+		local copied=0
+		for _,original in ipairs(normal:GetKeyframes()) do
+			if original.Time<=sourceTime+0.00001 then
+				local match=nil
+				for _,candidate in ipairs(frames) do
+					if math.abs(candidate.Time-original.Time*scale)<0.0001 then match=candidate;break end
+				end
+				assert(match,"Missing source windup frame")
+				for _,p in ipairs(original:GetDescendants()) do
+					if p:IsA("Pose") then
+						local q=match:FindFirstChild(p.Name,true)
+						assert(q and q:IsA("Pose") and q.CFrame==p.CFrame and q.Weight==p.Weight,"Source windup changed")
+					end
+				end
+				copied+=1
+			end
+		end
+		assert(copied>0)
+		normal:Destroy()
 	end
 	clip:Destroy()
 end

@@ -141,11 +141,19 @@ function Workshop.ImportAxeAttacks(requestedKind)
 	end
 	assert(folder,"Save an animation on this rig first")
 	local A=require(game.ReplicatedStorage.Shared.DevAxeAttacks:Clone())
-	-- Critical attack import is independent of the normal binary asset.
+	-- V4 branches from the finalized normal; accept the selected rig's
+	-- local saved sequence if the synced binary is not yet available.
 	assert(requestedKind==nil or A.Specs[requestedKind],"Use Normal or Special")
+	local override=nil
+	if not game.ReplicatedStorage.Shared:FindFirstChild("DevAxeNormalSource") then
+		override=folder:FindFirstChild(A.Specs.Normal.Name)
+		if not override then
+			warn("[AnimationWorkshop] Normal export not synced; import the finalized normal .rbxm into Shared as DevAxeNormalSource, or rename its local clip to "..A.Specs.Normal.Name)
+		end
+	end
 	local kinds=if requestedKind then {requestedKind} else {"Special","Normal"}
 	for _,kind in ipairs(kinds) do
-		local ok,clip=pcall(A.BuildSequence,kind)
+		local ok,clip=pcall(A.BuildSequence,kind,override)
 		if not ok then
 			warn("[AnimationWorkshop] Skipped "..kind..": "..tostring(clip))
 		elseif folder:FindFirstChild(clip.Name) then

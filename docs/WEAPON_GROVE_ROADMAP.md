@@ -810,3 +810,7 @@ User rejected v1 as punch-like and too elbow-driven. V2 keeps the same grip and 
 
 - User's normal axe export `assets/animations/axe/axe_normal_final.rbxm` remains byte-for-byte unchanged; Rojo mounts the binary sequence as DevAxeNormalSource for arena playback. Its actual duration scales to the common 0.90 s attack interval; use existing impact/trail markers if present, otherwise provisional normalized window. No edits to authored poses.
 - Critical slam v3: right-side gather, gradual side-to-overhead lift, 31-degree backward torso arch and 39-degree forward crunch with left-arm counterbalance; fast vertical release at 0.535–0.65 s. Near-straight right elbow (4–8 degrees during authored poses), no root motion. User visual approval pending.
+
+### Axe slam dunk v4 — shared normal windup
+
+- The special now clones actual early keyframes from the approved normal binary. Source timing is normalized to the same arena attack interval, with a branch selected before the hit window from the strongest early authored torso twist. The Rise pose deepens that twist by 22 degrees (bounded at 75 degrees), then unwinds into the overhead apex and vertical slam. Recovery returns to the authored normal's first pose. No change to normal source or v3 slam release poses. Original normal export required; workshop can use the exact named local normal if Rojo has not synced. Visual approval pending; branch and blending not tested in Studio.
