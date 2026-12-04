@@ -147,6 +147,9 @@ local function stopSwing()
 	for _,item in ipairs(held) do
 		for _,trail in ipairs(item.Trails) do trail.Enabled=false end
 		restoreArm(item)
+		-- A weapon-track animation must never leave the next carry
+		-- pose rotated by a stale grip Transform.
+		if item.GripJoint and item.GripJoint.Parent then item.GripJoint.Transform=CFrame.identity end
 		item.StrikeId=nil;item.PreviousA=nil;item.PreviousB=nil
 	end
 	if waist and waist.Parent and restWaist then waist.C0=restWaist end
@@ -477,17 +480,34 @@ local function makeHeld(source,grip,character,side)
 			table.insert(item.Trails,addTrail(handle,(a-Vector3.new(0.10,0.10,0))*scale,(b+Vector3.new(0.12,0.15,0))*scale,true))
 		end
 	end
-	-- Explicit grip joints use native Tool grip semantics for BOTH hands.
-	-- Do not put preview tools in Backpack or Character, or EquipTool:
-	-- that could unequip a real inventory weapon. Client-only Tools and
-	-- joints avoid live equip events and support the offhand dagger.
-	local joint=Instance.new("Motor6D");joint.Name="Arena"..sideName.."Grip"
+	-- Same palm-space C0/C1 as the workshop. For the hammer, keep
+	-- Handle and its Motor6D under the avatar so the Animator can bind
+	-- the RightHand -> Handle pose exported from Blender.
+	local joint=Instance.new("Motor6D")
+	joint.Name=if class=="Battlehammer" then "WorkshopGrip" else "Arena"..sideName.."Grip"
 	joint.Part0=hand;joint.Part1=handle;joint.C0=socket;joint.C1=tool.Grip
+	joint.Transform=CFrame.identity
 	item.GripJoint=joint
 	for _,p in ipairs(parts) do p.Anchored=false end
 	handle.Anchored=false
-	tool.Parent=previewFolder
-	joint.Parent=hand
+	if class=="Battlehammer" then
+		-- Use a local Model, not a native equipped Tool. Parenting a
+		-- Tool to the character could create a second RightGrip.
+		local holder=Instance.new("Model")
+		holder.Name="Arena_Battlehammer_Right"
+		for name,value in pairs(tool:GetAttributes()) do holder:SetAttribute(name,value) end
+		handle.Parent=holder
+		geometry.Parent=holder
+		holder.PrimaryPart=handle
+		tool:Destroy()
+		item.Tool=holder
+		joint.Parent=handle
+		holder.Parent=character
+	else
+		-- Existing axe and dagger preview behavior is unchanged.
+		tool.Parent=previewFolder
+		joint.Parent=hand
+	end
 	return item
 end
 local lastEquipWarning=nil
@@ -751,7 +771,11 @@ local restoreCarryConnection=RunService.PreAnimation:Connect(function()
 end)
 local poseConnection=RunService.PreSimulation:Connect(function(dt)
 	if class=="Battlehammer" then
-		if hammerRig and not activeSwing then HammerPose.Step(hammerRig,dt) end
+		if hammerRig and not activeSwing then
+			HammerPose.Step(hammerRig,dt)
+			local item=held[1]
+			if item and item.GripJoint and item.GripJoint.Parent then item.GripJoint.Transform=CFrame.identity end
+		end
 		return
 	end
 	if class~="Dagger" or not activeSwing or activeSwing.Imported or not root or not root.Parent then return end
