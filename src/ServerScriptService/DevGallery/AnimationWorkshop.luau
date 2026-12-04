@@ -294,4 +294,26 @@ function Workshop.CompleteHammerNormal()
 	print("[AnimationWorkshop] Created hammer_normal_completed_v6; reopen Animation Editor and select it")
 	return clip
 end
+-- Use the committed user-edited V6 rather than an older local V6.
+function Workshop.MatchHammerV6LeftHand()
+	checkEdit()
+	local rig=selectedRig()
+	local link=rig:FindFirstChild("AnimSaves")
+	local folder=link and link:IsA("ObjectValue") and link.Value
+	if not folder then
+		local saves=game:GetService("ServerStorage"):FindFirstChild("RBX_ANIMSAVES")
+		folder=saves and saves:FindFirstChild(rig.Name)
+	end
+	assert(folder,"Save an animation on this rig first")
+	assert(not folder:FindFirstChild("hammerv6_left_matched"),"Existing matched clip retained; rename it before regenerating")
+	local module=script.Parent.HammerAttackWorkshop:Clone()
+	module.Parent=script.Parent
+	local ok,clip=pcall(function() return require(module).BuildV6Offhand(rig) end)
+	module:Destroy()
+	if not ok then error(clip,2) end
+	clip.Parent=folder
+	Selection:Set({rig})
+	print("[AnimationWorkshop] Created hammerv6_left_matched; reopen Animation Editor and select it")
+	return clip
+end
 return Workshop
