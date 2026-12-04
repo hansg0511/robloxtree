@@ -19,6 +19,10 @@ local function checkEdit()
 	assert(RunService:IsStudio() and not RunService:IsRunning(),"Stop playtesting before using AnimationWorkshop")
 end
 local function clear(rig)
+	-- The Blender-compatible grip is a direct child of RightHand.
+	local hand=rig:FindFirstChild("RightHand")
+	local joint=hand and hand:FindFirstChild("WorkshopGrip")
+	if joint and joint:GetAttribute(OWNER)==true then joint:Destroy() end
 	for _,child in ipairs(rig:GetChildren()) do
 		if child:GetAttribute(OWNER)==true then child:Destroy() end
 	end
@@ -56,6 +60,7 @@ function Workshop.Equip(class,stage,species,multiplier)
 	local rotation=if class=="Dagger" then palm*CFrame.Angles(0,math.pi,0) else palm
 	local group=Instance.new("Model")
 	group.Name="AnimationWorkshopWeapons";group:SetAttribute(OWNER,true)
+	local hammerHandle,hammerJoint
 	local ok,err=pcall(function()
 		local handle=Instance.new("Part")
 		handle.Name="Handle";handle.Size=Vector3.new(0.12,0.12,0.12);handle.Transparency=1
@@ -112,6 +117,12 @@ function Workshop.Equip(class,stage,species,multiplier)
 				joint.C1=offset:ToObjectSpace(socket.CFrame)
 				joint.Transform=CFrame.identity
 				assert((joint.C0*joint.C1:Inverse()).Position:FuzzyEq(offset.Position,0.0001),"Hammer rest grip moved")
+				hammerHandle,hammerJoint=anchor,joint
+				-- Selectable authoring proxy; visible mesh parts stay welded.
+				anchor.Size=Vector3.new(0.35,0.35,0.35)
+				anchor.Transparency=0.75
+				anchor:SetAttribute(OWNER,true)
+				joint:SetAttribute(OWNER,true)
 			else
 				joint.C0=offset;joint.C1=CFrame.identity
 			end
@@ -122,6 +133,14 @@ function Workshop.Equip(class,stage,species,multiplier)
 	if not ok then group:Destroy();error(err,2) end
 	clear(rig)
 	group.Parent=rig
+	if hammerHandle then
+		-- Flat rig part and parent-side Motor6D: the Blender exporter
+		-- expects a directly traversable joint from Part0 to Part1.
+		hammerHandle.Parent=rig
+		hammerJoint.Parent=hammerJoint.Part0
+		assert(rig:FindFirstChild("Handle")==hammerHandle,"Duplicate Handle on authoring rig")
+		print("[AnimationWorkshop] Blender grip ready: Rig.RightHand.WorkshopGrip -> Rig.Handle (Motor6D)")
+	end
 	Selection:Set({rig})
 	print(("[AnimationWorkshop] %s · %s · stage %d · %.2fx. Open Clip Editor on selected rig."):format(species,class,stage,multiplier))
 	return group
