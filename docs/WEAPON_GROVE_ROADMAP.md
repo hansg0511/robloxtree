@@ -805,3 +805,8 @@ Illustrations previously discussed (such as Common 10 / Rare 20 level caps, 5% u
 ### Axe v2 — straight-arm revision
 
 User rejected v1 as punch-like and too elbow-driven. V2 keeps the same grip and attack timing but drives the sweep through the shoulder and waist with near-full arm extension. Numerical elbow flex is constrained to 3–8 degrees at authored active poses; wrist correction is limited to 30 degrees. V1 JSON retained. Visual Studio approval remains pending.
+
+### Axe normal approved / critical slam draft v3
+
+- User's normal axe export `assets/animations/axe/axe_normal_final.rbxm` remains byte-for-byte unchanged; Rojo mounts the binary sequence as DevAxeNormalSource for arena playback. Its actual duration scales to the common 0.90 s attack interval; use existing impact/trail markers if present, otherwise provisional normalized window. No edits to authored poses.
+- Critical slam v3: right-side gather, gradual side-to-overhead lift, 31-degree backward torso arch and 39-degree forward crunch with left-arm counterbalance; fast vertical release at 0.535–0.65 s. Near-straight right elbow (4–8 degrees during authored poses), no root motion. User visual approval pending.

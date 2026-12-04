@@ -5,7 +5,10 @@
     "ReplicatedStorage": {
       "$className": "ReplicatedStorage",
       "$ignoreUnknownInstances": false,
-      "$path": "src/ReplicatedStorage"
+      "$path": "src/ReplicatedStorage",
+      "DevAxeNormalSource": {
+        "$path": "assets/animations/axe/axe_normal_final.rbxm"
+      }
     },
     "ServerScriptService": {
       "$className": "ServerScriptService",
@@ -35,7 +38,7 @@
         "$ignoreUnknownInstances": false
       },
       "$properties": {
-        "CameraMaxZoomDistance": 40.0,
+        "CameraMaxZoomDistance": 40,
         "GameSettingsAvatar": "R15"
       }
     }

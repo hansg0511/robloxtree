@@ -71,7 +71,7 @@ end
 local function updateClipLabel()
 	local available,catalog=clips()
 	if class=="Axe" then
-		clipLabel.Text=("Axe v2 · %.2fs interval"):format(AxeAttacks.BaseInterval/playbackRate)
+		clipLabel.Text=("Axe v3 · %.2fs interval"):format(AxeAttacks.BaseInterval/playbackRate)
 		clipLabel.TextSize=11
 		return
 	end
@@ -594,7 +594,7 @@ local function playImported(clip,kind)
 	for _,item in ipairs(held) do
 		item.Hit=false;item.PreviousA=nil;item.PreviousB=nil;item.StrikeId=nil
 	end
-	activeSwing={Imported=true,Start=os.clock(),Rate=playbackRate,SingleAttack=kind,Hits=0,PreviousTime=0}
+	activeSwing={Imported=true,Start=os.clock(),Rate=playbackRate,SingleAttack=kind,Hits=0,PreviousTime=0,ActiveStart=clip:GetAttribute("ActiveStart"),ActiveEnd=clip:GetAttribute("ActiveEnd")}
 	status.Text="Playing "..clip.Name
 	return true
 end
@@ -701,11 +701,13 @@ RunService:BindToRenderStep(renderName,Enum.RenderPriority.Character.Value+1,fun
 			local spec=(if class=="Axe" then AxeAttacks else DaggerAttacks).Specs[activeSwing.SingleAttack]
 			local t=importedTrack.TimePosition
 			local previous=activeSwing.PreviousTime
-			local inWindow=t>=spec.ActiveStart and previous<=spec.ActiveEnd and t>=previous
+			local windowStart=activeSwing.ActiveStart or spec.ActiveStart
+			local windowEnd=activeSwing.ActiveEnd or spec.ActiveEnd
+			local inWindow=t>=windowStart and previous<=windowEnd and t>=previous
 			for _,item in ipairs(held) do
 				local eligible=spec.Side=="Both" or spec.Side==(if item.Side==1 then "Right" else "Left")
 				local release=eligible and inWindow
-				for _,trail in ipairs(item.Trails) do trail.Enabled=release and t<=spec.ActiveEnd end
+				for _,trail in ipairs(item.Trails) do trail.Enabled=release and t<=windowEnd end
 				if release then
 					tryHit(item)
 				else
