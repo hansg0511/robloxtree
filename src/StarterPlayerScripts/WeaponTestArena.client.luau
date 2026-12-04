@@ -164,6 +164,7 @@ local function clear()
 	end
 	for _,item in ipairs(held) do
 		item.GripJoint:Destroy()
+		if item.FlatHandle then item.Anchor:Destroy() end
 		item.Tool:Destroy()
 	end
 	table.clear(held);root=nil;waist=nil;restWaist=nil
@@ -498,11 +499,14 @@ local function makeHeld(source,grip,character,side)
 		for name,value in pairs(tool:GetAttributes()) do holder:SetAttribute(name,value) end
 		handle.Parent=holder
 		geometry.Parent=holder
-		holder.PrimaryPart=handle
 		tool:Destroy()
 		item.Tool=holder
-		joint.Parent=handle
+		item.FlatHandle=true
+		-- Match the actual Blender authoring rig, including top-level
+		-- Handle and the parent-side Motor6D on RightHand.
 		holder.Parent=character
+		handle.Parent=character
+		joint.Parent=hand
 	else
 		-- Existing axe and dagger preview behavior is unchanged.
 		tool.Parent=previewFolder
