@@ -2,6 +2,10 @@
 -- species and both world comparisons. No native studs or inlets.
 local AssetService=game:GetService("AssetService")
 local G={}
+-- Keep strong references to baked runtime Content for the Studio session.
+-- The per-build template cache is disposable; mesh content is not.
+local runtimeMeshContents={}
+local runtimeMeshTemplates={}
 local function bake(rings)
 	local mesh=assert(AssetService:CreateEditableMesh(),"Weapon mesh budget exhausted")
 	local part
@@ -53,6 +57,8 @@ local function bake(rings)
 		end
 		local result,content=AssetService:CreateDataModelContentAsync(Content.fromObject(mesh))
 		assert(result==Enum.CreateContentResult.Success,"Weapon mesh bake failed: "..tostring(result))
+		-- Do not rely on cloned MeshParts alone to keep runtime content alive.
+		table.insert(runtimeMeshContents,content)
 		part=assert(AssetService:CreateMeshPartAsync(content,{CollisionFidelity=Enum.CollisionFidelity.Box,RenderFidelity=Enum.RenderFidelity.Precise}))
 		part.Size=hi-lo
 		part.CFrame=CFrame.new(origin)
@@ -131,7 +137,9 @@ function G.Loft(parent,name,key,profile,frame,color,material,cache,H,sides)
 	return p
 end
 function G.Destroy(cache)
-	for _,e in pairs(cache) do if e.Part then e.Part:Destroy() end end
+	-- Retain unparented templates as an additional content owner until the
+	-- Studio session ends. Releasing a build cache must not release its meshes.
+	for _,e in pairs(cache) do if e.Part then table.insert(runtimeMeshTemplates,e.Part) end end
 	table.clear(cache)
 end
 return G
