@@ -428,39 +428,82 @@ function Workshop.DiagnoseHammerGrip()
 end
 -- Isolate editor binding from the procedural weapon geometry and from
 -- Avatar Joint Upgrade. Never change the user's source rig or its saves.
-function Workshop.MakeHammerMotorTest()
+function Workshop.MakeHammerMotorTest(withHammer)
 	checkEdit()
 	local source=selectedRig()
+	-- If the broken diagnostic clone is selected, use its original when
+	-- available. Never repair or destroy the user's original in place.
+	local baseName=source.Name:gsub("_MotorTest$","")
+	if baseName~=source.Name then
+		local original=source.Parent:FindFirstChild(baseName)
+		if original and original:IsA("Model") then source=original end
+	end
 	local rig=source:Clone()
-	rig.Name=source.Name.."_MotorTest"
+	rig.Name=source.Name..(if withHammer then "_HammerAuthoring" else "_MotorTest")
 	local saves=rig:FindFirstChild("AnimSaves")
 	if saves then saves:Destroy() end
 	clear(rig)
+	local oldProbe=rig:FindFirstChild("WeaponProbe")
+	if oldProbe then oldProbe:Destroy() end
 	local root=assert(rig:FindFirstChild("HumanoidRootPart"),"Missing HumanoidRootPart")
 	local hand=assert(rig:FindFirstChild("RightHand"),"Missing RightHand")
-	local converted=0
-	-- Remove only duplicate physical articulation for converted joints.
-	local pairsToConvert={}
-	for _,obj in ipairs(rig:GetDescendants()) do
-		if obj:IsA("AnimationConstraint") and obj.Part0 and obj.Part1 then
-			table.insert(pairsToConvert,{Joint=obj,P0=obj.Part0,P1=obj.Part1,C0=obj.C0,C1=obj.C1})
-		end
+	local converted,removed=0,0
+	local standard={LowerTorso="Root",UpperTorso="Waist",Head="Neck",RightUpperArm="RightShoulder",RightLowerArm="RightElbow",RightHand="RightWrist",LeftUpperArm="LeftShoulder",LeftLowerArm="LeftElbow",LeftHand="LeftWrist",RightUpperLeg="RightHip",RightLowerLeg="RightKnee",RightFoot="RightAnkle",LeftUpperLeg="LeftHip",LeftLowerLeg="LeftKnee",LeftFoot="LeftAnkle"}
+	local groups={}
+	local function pairKey(a,b)
+		local x,y=a:GetFullName(),b:GetFullName()
+		if x>y then x,y=y,x end
+		return x.."|"..y
 	end
-	for _,entry in ipairs(pairsToConvert) do
+	local function collect()
+		local result={}
 		for _,obj in ipairs(rig:GetDescendants()) do
-			if obj:IsA("BallSocketConstraint") and obj.Attachment0 and obj.Attachment1 then
-				local a,b=obj.Attachment0.Parent,obj.Attachment1.Parent
-				if (a==entry.P0 and b==entry.P1) or (a==entry.P1 and b==entry.P0) then obj:Destroy() end
+			if (obj:IsA("Motor6D") or obj:IsA("AnimationConstraint")) and obj.Part0 and obj.Part1 then
+				local key=pairKey(obj.Part0,obj.Part1)
+				result[key]=result[key] or {}
+				table.insert(result[key],obj)
 			end
 		end
-		entry.Joint:Destroy()
-		local motor=Instance.new("Motor6D")
-		motor.Name=entry.P1.Name.."Motor"
-		motor.Part0=entry.P0;motor.Part1=entry.P1
-		motor.C0=entry.C0;motor.C1=entry.C1
-		motor.Parent=entry.P0
-		converted+=1
+		return result
 	end
+	groups=collect()
+	for _,list in pairs(groups) do
+		-- Prefer the original, conventionally named Motor6D over a
+		-- generated duplicate. Convert only if no motor already exists.
+		local keep
+		for _,obj in ipairs(list) do
+			if obj:IsA("Motor6D") and (not keep or obj.Name==standard[obj.Part1.Name]) then keep=obj end
+		end
+		local ref=keep or list[1]
+		local p0,p1,c0,c1=ref.Part0,ref.Part1,ref.C0,ref.C1
+		for _,obj in ipairs(list) do
+			if obj~=keep then obj:Destroy();removed+=1 end
+		end
+		if not keep then
+			keep=Instance.new("Motor6D")
+			keep.Name=standard[p1.Name] or p1.Name.."Motor"
+			keep.Part0=p0;keep.Part1=p1
+			keep.C0=c0;keep.C1=c1
+			converted+=1
+		end
+		keep.Enabled=true
+		keep.Transform=CFrame.identity
+		keep.Parent=p0
+		-- Remove parallel physical joints between the same body parts.
+		for _,obj in ipairs(rig:GetDescendants()) do
+			if (obj:IsA("BallSocketConstraint") or obj:IsA("RigidConstraint")) and obj.Attachment0 and obj.Attachment1 then
+				local a,b=obj.Attachment0.Parent,obj.Attachment1.Parent
+				if (a==p0 and b==p1) or (a==p1 and b==p0) then obj:Destroy() end
+			end
+		end
+	end
+	local function verify()
+		for _,list in pairs(collect()) do
+			assert(#list==1,"Duplicate animation joints remain: "..list[1].Name)
+			assert(list[1]:IsA("Motor6D"),"Unexpected non-Motor6D joint: "..list[1].Name)
+		end
+	end
+	verify()
 	-- Leave just one anchored assembly root. No weapon meshes, welds,
 	-- Tools, hidden handles, or inherited automatic animation saves.
 	for _,part in ipairs(rig:GetDescendants()) do
@@ -468,6 +511,15 @@ function Workshop.MakeHammerMotorTest()
 	end
 	rig.PrimaryPart=root
 	root.RootPriority=127
+	if withHammer then
+		rig.Parent=workspace
+		rig:PivotTo(source:GetPivot()*CFrame.new(5,0,0))
+		Selection:Set({rig})
+		Workshop.Equip("Battlehammer",3,"Candybark",1)
+		verify()
+		print(("[HammerMotorTest] Clean hammer rig ready; converted %d joints, removed %d redundant connections. Verified one Motor6D per body-part pair."):format(converted,removed))
+		return rig
+	end
 	local probe=Instance.new("Part")
 	probe.Name="WeaponProbe"
 	probe.Size=Vector3.new(0.35,1.6,0.35)
@@ -483,8 +535,9 @@ function Workshop.MakeHammerMotorTest()
 	joint.Parent=hand
 	rig.Parent=workspace
 	rig:PivotTo(source:GetPivot()*CFrame.new(5,0,0))
+	verify()
 	Selection:Set({rig})
-	print(("[HammerMotorTest] Created independent test rig; converted %d AnimationConstraints; probe=%s; active=%s; root=%s"):format(converted,probe:GetFullName(),tostring(joint.Active),tostring(probe.AssemblyRootPart)))
+	print(("[HammerMotorTest] Verified one Motor6D per pair; converted %d joints, removed %d redundant connections; probe=%s; active=%s; root=%s"):format(converted,removed,probe:GetFullName(),tostring(joint.Active),tostring(probe.AssemblyRootPart)))
 	return rig
 end
 return Workshop
