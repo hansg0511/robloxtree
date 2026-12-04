@@ -220,4 +220,55 @@ function Workshop.SelectHammerIdle()
 	print("[AnimationWorkshop] Valid hammer_idle selected. Save to File and overwrite assets/animations/hammer/hammer_idle.rbxm")
 	return valid[1]
 end
+-- Seed both attack clips from the approved idle, not the retired IK.
+-- Only the endpoints are authored here; the animator owns the motion.
+function Workshop.ImportHammerAttacks()
+	checkEdit()
+	local rig=selectedRig()
+	local link=rig:FindFirstChild("AnimSaves")
+	local folder=link and link:IsA("ObjectValue") and link.Value
+	if not folder then
+		local saves=game:GetService("ServerStorage"):FindFirstChild("RBX_ANIMSAVES")
+		folder=saves and saves:FindFirstChild(rig.Name)
+	end
+	assert(folder,"Save an animation on this rig first")
+	local shared=game:GetService("ReplicatedStorage"):FindFirstChild("Shared")
+	local source=shared and shared:FindFirstChild("DevHammerIdleSource")
+	local original=source and (if source:IsA("KeyframeSequence") then source else source:FindFirstChildWhichIsA("KeyframeSequence",true))
+	assert(original,"Missing synced DevHammerIdleSource; check Rojo")
+	local keys=original:GetKeyframes()
+	table.sort(keys,function(a,b) return a.Time<b.Time end)
+	local idle
+	for _,key in ipairs(keys) do
+		local right,left=false,false
+		for _,pose in ipairs(key:GetDescendants()) do
+			if pose:IsA("Pose") then
+				if pose.Name=="RightUpperArm" then right=true end
+				if pose.Name=="LeftUpperArm" then left=true end
+			end
+		end
+		if right and left then idle=key;break end
+	end
+	assert(idle,"Idle master has no complete two-arm pose")
+	for _,spec in ipairs({{Name="hammer_normal",Duration=1.10},{Name="hammer_special",Duration=1.50}}) do
+		if folder:FindFirstChild(spec.Name) then
+			warn("[AnimationWorkshop] Existing clip retained: "..spec.Name)
+			continue
+		end
+		local clip=original:Clone()
+		clip.Name=spec.Name
+		clip.Loop=false
+		clip.Priority=Enum.AnimationPriority.Action
+		for _,key in ipairs(clip:GetKeyframes()) do key:Destroy() end
+		for _,t in ipairs({0,spec.Duration}) do
+			local key=idle:Clone()
+			key.Name="Keyframe"
+			key.Time=t
+			for _,marker in ipairs(key:GetMarkers()) do marker:Destroy() end
+			key.Parent=clip
+		end
+		clip.Parent=folder
+		print(("[AnimationWorkshop] Created %s (%.2fs) from approved idle; edit between endpoints"):format(spec.Name,spec.Duration))
+	end
+end
 return Workshop
