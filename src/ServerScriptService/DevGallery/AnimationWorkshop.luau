@@ -80,11 +80,13 @@ function Workshop.Equip(class,stage,species,multiplier)
 			if class=="Battlehammer" then
 				-- Match the arena's upper right-hand grip exactly. The
 				-- left hand is authored freely against the lower shaft.
-				local spacing=0.36*(template:GetAttribute("AuthoredGripLength") or 2)*SCALE[class]*multiplier
-				offset=offset*CFrame.new(0,-spacing,0)
+				local gripLength=(template:GetAttribute("AuthoredGripLength") or 3.10)*SCALE[class]*multiplier
+				-- Raise the hammer along its own shaft without altering
+				-- the authored distance between the two palms.
+				offset=offset*CFrame.new(0,-0.28*gripLength,0)
 				local guide=Instance.new("Attachment")
 				guide.Name="WorkshopLeftGripTarget"
-				guide.Position=Vector3.new(0,-spacing,0)
+				guide.Position=Vector3.new(0,-0.44*gripLength,0)
 				guide.Parent=anchor
 			end
 			weapon:PivotTo(hand.CFrame*offset)
@@ -182,5 +184,40 @@ function Workshop.ImportAxeAttacks(requestedKind)
 			clip.Parent=folder;print("[AnimationWorkshop] Imported "..clip.Name)
 		end
 	end
+end
+-- Select a saved clip only after checking that it contains real poses.
+-- The editor's empty Automatic Save is not a valid animation export.
+function Workshop.SelectHammerIdle()
+	checkEdit()
+	local rig=selectedRig()
+	local link=rig:FindFirstChild("AnimSaves")
+	local folder=link and link:IsA("ObjectValue") and link.Value
+	if not folder then
+		local saves=game:GetService("ServerStorage"):FindFirstChild("RBX_ANIMSAVES")
+		folder=saves and saves:FindFirstChild(rig.Name)
+	end
+	assert(folder,"Save your named hammer_idle clip in Animation Editor first")
+	local valid={}
+	for _,clip in ipairs(folder:GetDescendants()) do
+		if clip:IsA("KeyframeSequence") then
+			local complete=false
+			for _,key in ipairs(clip:GetKeyframes()) do
+				local right,left=false,false
+				for _,pose in ipairs(key:GetDescendants()) do
+					if pose:IsA("Pose") then
+						if pose.Name=="RightUpperArm" then right=true end
+						if pose.Name=="LeftUpperArm" then left=true end
+					end
+				end
+				if right and left then complete=true;break end
+			end
+			print(("[AnimationWorkshop] %s · %d keyframes · two-arm pose %s"):format(clip.Name,#clip:GetKeyframes(),tostring(complete)))
+			if complete and string.lower(clip.Name)=="hammer_idle" then table.insert(valid,clip) end
+		end
+	end
+	assert(#valid==1,"Expected exactly one named hammer_idle with both arms keyed; save the posed frame and retry")
+	Selection:Set({valid[1]})
+	print("[AnimationWorkshop] Valid hammer_idle selected. Save to File and overwrite assets/animations/hammer/hammer_idle.rbxm")
+	return valid[1]
 end
 return Workshop
