@@ -3,7 +3,7 @@
 local H={}
 H.BaseInterval=37/30
 H.Specs={Normal={Name="Hammer Diagonal Swing Final",Source="DevHammerNormalSource",ActiveStart=0.46,ActiveEnd=0.67,Impact=17/30,Side="Right"}}
-function H.BuildSequence(kind)
+function H.BuildSequence(kind,rig,grip,contact)
 	local spec=assert(H.Specs[kind],"Hammer special is not authored yet")
 	local source=script.Parent:FindFirstChild(spec.Source)
 	assert(source,"Export hammerv7_completed as src/ReplicatedStorage/Shared/DevHammerNormalSource.rbxm and sync Rojo")
@@ -34,7 +34,13 @@ function H.BuildSequence(kind)
 	clip:SetAttribute("ActiveStart",math.clamp(math.min(first,impact),0,duration))
 	clip:SetAttribute("ActiveEnd",math.clamp(math.max(last,impact),0,duration))
 	clip:SetAttribute("ImpactTime",impact)
-	-- Register the cloned sequence without changing any pose or key time.
+	-- Bake only the wider release/follow-through into this private clone.
+	-- The source, torso track, key times and impact marker remain intact.
+	assert(rig and typeof(grip)=="CFrame" and typeof(contact)=="Vector3","Missing hammer preview rig/grip")
+	local wide=require(script.Parent.DevHammerWideSweep)
+	local ok,err=pcall(wide.Apply,clip,rig,grip,contact)
+	if not ok then clip:Destroy();error(err,2) end
+	clip.Name="Hammer Diagonal Swing Wide"
 	clip.Parent=script
 	return clip
 end
