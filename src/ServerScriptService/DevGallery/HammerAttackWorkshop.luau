@@ -632,4 +632,129 @@ function H.BuildArcRevision(rig,previous)
 	print(("[HammerAttackWorkshop] V6: added shaft arc %.1f deg; finish right arm reach %.0f%%; grip error %.3f studs"):format(maxArc,minReach*100,maxGap))
 	return clip
 end
+-- Match the offhand to the user's actual exported V6, including its
+-- sparse final keys. Never rewrite right arm, waist, timing or markers.
+function H.BuildV6Offhand(rig)
+	local source=sequence("DevHammerV6Source")
+	local data=tracks(source)
+	local keys=source:GetKeyframes()
+	table.sort(keys,function(a,b) return a.Time<b.Time end)
+	assert(#keys>1,"Empty hammer V6")
+	local j=joints(rig)
+	local right,left=arm(j,"Right"),arm(j,"Left")
+	local weapons=assert(rig:FindFirstChild("AnimationWorkshopWeapons"),"Equip Battlehammer on this rig first")
+	local weapon=assert(weapons:FindFirstChild("RightBattlehammer"),"Equip Battlehammer first")
+	local anchor=assert(weapon.PrimaryPart,"Missing hammer handle")
+	local weld=assert(anchor:FindFirstChild("WorkshopGrip"),"Missing hammer grip weld")
+	local grip=weld.C0*weld.C1:Inverse()
+	-- Calibrate against the first authored carry pose, using the actual
+	-- workshop grip rather than an arbitrary left-hand wrist orientation.
+	local ready=readAt(data,keys[1].Time)
+	local _,_,rh0=armFK(right,ready)
+	local _,_,lh0=armFK(left,ready)
+	local weapon0=rh0*grip
+	local handOnWeapon=weapon0:ToObjectSpace(lh0)
+	local leftSocket=left.W.Part1:FindFirstChild("LeftGripAttachment")
+	local rightSocket=right.W.Part1:FindFirstChild("RightGripAttachment")
+	local lp=if leftSocket then leftSocket.Position else Vector3.zero
+	local rp=if rightSocket then rightSocket.Position else Vector3.zero
+	local leftPalmY=handOnWeapon:PointToWorldSpace(lp).Y
+	local rightPalmY=grip:PointToObjectSpace(rp).Y
+	local shaft=assert(weapon:FindFirstChild("Shaft",true),"Missing shaft")
+	local shaftFrame=anchor.CFrame:ToObjectSpace(shaft.CFrame)
+	local a=shaftFrame:PointToWorldSpace(V(0,-shaft.Size.Y*0.5,0)).Y
+	local b=shaftFrame:PointToWorldSpace(V(0,shaft.Size.Y*0.5,0)).Y
+	local minY,maxY=math.min(a,b),math.max(a,b)
+	local minGap=math.min(0.22,math.abs(leftPalmY-rightPalmY)*0.8)
+	local low=math.max(-0.45,minY+0.08-leftPalmY)
+	local high=math.min(0.12,maxY-0.08-leftPalmY)
+	if leftPalmY<=rightPalmY then
+		high=math.min(high,rightPalmY-minGap-leftPalmY)
+	else
+		low=math.max(low,rightPalmY+minGap-leftPalmY)
+	end
+	assert(low<=high,"Initial offhand grip is outside the usable shaft; check the authoring rig")
+	local clip=source:Clone()
+	clip.Name="hammerv6_left_matched"
+	local copy=clip:GetKeyframes()
+	table.sort(copy,function(a,b) return a.Time<b.Time end)
+	local prior=table.clone(ready)
+	local previousSlide=0
+	local reach=left.Upper.Magnitude+left.Lower.Magnitude-0.008
+	local maxGap,missCount,minSlide,maxSlide=0,0,0,0
+	for i,key in ipairs(copy) do
+		local t=key.Time
+		local old=readAt(data,t)
+		local _,_,rh=armFK(right,old)
+		local _,_,oldLeft=armFK(left,old)
+		local hammer=rh*grip
+		local base=hammer*handOnWeapon
+		local axis=hammer.UpVector
+		-- Analytic reach interval along the shaft: choose a nearby slide
+		-- that keeps the left wrist within its actual reach sphere.
+		local d=(base*left.W.C1).Position-left.S.C0.Position
+		local dot=d:Dot(axis)
+		local disc=dot*dot+reach*reach-d:Dot(d)
+		local feasibleLow,feasibleHigh=low,high
+		if disc>=0 then
+			local root=math.sqrt(disc)
+			feasibleLow=math.max(low,-dot-root)
+			feasibleHigh=math.min(high,-dot+root)
+		else
+			feasibleLow,feasibleHigh=1,0
+		end
+		local oldPalm=hammer:PointToObjectSpace(oldLeft:PointToWorldSpace(lp))
+		local desired=math.clamp(oldPalm.Y-leftPalmY,low,math.min(high,math.max(low,0)))
+		local slide
+		if feasibleLow<=feasibleHigh then
+			slide=math.clamp(previousSlide*0.65+desired*0.35,feasibleLow,feasibleHigh)
+		else
+			slide=math.clamp(-dot,low,high)
+			missCount+=1
+		end
+		if i==1 then slide=0 end
+		previousSlide=slide
+		minSlide,maxSlide=math.min(minSlide,slide),math.max(maxSlide,slide)
+		local target=base+axis*slide
+		local p=table.clone(old)
+		-- Keep the authored elbow bend as a preference, but lean toward
+		-- the previous solution on later frames for a continuous elbow.
+		local prefer=table.clone(old)
+		for _,name in ipairs(left.Names) do
+			prefer[name]=old[name]:Lerp(prior[name],0.45)
+		end
+		if i>1 then
+			maxGap=math.max(maxGap,solve(left,target,prefer,p))
+		end
+		prior=table.clone(p)
+		-- Add missing left tracks to the existing torso pose only.
+		-- No additional torso or right-hand keys are inserted.
+		local torsoPose
+		for _,pose in ipairs(key:GetDescendants()) do
+			if pose:IsA("Pose") and pose.Name=="UpperTorso" then torsoPose=pose;break end
+		end
+		assert(torsoPose,"V6 key lacks UpperTorso at "..t)
+		local parent=torsoPose
+		for _,name in ipairs(left.Names) do
+			local pose=parent:FindFirstChild(name)
+			if not pose then
+				pose=Instance.new("Pose")
+				pose.Name=name
+				pose.Parent=parent
+			end
+			assert(pose:IsA("Pose"),"Unexpected left pose child")
+			if i>1 then
+				pose.CFrame=p[name]
+				pose.Weight=1
+				pose.EasingStyle=Enum.PoseEasingStyle.Linear
+			end
+			parent=pose
+		end
+	end
+	clip:SetAttribute("OffhandMaxReachError",maxGap)
+	clip:SetAttribute("OffhandUnreachableKeys",missCount)
+	print(("[HammerAttackWorkshop] V6 offhand: %d original keys; slide %.3f to %.3f studs; max gap %.3f studs; %d unreachable keys"):format(#copy,minSlide,maxSlide,maxGap,missCount))
+	if missCount>0 or maxGap>0.06 then warn("[HammerAttackWorkshop] Some right-hand poses put the shaft beyond the left arm's reach. Right-hand choreography has been preserved.") end
+	return clip
+end
 return H
