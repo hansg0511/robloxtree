@@ -1,6 +1,7 @@
 -- Edit-mode bake of the user's hammer_normal draft. No runtime IK.
 -- Right-hand choreography and waist through the authored windup stay intact.
--- The offhand follows the exact relative hand frame of the approved idle.
+-- The offhand can slide toward the pommel during release; the whole weapon
+-- is projected against reach and torso clearance before baking.
 local H={}
 local V=Vector3.new
 local CHILDREN={UpperTorso="LowerTorso",RightUpperArm="UpperTorso",RightLowerArm="RightUpperArm",RightHand="RightLowerArm",LeftUpperArm="UpperTorso",LeftLowerArm="LeftUpperArm",LeftHand="LeftLowerArm"}
@@ -145,34 +146,98 @@ function H.Build(rig)
 	local wind=readAt(data,windEnd,windEnd)
 	local _,_,rhWind=armFK(right,wind)
 	local windWeapon=rhWind*grip
-	local side=if windWeapon.UpVector.X>=0 then 1 else -1
-	-- Use the authored direction of the raised head, not a hard-coded
-	-- handed swing. Reverse the torso turn through the release.
+	-- Character-local diagonal: upper left to lower right. Positive X is
+	-- the character's right; negative Z is forward. A negative yaw
+	-- turns the chest toward the right as the hammer comes through.
 	local _,yaw=wind.UpperTorso:ToOrientation()
-	local twist=if math.abs(yaw)>0.05 then -math.sign(yaw) else side
 	local width=math.abs(right.S.C0.Position.X-left.S.C0.Position.X)
 	local unit=math.max(0.75,width/1.6)
 	local function frame(mid,shaft,strike)
 		local rot=basis(shaft,strike)
 		return CFrame.new(mid*unit-rot:VectorToWorldSpace(midpointOffset))*rot
 	end
-	local passing=frame(V(side*0.16,0.03,-1.12),V(side*0.45,0.32,-1),V(-side,-0.35,0))
-	local impact=frame(V(-side*0.10,-0.28,-1.15),V(-side*0.32,-0.18,-1),V(-side,-0.60,0))
-	local follow=frame(V(-side*0.38,-0.51,-0.86),V(-side,-0.38,-0.32),V(0,-0.75,-1))
-	local function sharedTarget(cf)
-		-- Project the common handle into the intersection of arm reaches.
-		-- Keep their relative rotation/spacing rather than dragging hands
-		-- independently along the weapon.
-		for _=1,18 do
-			for _,a in ipairs({right,left}) do
-				local target=cf*grip:Inverse()
-				if a==left then target=target*relative end
-				local delta=(target*a.W.C1).Position-a.S.C0.Position
-				local reach=a.Upper.Magnitude+a.Lower.Magnitude-0.012
-				if delta.Magnitude>reach then cf=cf-delta.Unit*(delta.Magnitude-reach) end
+	-- Drive the hands out in front of the chest. The shaft sweeps from
+	-- left/up, through a mostly lateral forward-facing blow, to right/down.
+	-- Keep a mostly transverse shaft: a shaft pointed straight forward
+	-- puts its long rear segment inside the torso on a close carry.
+	local passing=frame(V(-0.34,0.26,-1.42),V(-0.86,0.43,-0.24),V(0,-0.55,-1))
+	local impact=frame(V(0.24,-0.06,-1.60),V(0.75,-0.22,-0.58),V(0.45,-0.65,-1))
+	local follow=frame(V(0.56,-0.53,-1.40),V(0.92,-0.32,-0.16),V(0,-0.8,-0.65))
+	-- Preserve the idle hand rotation, but allow the left palm to slide
+	-- along the actual shaft toward its butt. Never slide off the handle.
+	local shaftPart=assert(weapon:FindFirstChild("Shaft",true),"Missing shaft geometry")
+	local shaftLocal=anchor.CFrame:ToObjectSpace(shaftPart.CFrame)
+	local half=shaftPart.Size.Y*0.5
+	local shaftA=shaftLocal:PointToWorldSpace(V(0,-half,0))
+	local shaftB=shaftLocal:PointToWorldSpace(V(0,half,0))
+	if shaftA.Y>shaftB.Y then shaftA,shaftB=shaftB,shaftA end
+	local leftSocket=left.W.Part1:FindFirstChild("LeftGripAttachment")
+	local palmOffset=if leftSocket then leftSocket.Position else Vector3.zero
+	local idleLeftOnShaft=idleWeapon:PointToObjectSpace(lh0:PointToWorldSpace(palmOffset))
+	local slideMax=math.clamp(idleLeftOnShaft.Y-shaftA.Y-0.12,0,0.36*unit)
+	local function leftRelative(slide)
+		return CFrame.new(-grip.UpVector*slide)*relative
+	end
+	local torso=j.UpperTorso.Part1
+	local extent=torso.Size*0.5
+	local clearance=extent.Z+math.max(0.13,shaftPart.Size.X*0.65)
+	local function intrusion(point,pad)
+		-- Only enforce the front plane where the object overlaps the
+		-- torso silhouette. Outside it, the ends can pass naturally.
+		local dx=math.abs(point.X)/(extent.X+pad)
+		local dy=math.abs(point.Y)/(extent.Y+pad)
+		local weight=math.clamp((1.25-math.max(dx,dy))/0.25,0,1)
+		return math.max(0,point.Z+clearance+pad)*weight
+	end
+	local function clipError(cf,rel)
+		local worst=0
+		for i=0,20 do
+			worst=math.max(worst,intrusion(cf:PointToWorldSpace(shaftA:Lerp(shaftB,i/20)),0.04))
+		end
+		local rh=cf*grip:Inverse()
+		local lh=rh*rel
+		for _,hand in ipairs({rh,lh}) do
+			worst=math.max(worst,intrusion(hand.Position,0.12))
+		end
+		return worst
+	end
+	local function reachError(cf,rel)
+		local worst=0
+		for _,a in ipairs({right,left}) do
+			local target=cf*grip:Inverse()
+			if a==left then target=target*rel end
+			local d=((target*a.W.C1).Position-a.S.C0.Position).Magnitude
+			worst=math.max(worst,d-(a.Upper.Magnitude+a.Lower.Magnitude-0.012))
+		end
+		return worst
+	end
+	local function sharedTarget(desired,slideAmount,clearWeight)
+		local best,bestRel,bestCost=nil,nil,math.huge
+		-- Search a small set of shaft pitches/yaws and sliding grips,
+		-- then project to reachable space and away from the torso.
+		for _,slideFraction in ipairs({0,0.5,1}) do
+			local rel=leftRelative(slideMax*slideAmount*slideFraction)
+			for _,yawAdjust in ipairs({0,-12,12,-24,24}) do
+				local cf=CFrame.new(desired.Position)*CFrame.Angles(0,math.rad(yawAdjust*clearWeight),0)*desired.Rotation
+				for _=1,24 do
+					local gap=clipError(cf,rel)*clearWeight
+					if gap>0.001 then cf=cf-V(0,0,gap*0.9) end
+					for _,a in ipairs({right,left}) do
+						local target=cf*grip:Inverse()
+						if a==left then target=target*rel end
+						local delta=(target*a.W.C1).Position-a.S.C0.Position
+						local reach=a.Upper.Magnitude+a.Lower.Magnitude-0.012
+						if delta.Magnitude>reach then cf=cf-delta.Unit*(delta.Magnitude-reach) end
+					end
+				end
+				local collision=clipError(cf,rel)*clearWeight
+				local reach=reachError(cf,rel)
+				local cost=collision*30+reach*45+(cf.Position-desired.Position).Magnitude
+					+math.abs(yawAdjust)*0.009+math.abs(slideFraction-0.7)*slideAmount*0.04
+				if cost<bestCost then bestCost=cost;best=cf;bestRel=rel end
 			end
 		end
-		return cf
+		return best,bestRel
 	end
 	local template
 	for _,k in ipairs(idleSource:GetKeyframes()) do
@@ -180,11 +245,11 @@ function H.Build(rig)
 	end
 	assert(template,"Idle has no keyframes")
 	local clip=draft:Clone()
-	clip.Name="hammer_normal_completed"
+	clip.Name="hammer_normal_completed_v2"
 	clip.Loop=false
 	clip.Priority=Enum.AnimationPriority.Action
 	for _,k in ipairs(clip:GetKeyframes()) do k:Destroy() end
-	local maxWindGap,maxReleaseGap=0,0
+	local maxWindGap,maxReleaseGap,maxSwingClip=0,0,0
 	for i=0,33 do
 		local t=i/30
 		local p
@@ -200,29 +265,36 @@ function H.Build(rig)
 			for _,name in ipairs(NAMES) do prefer[name]=wind[name]:Lerp(idle[name],recover) end
 			p=table.clone(prefer)
 			local target
-			local releaseBody=CFrame.Angles(math.rad(13),twist*math.rad(28),math.rad(-side*7))
+			-- Strong torso-led sweep: windup yaw to ~45 degrees toward
+			-- the right, with the turn held through the follow-through.
+			local releaseBody=CFrame.Angles(math.rad(12),math.rad(-42),math.rad(-9))
+			local followBody=CFrame.Angles(math.rad(18),math.rad(-52),math.rad(-12))
+			local load=between(t,windEnd,0.47)
 			if t<=0.47 then
-				local a=between(t,windEnd,0.47)
-				target=windWeapon:Lerp(passing,a)
-				p.UpperTorso=wind.UpperTorso:Lerp(releaseBody,a*0.55)
+				target=windWeapon:Lerp(passing,load)
+				p.UpperTorso=wind.UpperTorso:Lerp(releaseBody,load*0.62)
 			elseif t<=0.57 then
 				local a=between(t,0.47,0.57)
 				target=passing:Lerp(impact,a)
-				p.UpperTorso=wind.UpperTorso:Lerp(releaseBody,0.55+0.45*a)
+				p.UpperTorso=wind.UpperTorso:Lerp(releaseBody,0.62+0.38*a)
 			elseif t<=0.70 then
 				local a=between(t,0.57,0.70)
 				target=impact:Lerp(follow,a)
-				p.UpperTorso=releaseBody:Lerp(sample(data.UpperTorso,0.70),a)
+				p.UpperTorso=releaseBody:Lerp(followBody,a)
 			else
 				target=follow:Lerp(idleWeapon,recover)
-				p.UpperTorso=sample(data.UpperTorso,0.70):Lerp(idle.UpperTorso,recover)
+				p.UpperTorso=followBody:Lerp(idle.UpperTorso,recover)
 			end
-			target=sharedTarget(target)
+			local clearWeight=load*(1-recover)
+			local slideAmount=load*(1-recover)
+			local rel
+			target,rel=sharedTarget(target,slideAmount,clearWeight)
 			local rh=target*grip:Inverse()
 			local errR=solve(right,rh,prefer,p)
 			local _,_,actual=armFK(right,p)
-			local errL=solve(left,actual*relative,prefer,p)
+			local errL=solve(left,actual*rel,prefer,p)
 			maxReleaseGap=math.max(maxReleaseGap,errR,errL)
+			maxSwingClip=math.max(maxSwingClip,clipError(actual*grip,rel)*clearWeight)
 		end
 		local key=template:Clone()
 		key.Name="Keyframe";key.Time=t
@@ -242,6 +314,8 @@ function H.Build(rig)
 	end
 	clip:SetAttribute("WindupMaxGripError",maxWindGap)
 	clip:SetAttribute("ReleaseMaxGripError",maxReleaseGap)
+	clip:SetAttribute("SwingMaxTorsoIntrusion",maxSwingClip)
+	print(("[HammerAttackWorkshop] Swing clearance proxy %.3f studs; available offhand slide %.3f studs"):format(maxSwingClip,slideMax))
 	print(("[HammerAttackWorkshop] 34 baked keys, windup offhand reach error %.3f studs, release %.3f studs"):format(maxWindGap,maxReleaseGap))
 	if maxWindGap>0.10 then warn("[HammerAttackWorkshop] Some authored windup poses exceed offhand reach. Right-hand windup preserved; inspect those frames.") end
 	return clip
