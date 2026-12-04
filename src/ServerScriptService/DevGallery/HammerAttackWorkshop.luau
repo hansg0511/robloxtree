@@ -479,4 +479,43 @@ function H.BuildExtensionRevision(rig,previous)
 	print(("[HammerAttackWorkshop] V4: first 15 keys retained; yaw reduction %.1f deg; left reach +%.3f studs; grip error %.3f studs"):format(maxYawReduction,maxExtension,maxGap))
 	return clip
 end
+-- V5: waist-only correction. The V4 arm keys, including the extra
+-- left extension and their shared hammer grip, are never rewritten.
+function H.BuildMomentumRevision(rig,previous)
+	assert(previous and previous:IsA("KeyframeSequence"),"Missing local hammer_normal_completed_v4")
+	local keys=previous:GetKeyframes()
+	table.sort(keys,function(a,b) return a.Time<b.Time end)
+	assert(#keys==34 and math.abs(keys[15].Time-14/30)<0.02,"Expected the 34-key V4")
+	local cut,duration=keys[15].Time,keys[#keys].Time
+	local w=joints(rig).UpperTorso
+	local data=tracks(previous)
+	local neutral=fk(w,CFrame.identity,sample(data.UpperTorso,duration)).Rotation
+	-- Work in actual lower-torso axes, not assumed Motor6D Euler axes.
+	-- +X is right, +Y up, -Z forward. Negative pitch tips the chest
+	-- forward, negative roll dips the right shoulder. Modest negative
+	-- yaw turns toward the right without the excessive V4 twist.
+	local finish=CFrame.Angles(math.rad(-14),0,math.rad(-17))
+		*CFrame.Angles(0,math.rad(-12),0)*neutral
+	local finishTransform=w.C0.Rotation:Inverse()*finish*w.C1.Rotation
+	local clip=previous:Clone()
+	clip.Name="hammer_normal_completed_v5"
+	local copy=clip:GetKeyframes()
+	table.sort(copy,function(a,b) return a.Time<b.Time end)
+	for i=16,#copy-1 do
+		local key=copy[i]
+		local t=key.Time
+		-- Blend from the accepted windup into the dipped shoulder pose,
+		-- hold through the follow-through, then let V4 recover to idle.
+		local weight=between(t,cut,0.57)*(1-between(t,0.70,duration))
+		for _,pose in ipairs(key:GetDescendants()) do
+			if pose:IsA("Pose") and pose.Name=="UpperTorso" then
+				local target=CFrame.new(pose.CFrame.Position)*finishTransform
+				pose.CFrame=pose.CFrame:Lerp(target,weight)
+			end
+		end
+	end
+	clip:SetAttribute("V5WaistOnly",true)
+	print("[HammerAttackWorkshop] V5: first 15 keys and all arm keys retained; follow-through target: 12 deg right yaw, 14 deg forward dip, 17 deg right shoulder dip")
+	return clip
+end
 return H
