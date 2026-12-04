@@ -101,11 +101,21 @@ function Workshop.Equip(class,stage,species,multiplier)
 					part.Enabled=false
 				end
 			end
-			-- Rigid weld, not an extra animation track. The editor should
-			-- animate the original R15 joints and carry the weapon along.
-			local weld=Instance.new("Weld")
-			weld.Name="WorkshopGrip";weld.Part0=hand;weld.Part1=anchor
-			weld.C0=offset;weld.C1=CFrame.identity;weld.Parent=anchor
+			-- Give the battlehammer a real animated child of RightHand.
+			-- C0 is the palm pivot, C1 is the same socket in Handle space.
+			-- C0*C1^-1 is exactly the previous rigid hand-to-handle offset.
+			-- Keep the existing WorkshopGrip name for older bake utilities.
+			local joint=if class=="Battlehammer" then Instance.new("Motor6D") else Instance.new("Weld")
+			joint.Name="WorkshopGrip";joint.Part0=hand;joint.Part1=anchor
+			if class=="Battlehammer" then
+				joint.C0=socket.CFrame
+				joint.C1=offset:ToObjectSpace(socket.CFrame)
+				joint.Transform=CFrame.identity
+				assert((joint.C0*joint.C1:Inverse()).Position:FuzzyEq(offset.Position,0.0001),"Hammer rest grip moved")
+			else
+				joint.C0=offset;joint.C1=CFrame.identity
+			end
+			joint.Parent=anchor
 		end
 	end)
 	template:Destroy()
