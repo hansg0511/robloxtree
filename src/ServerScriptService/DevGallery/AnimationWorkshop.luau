@@ -39,7 +39,14 @@ function Workshop.Equip(class,stage,species,multiplier)
 		local hand=rig:FindFirstChild(side.."Hand")
 		assert(hand and hand:IsA("BasePart") and hand:FindFirstChild(side.."GripAttachment"),"Missing R15 hand/grip attachment: "..side)
 	end
-	local template=require(script.Parent.ModularWeaponStudy).BuildPreviewWeapon(class,stage,species)
+	-- Fresh module instance avoids stale class proportions after Rojo sync.
+	local builder=script.Parent.ModularWeaponStudy:Clone()
+	builder.Parent=script.Parent
+	local built,template=pcall(function()
+		return require(builder).BuildPreviewWeapon(class,stage,species)
+	end)
+	builder:Destroy()
+	if not built then error(template,2) end
 	local grip=template:GetAttribute("AuthoredGripFrame")
 	assert(typeof(grip)=="CFrame","Missing authored grip")
 	-- Match the approved WeaponTestArena grip exactly.
@@ -55,6 +62,13 @@ function Workshop.Equip(class,stage,species,multiplier)
 		handle.CFrame=grip;handle.Anchored=true;handle.Parent=template
 		template.PrimaryPart=handle
 		template:ScaleTo(SCALE[class]*multiplier)
+		if class=="Battlehammer" then
+			local shaftPart=template:FindFirstChild("Shaft",true)
+			print(("[AnimationWorkshop] Hammer authored shaft end %.2f · head center %.2f · measured scaled shaft Y %s"):format(
+				template:GetAttribute("AuthoredShaftEndY") or -1,
+				template:GetAttribute("AuthoredHeadCenterY") or -1,
+				if shaftPart and shaftPart:IsA("BasePart") then ("%.2f studs"):format(shaftPart.Size.Y) else "unavailable"))
+		end
 		for _,side in ipairs(sides) do
 			local hand=rig:FindFirstChild(side.."Hand")
 			local socket=hand:FindFirstChild(side.."GripAttachment")
