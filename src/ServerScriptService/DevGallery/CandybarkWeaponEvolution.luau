@@ -631,4 +631,26 @@ function E.BuildPreviewWeapon(class,stage,species,H)
 	if not ok then model:Destroy();error(err,2) end
 	return model
 end
+-- Same geometry and metadata as the brick Candybark hall, without
+-- pedestals, labels, floor, secondary halls or forest geometry.
+function E.BuildArenaSource(H)
+	assert(RunService:IsStudio(),"Arena source is Studio-only")
+	local source=Instance.new("Model");source.Name="CandyEvolutionArenaSource"
+	local cache={}
+	local ok,err=pcall(function()
+		for _,class in ipairs(CLASSES) do
+			for stage,labels in ipairs(STAGES) do
+				local model=Instance.new("Model");model.Name="Candybark_"..class.."_Stage"..stage
+				model:SetAttribute("WeaponClass",class);model:SetAttribute("Metal","Iron")
+				model:SetAttribute("VisualStage",stage);model:SetAttribute("RarityPair",labels[2])
+				model:SetAttribute("SurfaceTreatment","PremiumFaceted");model:SetAttribute("WorldComparison","Brick")
+				H.Mark(model);model.Parent=source
+				buildWeapon(model,class,stage,CFrame.new(),"Candybark",H,cache)
+			end
+		end
+	end)
+	G.Destroy(cache)
+	if not ok then source:Destroy();error(err,2) end
+	return source
+end
 return E

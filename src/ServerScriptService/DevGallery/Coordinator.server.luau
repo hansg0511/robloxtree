@@ -1064,7 +1064,9 @@ if LABS.Weapons==true then
 		builtGallery:SetAttribute("WeaponLabReady",false)
 		local ok,result=pcall(function()
 			local module=require(script.Parent:WaitForChild("ModularWeaponStudy",10))
-			return module.Build(builtGallery,Config.Origin+Vector3.new(-180,-0.5,220))
+			local center=Config.Origin+Vector3.new(-180,-0.5,220)
+			if Config.ArenaOnly then return module.BuildArenaOnly(builtGallery,center) end
+			return module.Build(builtGallery,center)
 		end)
 		if ok and result and result:GetAttribute("BuildStatus")=="Ready" then
 			builtGallery:SetAttribute("WeaponLabReady",true)

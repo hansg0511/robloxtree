@@ -11,15 +11,25 @@ local catalog=Instance.new("Folder")
 catalog.Name="DevFreeAnimationClips";catalog:SetAttribute("Status","Loading");catalog.Parent=ReplicatedStorage
 -- Native authored clip; no external animation permissions needed for local preview.
 local authored=Instance.new("Folder");authored.Name="Authored dagger combo";authored:SetAttribute("Status","Ready");authored.Parent=catalog
-local sequence=require(ReplicatedStorage.Shared.DevAuthoredDaggerCombo).BuildSequence()
-sequence:SetAttribute("Rig","R15");sequence:SetAttribute("AuthoredDaggerCombo",true);sequence.Parent=authored
-local impact=require(ReplicatedStorage.Shared.DevDaggerImpactCombo).BuildSequence()
-impact:SetAttribute("Rig","R15");impact:SetAttribute("AuthoredDaggerCombo",true);impact.Parent=authored
-local final=require(ReplicatedStorage.Shared.DevDaggerFinalCombo).BuildSequence()
-final:SetAttribute("Rig","R15");final:SetAttribute("AuthoredDaggerCombo",true)
-final:SetAttribute("ApprovedDaggerMaster",true);final.Parent=authored
-authored:SetAttribute("ClipCount",3)
-local candidates={
+local Config=require(script.Parent.Config)
+local function addAuthored(module,approved)
+	local ok,clip=pcall(function() return require(module).BuildSequence() end)
+	if not ok then
+		warn("[AuthoredAnimation] "..module.Name..": "..tostring(clip))
+		return
+	end
+	clip:SetAttribute("Rig","R15");clip:SetAttribute("AuthoredDaggerCombo",true)
+	if approved then clip:SetAttribute("ApprovedDaggerMaster",true) end
+	clip.Parent=authored
+end
+-- Prioritize the approved master; a historical clip failure must not
+-- prevent it from becoming available.
+addAuthored(ReplicatedStorage.Shared.DevDaggerFinalCombo,true)
+addAuthored(ReplicatedStorage.Shared.DevAuthoredDaggerCombo,false)
+addAuthored(ReplicatedStorage.Shared.DevDaggerImpactCombo,false)
+authored:SetAttribute("ClipCount",#authored:GetChildren())
+-- Do not wait on external Creator Store requests during focused tests.
+local candidates=if Config.ArenaOnly then {} else {
 	{Id=1056028080,Name="Dual Axes AzureWrath"},
 }
 local function copyPose(src,parent,budget)

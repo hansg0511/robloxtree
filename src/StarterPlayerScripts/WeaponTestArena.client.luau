@@ -35,7 +35,7 @@ local clipLabel=label("Original combo",8,229,284,20,11)
 local sizeLabel=label("Weapon scale",8,114,284,20,12)
 local classes={"Dagger","Axe","Battlehammer"}
 local rarity={"I","II","III","IV","V","VI"}
-local class,stage="Axe",1
+local class,stage="Dagger",3
 local arena,root,waist,restWaist
 local playbackRate=1
 local swingButton,speedButton,previousClipButton,nextClipButton
@@ -581,7 +581,17 @@ local function playImported()
 end
 local function swing()
 	if not panel.Visible or #held==0 or activeSwing then return end
-	if class=="Dagger" and selectedClip then playImported();return end
+	if class=="Dagger" then
+		updateClipLabel()
+		if selectedClip then playImported();return end
+		if not manuallySelectedClip then
+			local humanoid=player.Character and player.Character:FindFirstChildOfClass("Humanoid")
+			status.Text=if humanoid and humanoid.RigType~=Enum.HumanoidRigType.R15
+				then "Final combo requires R15 · change Avatar Settings and restart Play"
+				else "Final combo not ready · check Output"
+			return
+		end
+	end
 	for _,item in ipairs(held) do
 		if not item.Hand.Parent then return end
 		item.Hit=false;item.StrikeId=nil;item.PreviousA=nil;item.PreviousB=nil

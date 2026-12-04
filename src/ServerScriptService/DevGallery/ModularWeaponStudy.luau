@@ -309,4 +309,32 @@ function Lab.BuildPreviewWeapon(class,stage,species)
 		Block=T.Block,Mark=mark,Sign=sign,
 	})
 end
+-- Focused Studio mode: generate the same approved 18 source models
+-- with a shared geometry cache, then clone into the existing arena.
+-- Keep the usual navigation root, owner, center and rack names.
+function Lab.BuildArenaOnly(parent,center)
+	assert(RunService:IsStudio(),"Weapon lab is Studio-only")
+	local root=Instance.new("Model")
+	root.Name="ModularWeaponLab";root:SetAttribute("DevGalleryOwner","Weapons")
+	root:SetAttribute("BuildStatus","Building");mark(root)
+	local source
+	local ok,err=pcall(function()
+		local E=require(script.Parent.CandybarkWeaponEvolution)
+		source=E.BuildArenaSource({
+			Classes=CLASSES,MakeWood=makeWood,MakeHead=makeHead,Piece=piece,Plate=plate,
+			Block=T.Block,Mark=mark,Sign=sign,
+		})
+		local result=require(script.Parent.WeaponTestArena).Build(root,center+Vector3.new(-690,0,0),source,{
+			Block=T.Block,Mark=mark,Sign=sign,
+		})
+		assert(result:GetAttribute("WeaponCount")==18,"Incomplete weapon arena")
+	end)
+	if source then source:Destroy() end
+	if not ok then root:Destroy();error(err,2) end
+	root:SetAttribute("ArenaReady",true);root:SetAttribute("BuildStatus","Ready")
+	root:SetAttribute("SchemaVersion",10);root:SetAttribute("ArenaOnly",true)
+	root.Parent=parent
+	print("[ModularWeaponStudy] Arena-only ready: 18 approved weapons")
+	return root
+end
 return Lab

@@ -47,7 +47,9 @@ end
 function M.BuildSequence()
 	local s=Instance.new("KeyframeSequence");s.Name=M.Name
 	s.Priority=enumValue(Enum.AnimationPriority,5);s.Loop=false
-	s.AuthoredHipHeight=2
+	-- AuthoredHipHeight is PluginSecurity. The XML master retains it;
+	-- runtime preview must not fail when a normal Script cannot set it.
+	pcall(function() s.AuthoredHipHeight=2 end)
 	for _,frame in ipairs(FRAMES) do
 		local k=Instance.new("Keyframe");k.Name=frame.Name;k.Time=frame.Time;k.Parent=s
 		for _,row in ipairs(frame.Poses) do addPose(k,row) end
