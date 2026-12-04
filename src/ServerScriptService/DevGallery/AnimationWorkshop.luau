@@ -338,4 +338,31 @@ function Workshop.CompleteHammerV7()
 	print("[AnimationWorkshop] Created hammerv7_completed; reopen Animation Editor and select it")
 	return clip
 end
+-- Select the approved completed clip itself for Explorer Save to File.
+-- Export directly into the Rojo-mounted Shared directory, not a draft.
+function Workshop.SelectHammerNormalFinal()
+	checkEdit()
+	local rig=selectedRig()
+	local link=rig:FindFirstChild("AnimSaves")
+	local folder=link and link:IsA("ObjectValue") and link.Value
+	if not folder then
+		local saves=game:GetService("ServerStorage"):FindFirstChild("RBX_ANIMSAVES")
+		folder=saves and saves:FindFirstChild(rig.Name)
+	end
+	assert(folder,"Cannot locate rig's animation saves")
+	local clip=assert(folder:FindFirstChild("hammerv7_completed"),"Missing approved hammerv7_completed")
+	assert(clip:IsA("KeyframeSequence"),"Expected a KeyframeSequence, not Automatic Save")
+	local keys=clip:GetKeyframes()
+	local duration,impact=0,false
+	for _,k in ipairs(keys) do
+		duration=math.max(duration,k.Time)
+		for _,m in ipairs(k:GetMarkers()) do
+			if string.lower(m.Name)=="impact" then impact=true end
+		end
+	end
+	assert(#keys>=2 and duration>=1.0 and impact,"Incomplete export: expected completed V7 with impact and recovery")
+	Selection:Set({clip})
+	print(("[AnimationWorkshop] Selected final hammer normal (%d keys, %.3fs). Save to File: src/ReplicatedStorage/Shared/DevHammerNormalSource.rbxm"):format(#keys,duration))
+	return clip
+end
 return Workshop
