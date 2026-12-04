@@ -66,7 +66,7 @@ function Workshop.Equip(class,stage,species,multiplier)
 			if class=="Battlehammer" then
 				-- Match the arena's upper right-hand grip exactly. The
 				-- left hand is authored freely against the lower shaft.
-				local spacing=0.72*SCALE[class]*multiplier
+				local spacing=0.36*(template:GetAttribute("AuthoredGripLength") or 2)*SCALE[class]*multiplier
 				offset=offset*CFrame.new(0,-spacing,0)
 				local guide=Instance.new("Attachment")
 				guide.Name="WorkshopLeftGripTarget"
