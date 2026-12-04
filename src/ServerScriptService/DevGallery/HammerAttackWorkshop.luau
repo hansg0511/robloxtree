@@ -328,4 +328,84 @@ function H.Build(rig)
 	if maxWindGap>0.10 then warn("[HammerAttackWorkshop] Some authored windup poses exceed offhand reach. Right-hand windup preserved; inspect those frames.") end
 	return clip
 end
+-- Surgical revision: clone the actual accepted V2 keys from the local
+-- animation saves. Do not regenerate them or rerun the V2 optimizer.
+function H.BuildPocketRevision(rig,previous)
+	assert(previous and previous:IsA("KeyframeSequence"),"Missing local hammer_normal_completed_v2")
+	local keys=previous:GetKeyframes()
+	table.sort(keys,function(a,b) return a.Time<b.Time end)
+	assert(#keys>=16,"Expected at least 16 V2 keyframes")
+	local cut=keys[15].Time
+	assert(math.abs(cut-14/30)<0.02,"Unexpected V2 timing; use the original 34-key V2")
+	local duration=keys[#keys].Time
+	local idle=readAt(tracks(sequence("DevHammerIdleSource")),0)
+	local data=tracks(previous)
+	local good=readAt(data,cut)
+	local j=joints(rig)
+	local right,left=arm(j,"Right"),arm(j,"Left")
+	local _,_,r0=armFK(right,good)
+	local _,_,l0=armFK(left,good)
+	local _,_,ri=armFK(right,idle)
+	local _,_,li=armFK(left,idle)
+	local relGood=r0:ToObjectSpace(l0)
+	local relIdle=ri:ToObjectSpace(li)
+	local width=math.abs(right.S.C0.Position.X-left.S.C0.Position.X)
+	local unit=math.max(0.75,width/1.6)
+	local torso=j.UpperTorso.Part1
+	local shoulder=right.S.C0.Position
+	-- Lower the right fist toward its own trouser pocket, slightly in
+	-- front of the hip. No new shaft flip: the last approved hand
+	-- orientation is carried by the existing torso rotation.
+	local pocket=V(math.max(width*0.44,r0.X),-torso.Size.Y*0.58,-torso.Size.Z*0.5-0.32*unit)
+	local function project(hand,rel)
+		-- Translation only. Avoid the previous per-frame orientation search,
+		-- which could select opposite solutions on adjacent frames.
+		for _=1,12 do
+			for _,a in ipairs({right,left}) do
+				local wanted=if a==right then hand else hand*rel
+				local delta=(wanted*a.W.C1).Position-a.S.C0.Position
+				local reach=a.Upper.Magnitude+a.Lower.Magnitude-0.025
+				if delta.Magnitude>reach then hand=hand-delta.Unit*(delta.Magnitude-reach) end
+			end
+		end
+		return hand
+	end
+	local clip=previous:Clone()
+	clip.Name="hammer_normal_completed_v3"
+	local copy=clip:GetKeyframes()
+	table.sort(copy,function(a,b) return a.Time<b.Time end)
+	local maxGap=0
+	local prior=table.clone(good)
+	-- The first fifteen keys remain untouched, including easing and markers.
+	for i=16,#copy do
+		local key=copy[i]
+		local t=key.Time
+		local p
+		if i==#copy then
+			p=table.clone(idle)
+		else
+			local down=between(t,cut,0.67)
+			local recover=between(t,0.70,duration)
+			local hand=CFrame.new(r0.Position:Lerp(pocket,down))*r0.Rotation
+			hand=hand:Lerp(ri,recover)
+			local rel=relGood:Lerp(relIdle,recover)
+			hand=project(hand,rel)
+			p=table.clone(prior)
+			p.UpperTorso=sample(data.UpperTorso,t)
+			local er=solve(right,hand,prior,p)
+			local _,_,actual=armFK(right,p)
+			local el=solve(left,actual*rel,prior,p)
+			maxGap=math.max(maxGap,er,el)
+			-- Use the last solved arms as the elbow preference for the next
+			-- frame, avoiding abrupt elbow branch changes.
+			prior=table.clone(p)
+		end
+		for _,pose in ipairs(key:GetDescendants()) do
+			if pose:IsA("Pose") and p[pose.Name] then pose.CFrame=p[pose.Name] end
+		end
+	end
+	clip:SetAttribute("PocketRevisionGripError",maxGap)
+	print(("[HammerAttackWorkshop] V3: copied first 15 keys exactly; pocket finish grip error %.3f studs"):format(maxGap))
+	return clip
+end
 return H
