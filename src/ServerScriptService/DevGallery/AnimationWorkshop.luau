@@ -426,4 +426,65 @@ function Workshop.DiagnoseHammerGrip()
 	end
 	return joint
 end
+-- Isolate editor binding from the procedural weapon geometry and from
+-- Avatar Joint Upgrade. Never change the user's source rig or its saves.
+function Workshop.MakeHammerMotorTest()
+	checkEdit()
+	local source=selectedRig()
+	local rig=source:Clone()
+	rig.Name=source.Name.."_MotorTest"
+	local saves=rig:FindFirstChild("AnimSaves")
+	if saves then saves:Destroy() end
+	clear(rig)
+	local root=assert(rig:FindFirstChild("HumanoidRootPart"),"Missing HumanoidRootPart")
+	local hand=assert(rig:FindFirstChild("RightHand"),"Missing RightHand")
+	local converted=0
+	-- Remove only duplicate physical articulation for converted joints.
+	local pairsToConvert={}
+	for _,obj in ipairs(rig:GetDescendants()) do
+		if obj:IsA("AnimationConstraint") and obj.Part0 and obj.Part1 then
+			table.insert(pairsToConvert,{Joint=obj,P0=obj.Part0,P1=obj.Part1,C0=obj.C0,C1=obj.C1})
+		end
+	end
+	for _,entry in ipairs(pairsToConvert) do
+		for _,obj in ipairs(rig:GetDescendants()) do
+			if obj:IsA("BallSocketConstraint") and obj.Attachment0 and obj.Attachment1 then
+				local a,b=obj.Attachment0.Parent,obj.Attachment1.Parent
+				if (a==entry.P0 and b==entry.P1) or (a==entry.P1 and b==entry.P0) then obj:Destroy() end
+			end
+		end
+		entry.Joint:Destroy()
+		local motor=Instance.new("Motor6D")
+		motor.Name=entry.P1.Name.."Motor"
+		motor.Part0=entry.P0;motor.Part1=entry.P1
+		motor.C0=entry.C0;motor.C1=entry.C1
+		motor.Parent=entry.P0
+		converted+=1
+	end
+	-- Leave just one anchored assembly root. No weapon meshes, welds,
+	-- Tools, hidden handles, or inherited automatic animation saves.
+	for _,part in ipairs(rig:GetDescendants()) do
+		if part:IsA("BasePart") then part.Anchored=part==root end
+	end
+	rig.PrimaryPart=root
+	root.RootPriority=127
+	local probe=Instance.new("Part")
+	probe.Name="WeaponProbe"
+	probe.Size=Vector3.new(0.35,1.6,0.35)
+	probe.Color=Color3.fromRGB(255,185,45)
+	probe.CanCollide=false;probe.CanTouch=false;probe.CanQuery=true;probe.Massless=true
+	probe.CFrame=hand.CFrame*CFrame.new(0,-0.8,-0.35)
+	probe.Parent=rig
+	local joint=Instance.new("Motor6D")
+	joint.Name="WeaponProbeMotor"
+	joint.Part0=hand;joint.Part1=probe
+	joint.C0=hand.CFrame:ToObjectSpace(probe.CFrame)
+	joint.C1=CFrame.identity
+	joint.Parent=hand
+	rig.Parent=workspace
+	rig:PivotTo(source:GetPivot()*CFrame.new(5,0,0))
+	Selection:Set({rig})
+	print(("[HammerMotorTest] Created independent test rig; converted %d AnimationConstraints; probe=%s; active=%s; root=%s"):format(converted,probe:GetFullName(),tostring(joint.Active),tostring(probe.AssemblyRootPart)))
+	return rig
+end
 return Workshop
