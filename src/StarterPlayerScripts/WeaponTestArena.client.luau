@@ -82,7 +82,7 @@ end
 local function updateClipLabel()
 	local available,catalog=clips()
 	if class=="Battlehammer" then
-		clipLabel.Text=if ReplicatedStorage.Shared:FindFirstChild("DevHammerNormalSource") then ("Hammer final · %gx speed · F normal"):format(playbackRate) else "Export final V7 · normal pending"
+		clipLabel.Text=if ReplicatedStorage.Shared:FindFirstChild("DevHammerNormalSource") then ("Hammer wide swing · %gx · F"):format(playbackRate) else "Export final V7 · normal pending"
 		clipLabel.TextSize=11
 		return
 	end
@@ -154,6 +154,7 @@ local function stopSwing()
 end
 local function clear()
 	stopSwing()
+	if HammerNormalClip then HammerNormalClip:Destroy();HammerNormalClip=nil end
 	if hammerRig then
 		HammerPose.Restore(hammerRig)
 		hammerRig=nil
@@ -694,7 +695,8 @@ local function swing(forceSpecial)
 		local attack,err=getAttackModule("Battlehammer")
 		if not attack then status.Text="Hammer module unavailable";warn("[WeaponArena] "..tostring(err));return end
 		if not HammerNormalClip or not HammerNormalClip.Parent then
-			local ok,clip=pcall(attack.BuildSequence,"Normal")
+			local item=held[1]
+			local ok,clip=pcall(attack.BuildSequence,"Normal",player.Character,item.HandleInHand,(item.ContactA+item.ContactB)*0.5)
 			if not ok then status.Text="Export final V7 · see Output";warn("[WeaponArena] "..tostring(clip));return end
 			HammerNormalClip=clip
 		end
