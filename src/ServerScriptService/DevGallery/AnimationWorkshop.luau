@@ -282,7 +282,7 @@ function Workshop.CompleteHammerNormal()
 		folder=saves and saves:FindFirstChild(rig.Name)
 	end
 	assert(folder,"Save an animation on this rig first")
-	assert(not folder:FindFirstChild("hammer_normal_completed"),"Existing hammer_normal_completed retained; rename it before regenerating")
+	assert(not folder:FindFirstChild("hammer_normal_completed_v2"),"Existing hammer_normal_completed_v2 retained; rename it before regenerating")
 	local module=script.Parent.HammerAttackWorkshop:Clone()
 	module.Parent=script.Parent
 	local ok,clip=pcall(function() return require(module).Build(rig) end)
@@ -290,7 +290,7 @@ function Workshop.CompleteHammerNormal()
 	if not ok then error(clip,2) end
 	clip.Parent=folder
 	Selection:Set({rig})
-	print("[AnimationWorkshop] Created hammer_normal_completed; reopen Animation Editor and select it")
+	print("[AnimationWorkshop] Created hammer_normal_completed_v2; reopen Animation Editor and select it")
 	return clip
 end
 return Workshop
