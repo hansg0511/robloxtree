@@ -24,7 +24,7 @@ local SPECIES={
 local CLASSES={
 	Dagger={Length=3.4,Width=0.76,Grip=1.9,HeadY=3.4,Socket=0.86},
 	Axe={Length=4.85,Width=0.86,Grip=1.75,HeadY=5.05,Socket=1.12},
-	Battlehammer={Length=6.80,Width=1.08,Grip=2.8,HeadY=7.00,Socket=1.35},
+	Battlehammer={Length=7.40,Width=1.08,Grip=3.10,HeadY=7.60,Socket=1.35},
 }
 local ORDER={"Dagger","Axe","Battlehammer"}
 local ROWS={
@@ -87,10 +87,10 @@ local function makeHead(model,class,s,frame,cache)
 	else
 		-- Twin large blunt faces; recognizable hammer even in silhouette.
 		metal("HammerEye",Vector3.new(1.58,1.8,1.48),CFrame.new(0,y,0),DARK)
-		metal("IronHammerBody",Vector3.new(4.45,2.35,1.9),CFrame.new(0,y,0),IRON)
+		metal("IronHammerBody",Vector3.new(4.85,2.67,2.16),CFrame.new(0,y,0),IRON)
 		for _,sign in ipairs({-1,1}) do
-			metal("HammerReinforcement",Vector3.new(0.38,2.60,2.14),CFrame.new(sign*1.82,y,0),DARK)
-			metal("HammerStrikeFace",Vector3.new(0.48,2.75,2.25),CFrame.new(sign*2.24,y,0),EDGE)
+			metal("HammerReinforcement",Vector3.new(0.38,2.95,2.43),CFrame.new(sign*2.02,y,0),DARK)
+			metal("HammerStrikeFace",Vector3.new(0.48,3.12,2.55),CFrame.new(sign*2.44,y,0),EDGE)
 		end
 	end
 end
