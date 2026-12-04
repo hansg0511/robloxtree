@@ -12,17 +12,17 @@ local ReplicatedStorage=game:GetService("ReplicatedStorage")
 local KeyframeProvider=game:GetService("KeyframeSequenceProvider")
 -- Geometry/equip must not depend on any animation module loading.
 local Geometry=require(ReplicatedStorage:WaitForChild("Shared"):WaitForChild("MaterialGeometry"))
-local DaggerCombo,DaggerAttacks,AxeAttacks
+local DaggerCombo,DaggerAttacks,AxeAttacks,HammerAttacks,HammerNormalClip
 local HammerPose,hammerRig
 local function getAttackModule(className)
-	local cached=if className=="Axe" then AxeAttacks else DaggerAttacks
+	local cached=if className=="Axe" then AxeAttacks elseif className=="Battlehammer" then HammerAttacks else DaggerAttacks
 	if cached then return cached end
-	local name=if className=="Axe" then "DevAxeAttacks" else "DevDaggerAttacks"
+	local name=if className=="Axe" then "DevAxeAttacks" elseif className=="Battlehammer" then "DevHammerAttacks" else "DevDaggerAttacks"
 	local module=ReplicatedStorage.Shared:FindFirstChild(name)
 	if not module then return nil,"Missing "..name end
 	local ok,result=pcall(require,module)
 	if not ok then return nil,tostring(result) end
-	if className=="Axe" then AxeAttacks=result else DaggerAttacks=result end
+	if className=="Axe" then AxeAttacks=result elseif className=="Battlehammer" then HammerAttacks=result else DaggerAttacks=result end
 	return result
 end
 local player=Players.LocalPlayer
@@ -82,7 +82,7 @@ end
 local function updateClipLabel()
 	local available,catalog=clips()
 	if class=="Battlehammer" then
-		clipLabel.Text="Authored two-handed carry · attacks pending"
+		clipLabel.Text=if ReplicatedStorage.Shared:FindFirstChild("DevHammerNormalSource") then ("Hammer final · %gx speed · F normal"):format(playbackRate) else "Export final V7 · normal pending"
 		clipLabel.TextSize=11
 		return
 	end
@@ -526,13 +526,13 @@ local function equipInternal()
 	for i,bn in pairs(stageButtons) do bn.BackgroundColor3=if i==stage then Color3.fromRGB(83,137,93) else Color3.fromRGB(62,91,72) end
 	for i,bn in pairs(scaleButtons) do bn.BackgroundColor3=if i==scaleIndex then Color3.fromRGB(83,137,93) else Color3.fromRGB(62,91,72) end
 	sizeLabel.Text=("Scale %.2fx · relative to normal"):format(scalePresets[scaleIndex])
-	if swingButton then swingButton.Text=if class=="Battlehammer" then "CARRY PREVIEW" elseif class=="Dagger" then "ATTACK  [F]" else "SWING  [F]" end
+	if swingButton then swingButton.Text=if class=="Dagger" then "ATTACK  [F]" else "SWING  [F]" end
 	if specialButton then specialButton.Visible=class~="Battlehammer" end
-	if speedButton then speedButton.Visible=class~="Battlehammer" end
+	if speedButton then speedButton.Visible=true end
 	if previousClipButton then previousClipButton.Visible=class=="Dagger";nextClipButton.Visible=class=="Dagger" end
 	clipLabel.Visible=true
 	updateClipLabel()
-	status.Text=if hammerError then "Hammer idle export missing pose · see Output" elseif class=="Battlehammer" then "Authored carry · try walking and running" else (if class=="Dagger" then "Right · Left · Cross-slash" else class).." · Stage "..rarity[stage].." · "..(if stage==1 then "no trail" else "trail enabled")
+	status.Text=if hammerError then "Hammer idle export missing pose · see Output" elseif class=="Battlehammer" then (if ReplicatedStorage.Shared:FindFirstChild("DevHammerNormalSource") then "Authored carry · F normal swing" else "Export final V7 · see Output when pressing F") else (if class=="Dagger" then "Right · Left · Cross-slash" else class).." · Stage "..rarity[stage].." · "..(if stage==1 then "no trail" else "trail enabled")
 end
 local function equip()
 	local ok,err=pcall(equipInternal)
@@ -633,6 +633,7 @@ local function playImported(clip,kind)
 	local humanoid=character and character:FindFirstChildOfClass("Humanoid")
 	local animator=humanoid and humanoid:FindFirstChildOfClass("Animator")
 	if not animator then status.Text="No Animator on avatar.";return false end
+	if class=="Battlehammer" and hammerRig then HammerPose.Restore(hammerRig) end
 	local ok,err=pcall(function()
 		importedAnimation=Instance.new("Animation")
 		if clip:IsA("KeyframeSequence") then
@@ -641,7 +642,7 @@ local function playImported(clip,kind)
 		importedTrack=animator:LoadAnimation(importedAnimation)
 		importedTrack.Priority=Enum.AnimationPriority.Action4
 		importedTrack.Looped=false
-		local baseInterval=if class=="Axe" then AxeAttacks.BaseInterval elseif DaggerAttacks then DaggerAttacks.BaseInterval else 0.69
+		local baseInterval=if class=="Battlehammer" then clip:GetAttribute("AttackDuration") elseif class=="Axe" then AxeAttacks.BaseInterval elseif DaggerAttacks then DaggerAttacks.BaseInterval else 0.69
 		local rate=if kind then clip:GetAttribute("AttackDuration")/(baseInterval/playbackRate) else playbackRate
 		importedTrack:Play(math.min(0.03,0.03/rate),1,rate)
 	end)
@@ -688,8 +689,16 @@ local function swing(forceSpecial)
 		playImported(clip,kind);return
 	end
 	if class=="Battlehammer" then
-		status.Text=if hammerRig then "Carry preview · authored attacks pending" else "Hammer idle export missing pose · see Output"
-		return
+		if forceSpecial then status.Text="Hammer special not authored yet";return end
+		if not hammerRig then status.Text="Hammer idle export missing pose · see Output";return end
+		local attack,err=getAttackModule("Battlehammer")
+		if not attack then status.Text="Hammer module unavailable";warn("[WeaponArena] "..tostring(err));return end
+		if not HammerNormalClip or not HammerNormalClip.Parent then
+			local ok,clip=pcall(attack.BuildSequence,"Normal")
+			if not ok then status.Text="Export final V7 · see Output";warn("[WeaponArena] "..tostring(clip));return end
+			HammerNormalClip=clip
+		end
+		playImported(HammerNormalClip,"Normal");return
 	end
 	if forceSpecial then return end
 	for _,item in ipairs(held) do
@@ -740,7 +749,7 @@ local restoreCarryConnection=RunService.PreAnimation:Connect(function()
 end)
 local poseConnection=RunService.PreSimulation:Connect(function(dt)
 	if class=="Battlehammer" then
-		if hammerRig then HammerPose.Step(hammerRig,dt) end
+		if hammerRig and not activeSwing then HammerPose.Step(hammerRig,dt) end
 		return
 	end
 	if class~="Dagger" or not activeSwing or activeSwing.Imported or not root or not root.Parent then return end
@@ -784,7 +793,7 @@ RunService:BindToRenderStep(renderName,Enum.RenderPriority.Character.Value+1,fun
 			return
 		end
 		if activeSwing.SingleAttack and importedTrack.Length>0 then
-			local spec=(if class=="Axe" then AxeAttacks else DaggerAttacks).Specs[activeSwing.SingleAttack]
+			local spec=(if class=="Battlehammer" then HammerAttacks elseif class=="Axe" then AxeAttacks else DaggerAttacks).Specs[activeSwing.SingleAttack]
 			local t=importedTrack.TimePosition
 			local previous=activeSwing.PreviousTime
 			local windowStart=activeSwing.ActiveStart or spec.ActiveStart
