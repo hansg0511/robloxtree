@@ -271,4 +271,26 @@ function Workshop.ImportHammerAttacks()
 		print(("[AnimationWorkshop] Created %s (%.2fs) from approved idle; edit between endpoints"):format(spec.Name,spec.Duration))
 	end
 end
+-- Generate a separate editable completion of the committed normal draft.
+function Workshop.CompleteHammerNormal()
+	checkEdit()
+	local rig=selectedRig()
+	local link=rig:FindFirstChild("AnimSaves")
+	local folder=link and link:IsA("ObjectValue") and link.Value
+	if not folder then
+		local saves=game:GetService("ServerStorage"):FindFirstChild("RBX_ANIMSAVES")
+		folder=saves and saves:FindFirstChild(rig.Name)
+	end
+	assert(folder,"Save an animation on this rig first")
+	assert(not folder:FindFirstChild("hammer_normal_completed"),"Existing hammer_normal_completed retained; rename it before regenerating")
+	local module=script.Parent.HammerAttackWorkshop:Clone()
+	module.Parent=script.Parent
+	local ok,clip=pcall(function() return require(module).Build(rig) end)
+	module:Destroy()
+	if not ok then error(clip,2) end
+	clip.Parent=folder
+	Selection:Set({rig})
+	print("[AnimationWorkshop] Created hammer_normal_completed; reopen Animation Editor and select it")
+	return clip
+end
 return Workshop
