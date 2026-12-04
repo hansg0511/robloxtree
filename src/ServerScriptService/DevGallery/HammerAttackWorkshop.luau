@@ -149,7 +149,6 @@ function H.Build(rig)
 	-- Character-local diagonal: upper left to lower right. Positive X is
 	-- the character's right; negative Z is forward. A negative yaw
 	-- turns the chest toward the right as the hammer comes through.
-	local _,yaw=wind.UpperTorso:ToOrientation()
 	local width=math.abs(right.S.C0.Position.X-left.S.C0.Position.X)
 	local unit=math.max(0.75,width/1.6)
 	local function frame(mid,shaft,strike)
@@ -174,7 +173,16 @@ function H.Build(rig)
 	local leftSocket=left.W.Part1:FindFirstChild("LeftGripAttachment")
 	local palmOffset=if leftSocket then leftSocket.Position else Vector3.zero
 	local idleLeftOnShaft=idleWeapon:PointToObjectSpace(lh0:PointToWorldSpace(palmOffset))
+	local rightSocket=right.W.Part1:FindFirstChild("RightGripAttachment")
+	local rightPalm=if rightSocket then rightSocket.Position else Vector3.zero
+	local idleRightOnShaft=idleWeapon:PointToObjectSpace(rh0:PointToWorldSpace(rightPalm))
 	local slideMax=math.clamp(idleLeftOnShaft.Y-shaftA.Y-0.12,0,0.36*unit)
+	-- If the left hand is above the right, stop the slide before the
+	-- palms overlap. Otherwise sliding toward the butt separates them.
+	if idleLeftOnShaft.Y>idleRightOnShaft.Y then
+		local minGap=(left.W.Part1.Size.Y+right.W.Part1.Size.Y)*0.36
+		slideMax=math.min(slideMax,math.max(0,idleLeftOnShaft.Y-idleRightOnShaft.Y-minGap))
+	end
 	local function leftRelative(slide)
 		return CFrame.new(-grip.UpVector*slide)*relative
 	end
@@ -285,7 +293,7 @@ function H.Build(rig)
 				target=follow:Lerp(idleWeapon,recover)
 				p.UpperTorso=followBody:Lerp(idle.UpperTorso,recover)
 			end
-			local clearWeight=load*(1-recover)
+			local clearWeight=between(t,windEnd,0.40)*(1-recover)
 			local slideAmount=load*(1-recover)
 			local rel
 			target,rel=sharedTarget(target,slideAmount,clearWeight)
