@@ -518,4 +518,118 @@ function H.BuildMomentumRevision(rig,previous)
 	print("[HammerAttackWorkshop] V5: first 15 keys and all arm keys retained; follow-through target: 12 deg right yaw, 14 deg forward dip, 17 deg right shoulder dip")
 	return clip
 end
+-- V6: finish the actual hammer arc while keeping the approved windup
+-- and V5 waist motion. The right wrist leads; the left follows the
+-- same rigid shaft with its existing per-frame grip spacing.
+function H.BuildArcRevision(rig,previous)
+	assert(previous and previous:IsA("KeyframeSequence"),"Missing local hammer_normal_completed_v5")
+	local keys=previous:GetKeyframes()
+	table.sort(keys,function(a,b) return a.Time<b.Time end)
+	assert(#keys==34 and math.abs(keys[15].Time-14/30)<0.02,"Expected the 34-key V5")
+	local cut,duration=keys[15].Time,keys[#keys].Time
+	local j=joints(rig)
+	local right,left=arm(j,"Right"),arm(j,"Left")
+	local data=tracks(previous)
+	local good=readAt(data,cut)
+	local idle=readAt(data,duration)
+	local _,_,r0=armFK(right,good)
+	local _,_,l0=armFK(left,good)
+	local _,_,ri=armFK(right,idle)
+	local _,_,li=armFK(left,idle)
+	local rel0=r0:ToObjectSpace(l0)
+	local relIdle=ri:ToObjectSpace(li)
+	local weapons=assert(rig:FindFirstChild("AnimationWorkshopWeapons"),"Equip Battlehammer first")
+	local weapon=assert(weapons:FindFirstChild("RightBattlehammer"),"Equip Battlehammer first")
+	local anchor=assert(weapon.PrimaryPart,"Missing hammer handle")
+	local weld=assert(anchor:FindFirstChild("WorkshopGrip"),"Missing hammer grip weld")
+	local grip=weld.C0*weld.C1:Inverse()
+	local shaft0=(r0*grip).UpVector
+	local reachR=right.Upper.Magnitude+right.Lower.Magnitude
+	local reachL=left.Upper.Magnitude+left.Lower.Magnitude
+	local function wrist(a,h) return (h*a.W.C1).Position end
+	local function distance(a,h) return (wrist(a,h)-a.S.C0.Position).Magnitude end
+	local startWrist=wrist(right,r0)
+	-- Right arm extends diagonally down and forward, outside the ribs.
+	-- Keep a slight elbow bend instead of snapping to a locked joint.
+	local finishDir=V(0.34,-0.72,-0.62).Unit
+	local finishWrist=right.S.C0.Position+finishDir*(reachR*0.96)
+	-- Head must keep rotating after key 15. In torso coordinates aim
+	-- the head down and forward, slightly toward the right. Avoid a
+	-- full reversal of the shaft which would swap the two hands.
+	local shaftGoal=V(0.25,-0.81,-0.53).Unit
+	local arcAxis=shaft0:Cross(shaftGoal)
+	local arcAngle=math.acos(math.clamp(shaft0:Dot(shaftGoal),-1,1))
+	if arcAxis.Magnitude<0.0001 then
+		arcAxis=shaft0:Cross(Vector3.zAxis)
+		if arcAxis.Magnitude<0.0001 then arcAxis=shaft0:Cross(Vector3.xAxis) end
+	end
+	arcAxis=arcAxis.Unit
+	-- Preserve the authored twist about the shaft: rotate the complete
+	-- right-hand frame, not an independently chosen wrist orientation.
+	local function rotate(amount)
+		return CFrame.fromAxisAngle(arcAxis,arcAngle*amount)*r0.Rotation
+	end
+	local function project(hand,rel)
+		-- Two reachable wrist spheres intersect at the shared grip.
+		-- Translation only, no per-frame rotation search or hand swap.
+		for _=1,20 do
+			for _,a in ipairs({left,right}) do
+				local target=if a==right then hand else hand*rel
+				local delta=wrist(a,target)-a.S.C0.Position
+				local radius=(if a==right then reachR else reachL)-0.012
+				if delta.Magnitude>radius then hand=hand-delta.Unit*(delta.Magnitude-radius) end
+			end
+		end
+		return hand
+	end
+	local function targetAt(t,amount)
+		local down=between(t,cut,0.70)
+		local recover=between(t,0.73,duration)
+		local rot=rotate(amount)
+		local wp=startWrist:Lerp(finishWrist,down)
+		local hand=CFrame.new(wp-rot:VectorToWorldSpace(right.W.C1.Position))*rot
+		hand=hand:Lerp(ri,recover)
+		local old=readAt(data,t)
+		local _,_,rh=armFK(right,old)
+		local _,_,lh=armFK(left,old)
+		local rel=rh:ToObjectSpace(lh)
+		-- The first approved grip and last idle remain exact.
+		rel=rel0:Lerp(rel,down):Lerp(relIdle,recover)
+		return project(hand,rel),rel
+	end
+	local clip=previous:Clone()
+	clip.Name="hammer_normal_completed_v6"
+	local copy=clip:GetKeyframes()
+	table.sort(copy,function(a,b) return a.Time<b.Time end)
+	local prior=table.clone(good)
+	local maxGap,minReach,maxArc=0,1,0
+	for i=16,#copy-1 do
+		local key=copy[i]
+		local t=key.Time
+		local p=readAt(data,t)
+		local amount=between(t,cut,0.70)
+		local hand,rel=targetAt(t,amount)
+		local er=solve(right,hand,prior,p)
+		local _,_,actual=armFK(right,p)
+		local el=solve(left,actual*rel,prior,p)
+		maxGap=math.max(maxGap,er,el)
+		if t>=0.60 and t<=0.73 then
+			minReach=math.min(minReach,distance(right,actual)/reachR)
+			local shaft=(actual*grip).UpVector
+			maxArc=math.max(maxArc,math.deg(math.acos(math.clamp(shaft0:Dot(shaft),-1,1))))
+		end
+		prior=table.clone(p)
+		-- Keep V5 torso and all non-arm keys byte-for-byte.
+		for _,pose in ipairs(key:GetDescendants()) do
+			if pose:IsA("Pose") and CHILDREN[pose.Name] and pose.Name~="UpperTorso" then
+				pose.CFrame=p[pose.Name]
+			end
+		end
+	end
+	clip:SetAttribute("V6GripError",maxGap)
+	clip:SetAttribute("V6FinishRightReach",minReach)
+	clip:SetAttribute("V6AdditionalArcDegrees",maxArc)
+	print(("[HammerAttackWorkshop] V6: added shaft arc %.1f deg; finish right arm reach %.0f%%; grip error %.3f studs"):format(maxArc,minReach*100,maxGap))
+	return clip
+end
 return H
