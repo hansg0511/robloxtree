@@ -13,6 +13,7 @@ local KeyframeProvider=game:GetService("KeyframeSequenceProvider")
 -- Geometry/equip must not depend on any animation module loading.
 local Geometry=require(ReplicatedStorage:WaitForChild("Shared"):WaitForChild("MaterialGeometry"))
 local DaggerCombo,DaggerAttacks,AxeAttacks
+local HammerPose,hammerRig
 local function getAttackModule(className)
 	local cached=if className=="Axe" then AxeAttacks else DaggerAttacks
 	if cached then return cached end
@@ -80,6 +81,11 @@ local function clips()
 end
 local function updateClipLabel()
 	local available,catalog=clips()
+	if class=="Battlehammer" then
+		clipLabel.Text="Two-handed hammer · diagonal / overhead"
+		clipLabel.TextSize=11
+		return
+	end
 	if class=="Axe" then
 		clipLabel.Text=("Axe final · %.2fs interval"):format((AxeAttacks and AxeAttacks.BaseInterval or 0.90)/playbackRate)
 		clipLabel.TextSize=11
@@ -148,6 +154,12 @@ local function stopSwing()
 end
 local function clear()
 	stopSwing()
+	if hammerRig then
+		for motor,transform in pairs(hammerRig.RestTransforms) do
+			if motor.Parent then motor.Transform=transform end
+		end
+		hammerRig=nil
+	end
 	for _,item in ipairs(held) do
 		item.GripJoint:Destroy()
 		item.Tool:Destroy()
@@ -420,6 +432,13 @@ local function makeHeld(source,grip,character,side)
 	end
 	local socket=handSocket(hand,sideName)
 	local handleInHand,gripOffset=gripInHand(socket,class)
+	if class=="Battlehammer" then
+		-- Right hand grips the upper part of the handle, leaving the
+		-- lower part for the left. One Tool, never two physical joints.
+		handleInHand=handleInHand*CFrame.new(0,-0.72*scale,0)
+		gripOffset=handleInHand:ToObjectSpace(socket)
+	end
+	item.Scale=scale
 	item.Socket=socket;item.HandleInHand=handleInHand
 	geometry:PivotTo(hand.CFrame*handleInHand)
 	-- Same offset for either hand; the left hand's own local frame
@@ -467,6 +486,92 @@ local function makeHeld(source,grip,character,side)
 	joint.Parent=hand
 	return item
 end
+-- Two-arm IK solves both wrists against one shared weapon frame.
+-- No weld to the offhand: that would create a closed joint cycle.
+local function setupHammer(character,item)
+	local humanoid=character:FindFirstChildOfClass("Humanoid")
+	if not humanoid or humanoid.RigType~=Enum.HumanoidRigType.R15 then return nil end
+	local motors={}
+	for _,p in ipairs(character:GetDescendants()) do
+		if p:IsA("Motor6D") then motors[p.Name]=p end
+	end
+	local function arm(side)
+		local s,e,w=motors[side.."Shoulder"],motors[side.."Elbow"],motors[side.."Wrist"]
+		local hand=character:FindFirstChild(side.."Hand")
+		if not s or not e or not w or not hand or not s.Part0 or not s.Part1 or not e.Part1 or w.Part1~=hand then return nil end
+		local upper=e.C0.Position-s.C1.Position
+		local lower=w.C0.Position-e.C1.Position
+		if upper.Magnitude<0.05 or lower.Magnitude<0.05 then return nil end
+		return {Shoulder=s,Elbow=e,Wrist=w,Upper=upper,Lower=lower,
+			Socket=handSocket(hand,side),Side=if side=="Right" then 1 else -1}
+	end
+	local r,l=arm("Right"),arm("Left")
+	local w=motors.Waist
+	if not r or not l or not w or not w.Part0 or w.Part1~=r.Shoulder.Part0 or w.Part1~=l.Shoulder.Part0 then return nil end
+	local leftGrip=gripInHand(l.Socket,"Battlehammer")
+	l.HandleInHand=leftGrip*CFrame.new(0,0.72*item.Scale,0)
+	r.HandleInHand=item.HandleInHand
+	local transforms={}
+	for _,motor in ipairs({w,r.Shoulder,r.Elbow,r.Wrist,l.Shoulder,l.Elbow,l.Wrist}) do
+		transforms[motor]=motor.Transform
+	end
+	return {Arms={r,l},Waist=w,RestTransforms=transforms,Humanoid=humanoid,Phase=0,Movement=0}
+end
+local function hammerWrist(arm,frame)
+	local hand=frame*arm.HandleInHand:Inverse()
+	return hand,(hand*arm.Wrist.C1).Position
+end
+local function solveHammerArm(arm,parent,frame)
+	local s,e,w=arm.Shoulder,arm.Elbow,arm.Wrist
+	local shoulderPoint=(parent*s.C0).Position
+	local hand,target=hammerWrist(arm,frame)
+	local l1,l2=arm.Upper.Magnitude,arm.Lower.Magnitude
+	local delta=target-shoulderPoint
+	local direction=if delta.Magnitude>1e-5 then delta.Unit else parent.LookVector
+	local distance=math.clamp(delta.Magnitude,math.abs(l1-l2)+0.003,l1+l2-0.003)
+	local pole=parent.RightVector*arm.Side-parent.UpVector*0.45+parent.LookVector*0.12
+	local bend=pole-direction*pole:Dot(direction)
+	if bend.Magnitude<1e-4 then bend=parent.UpVector-direction*parent.UpVector:Dot(direction) end
+	if bend.Magnitude<1e-4 then bend=parent.RightVector-direction*parent.RightVector:Dot(direction) end
+	local along=(l1*l1-l2*l2+distance*distance)/(2*distance)
+	local elbowPoint=shoulderPoint+direction*along+bend.Unit*math.sqrt(math.max(0,l1*l1-along*along))
+	local wristPoint=shoulderPoint+direction*distance
+	local upperRest=(parent*s.C0*s.C1:Inverse()).Rotation
+	local upperFrame=solveJoint(s,parent,shoulderPoint,alignAxis(upperRest,arm.Upper,elbowPoint-shoulderPoint))
+	local lowerRest=(upperFrame*e.C0*e.C1:Inverse()).Rotation
+	local lowerFrame=solveJoint(e,upperFrame,elbowPoint,alignAxis(lowerRest,arm.Lower,wristPoint-elbowPoint))
+	solveJoint(w,lowerFrame,wristPoint,hand.Rotation)
+end
+local function poseHammer(dt)
+	local rig,item=hammerRig,held[1]
+	if not rig or not item or not root or not root.Parent or not rig.Waist.Parent then return end
+	local moving=math.clamp(rig.Humanoid.MoveDirection.Magnitude*rig.Humanoid.WalkSpeed/16,0,1)
+	rig.Movement+=(moving-rig.Movement)*math.min(1,dt*12)
+	rig.Phase=(rig.Phase+dt*(2.2+rig.Movement*10))%(math.pi*4)
+	local kind=activeSwing and activeSwing.HammerKind
+	local t=if kind then (os.clock()-activeSwing.Start)*activeSwing.Rate else 0
+	local localFrame,body=HammerPose.Sample(kind,t,rig.Phase,rig.Movement)
+	local w=rig.Waist
+	-- Override upper-body pose AFTER Animator has written the stock tracks.
+	-- Root, hips, knees and feet keep default Roblox locomotion.
+	w.Transform=CFrame.Angles(math.rad(-body.X),math.rad(body.Y),math.rad(body.Z))
+	local torso=w.Part0.CFrame*w.C0*w.Transform*w.C1:Inverse()
+	local frame=CFrame.new(torso.Position)*root.CFrame.Rotation*localFrame
+	-- Keep the common grip within both arms' reach. Move the whole hammer,
+	-- never independently slide either hand along the shaft.
+	for _=1,10 do
+		for _,arm in ipairs(rig.Arms) do
+			local shoulderPoint=(torso*arm.Shoulder.C0).Position
+			local _,target=hammerWrist(arm,frame)
+			local delta=target-shoulderPoint
+			local reach=arm.Upper.Magnitude+arm.Lower.Magnitude-0.02
+			if delta.Magnitude>reach then
+				frame=frame-delta.Unit*(delta.Magnitude-reach)
+			end
+		end
+	end
+	for _,arm in ipairs(rig.Arms) do solveHammerArm(arm,torso,frame) end
+end
 local lastEquipWarning=nil
 local function equipInternal()
 	clear()
@@ -494,15 +599,20 @@ local function equipInternal()
 		if not item then clear();status.Text="Waiting for grip attachment.";return end
 		table.insert(held,item)
 	end
+	if class=="Battlehammer" then
+		HammerPose=HammerPose or require(script.Parent:WaitForChild("DevBattlehammerPose",5))
+		hammerRig=setupHammer(character,held[1])
+		if not hammerRig then clear();status.Text="Battlehammer requires complete R15 arms";return end
+	end
 	for name,bn in pairs(classButtons) do bn.BackgroundColor3=if name==class then Color3.fromRGB(83,137,93) else Color3.fromRGB(62,91,72) end
 	for i,bn in pairs(stageButtons) do bn.BackgroundColor3=if i==stage then Color3.fromRGB(83,137,93) else Color3.fromRGB(62,91,72) end
 	for i,bn in pairs(scaleButtons) do bn.BackgroundColor3=if i==scaleIndex then Color3.fromRGB(83,137,93) else Color3.fromRGB(62,91,72) end
 	sizeLabel.Text=("Scale %.2fx · relative to normal"):format(scalePresets[scaleIndex])
 	if swingButton then swingButton.Text=if class=="Dagger" then "ATTACK  [F]" else "SWING  [F]" end
-	if specialButton then specialButton.Visible=class=="Dagger" or class=="Axe" end
-	if speedButton then speedButton.Visible=class=="Dagger" or class=="Axe" end
+	if specialButton then specialButton.Visible=true end
+	if speedButton then speedButton.Visible=true end
 	if previousClipButton then previousClipButton.Visible=class=="Dagger";nextClipButton.Visible=class=="Dagger" end
-	clipLabel.Visible=class=="Dagger" or class=="Axe"
+	clipLabel.Visible=true
 	updateClipLabel()
 	status.Text=(if class=="Dagger" then "Right · Left · Cross-slash" else class).." · Stage "..rarity[stage].." · "..(if stage==1 then "no trail" else "trail enabled")
 end
@@ -659,6 +769,15 @@ local function swing(forceSpecial)
 		if not clip then status.Text="Axe clips not ready · check Output";return end
 		playImported(clip,kind);return
 	end
+	if class=="Battlehammer" then
+		if not hammerRig then return end
+		local kind=if forceSpecial then "Special" else "Normal"
+		local item=held[1]
+		item.Hit=false;item.PreviousA=nil;item.PreviousB=nil
+		activeSwing={HammerKind=kind,Start=os.clock(),Rate=playbackRate,Hits=0,SingleAttack=kind,PreviousTime=0}
+		status.Text=if forceSpecial then "Overhead ground smash" else "Two-handed diagonal chop"
+		return
+	end
 	if forceSpecial then return end
 	for _,item in ipairs(held) do
 		if not item.Hand.Parent then return end
@@ -703,7 +822,8 @@ local inputConnection=Input.InputBegan:Connect(function(input,processed)
 end)
 -- Animator writes Transform before PreSimulation; solve after it, then
 -- let the engine apply the entire shoulder/elbow/wrist chain together.
-local poseConnection=RunService.PreSimulation:Connect(function()
+local poseConnection=RunService.PreSimulation:Connect(function(dt)
+	if class=="Battlehammer" and hammerRig then poseHammer(dt);return end
 	if class~="Dagger" or not activeSwing or activeSwing.Imported or not root or not root.Parent then return end
 	if not DaggerCombo then
 		local module=script.Parent:FindFirstChild("DevDaggerCombo")
@@ -771,6 +891,40 @@ RunService:BindToRenderStep(renderName,Enum.RenderPriority.Character.Value+1,fun
 			stopSwing()
 			status.Text=if single then (if hits>0 then "Contact (1) · attack again" else "Miss · approach practice trunk")
 				else "Preview finished · choose next clip or press F"
+		end
+		return
+	end
+	if activeSwing and activeSwing.HammerKind then
+		local swingState=activeSwing
+		local spec=HammerPose.Specs[swingState.HammerKind]
+		local t=(now-swingState.Start)*swingState.Rate
+		local item=held[1]
+		local release=t>=spec.ActiveStart and swingState.PreviousTime<=spec.ActiveEnd
+		for _,trail in ipairs(item.Trails) do trail.Enabled=release and t<=spec.ActiveEnd end
+		if release then tryHit(item) else
+			item.PreviousA=item.Anchor.CFrame:PointToWorldSpace(item.ContactA)
+			item.PreviousB=item.Anchor.CFrame:PointToWorldSpace(item.ContactB)
+		end
+		-- Ground impact is a local visual preview, not damage. Only emit
+		-- if the striking face actually reaches close to the arena floor.
+		if swingState.HammerKind=="Special" and not swingState.GroundPlayed and t>=spec.Impact and swingState.PreviousTime<=spec.ActiveEnd then
+			local a=item.Anchor.CFrame:PointToWorldSpace(item.ContactA)
+			local b=item.Anchor.CFrame:PointToWorldSpace(item.ContactB)
+			local q=if a.Y<b.Y then a else b
+			local floorY=arena:GetAttribute("ArenaCenter").Y
+			if q.Y<=floorY+0.75 and q.Y>=floorY-1.0 then
+				swingState.GroundPlayed=true
+				if swingState.Hits==0 then
+					local ground=Vector3.new(q.X,floorY,q.Z)
+					impact(ground,ground)
+				end
+			end
+		end
+		swingState.PreviousTime=t
+		if t>=spec.Duration then
+			local hit=swingState.Hits>0 or swingState.GroundPlayed
+			stopSwing()
+			status.Text=if hit then "Impact · swing again" else "Hammer ready · F chop / G smash"
 		end
 		return
 	end
