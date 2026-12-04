@@ -490,24 +490,47 @@ end
 -- No weld to the offhand: that would create a closed joint cycle.
 local function setupHammer(character,item)
 	local humanoid=character:FindFirstChildOfClass("Humanoid")
-	if not humanoid or humanoid.RigType~=Enum.HumanoidRigType.R15 then return nil end
-	local motors={}
+	if not humanoid or humanoid.RigType~=Enum.HumanoidRigType.R15 then
+		return nil,"Avatar is not R15"
+	end
+	-- Avatar Joint Upgrade uses AnimationConstraint instead of Motor6D.
+	-- Both expose readable C0/C1 and Part0/Part1 plus writable Transform.
+	-- Resolve by connected parts, not joint name or Explorer hierarchy.
+	local joints={}
 	for _,p in ipairs(character:GetDescendants()) do
-		if p:IsA("Motor6D") then motors[p.Name]=p end
+		if p:IsA("Motor6D") or p:IsA("AnimationConstraint") then
+			table.insert(joints,p)
+		end
+	end
+	local function connect(parentName,childName)
+		local parent=character:FindFirstChild(parentName)
+		local child=character:FindFirstChild(childName)
+		if not parent or not child then
+			return nil,"Missing body part "..(if not parent then parentName else childName)
+		end
+		for _,joint in ipairs(joints) do
+			if joint.Part0==parent and joint.Part1==child then return joint end
+		end
+		return nil,"Missing joint "..parentName.." -> "..childName
 	end
 	local function arm(side)
-		local s,e,w=motors[side.."Shoulder"],motors[side.."Elbow"],motors[side.."Wrist"]
-		local hand=character:FindFirstChild(side.."Hand")
-		if not s or not e or not w or not hand or not s.Part0 or not s.Part1 or not e.Part1 or w.Part1~=hand then return nil end
+		local s,se=connect("UpperTorso",side.."UpperArm")
+		local e,ee=connect(side.."UpperArm",side.."LowerArm")
+		local w,we=connect(side.."LowerArm",side.."Hand")
+		if not s or not e or not w then return nil,se or ee or we end
+		local hand=w.Part1
 		local upper=e.C0.Position-s.C1.Position
 		local lower=w.C0.Position-e.C1.Position
-		if upper.Magnitude<0.05 or lower.Magnitude<0.05 then return nil end
+		if upper.Magnitude<0.05 or lower.Magnitude<0.05 then
+			return nil,side.." arm has degenerate joint spacing: "..tostring(upper.Magnitude)..", "..tostring(lower.Magnitude)
+		end
 		return {Shoulder=s,Elbow=e,Wrist=w,Upper=upper,Lower=lower,
 			Socket=handSocket(hand,side),Side=if side=="Right" then 1 else -1}
 	end
-	local r,l=arm("Right"),arm("Left")
-	local w=motors.Waist
-	if not r or not l or not w or not w.Part0 or w.Part1~=r.Shoulder.Part0 or w.Part1~=l.Shoulder.Part0 then return nil end
+	local r,re=arm("Right")
+	local l,le=arm("Left")
+	local w,we=connect("LowerTorso","UpperTorso")
+	if not r or not l or not w then return nil,re or le or we end
 	local leftGrip=gripInHand(l.Socket,"Battlehammer")
 	l.HandleInHand=leftGrip*CFrame.new(0,0.72*item.Scale,0)
 	r.HandleInHand=item.HandleInHand
@@ -601,8 +624,9 @@ local function equipInternal()
 	end
 	if class=="Battlehammer" then
 		HammerPose=HammerPose or require(script.Parent:WaitForChild("DevBattlehammerPose",5))
-		hammerRig=setupHammer(character,held[1])
-		if not hammerRig then clear();status.Text="Battlehammer requires complete R15 arms";return end
+		local rig,reason=setupHammer(character,held[1])
+		if not rig then error("Battlehammer rig: "..tostring(reason)) end
+		hammerRig=rig
 	end
 	for name,bn in pairs(classButtons) do bn.BackgroundColor3=if name==class then Color3.fromRGB(83,137,93) else Color3.fromRGB(62,91,72) end
 	for i,bn in pairs(stageButtons) do bn.BackgroundColor3=if i==stage then Color3.fromRGB(83,137,93) else Color3.fromRGB(62,91,72) end
