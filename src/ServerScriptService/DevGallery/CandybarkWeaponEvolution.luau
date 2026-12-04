@@ -266,8 +266,10 @@ local function buildWeapon(model,class,rarityStage,frame,species,H,cache,appeara
 	else
 		-- Keep blunt faces, but use round faceted barrels with tapered
 		-- shoulders instead of giant rectangular bricks.
-		local half=2.25+(stage-1)*0.19
-		local radius=1.18+(stage-1)*0.10
+		local half=2.45+(stage-1)*0.22
+		local radius=1.34+(stage-1)*0.12
+		model:SetAttribute("AuthoredHammerHalfWidth",half)
+		model:SetAttribute("AuthoredHammerRadius",radius)
 		local hf=CFrame.new(0,y,0)*CFrame.Angles(0,0,-math.pi/2)
 		loft("HammerBarrel",{{-half,radius*0.76,radius*0.73},{-half+0.24,radius,radius*0.88},{-0.68,radius*0.82,radius*0.76},{0.68,radius*0.82,radius*0.76},{half-0.24,radius,radius*0.88},{half,radius*0.76,radius*0.73}},hf,IRON,Enum.Material.Metal,10)
 		for _,sign in ipairs({-1,1}) do
@@ -294,7 +296,7 @@ local function buildWeapon(model,class,rarityStage,frame,species,H,cache,appeara
 	-- statement core and wide swept wings. These sockets are neutral
 	-- class/stage shapes; palette and core are replaceable species parts.
 	if stage>=2 then
-		local z=if class=="Battlehammer" then (1.18+(stage-1)*0.10)*0.78 else 0.49
+		local z=if class=="Battlehammer" then (1.34+(stage-1)*0.12)*0.82 else 0.49
 		local size=if stage==2 then 0.42 else 0.68+(stage-3)*0.15
 		for _,sign in ipairs({-1,1}) do
 			local face=CFrame.new(0,y,sign*(z+0.06))*CFrame.Angles(math.pi/2,0,0)
@@ -350,7 +352,7 @@ local function buildWeapon(model,class,rarityStage,frame,species,H,cache,appeara
 	-- on every class. Do not replace the shared wing assembly or alter
 	-- Candybark's accepted benchmark. These are small authored modules.
 	if species~="Candybark" and stage>=3 then
-		local z=if class=="Battlehammer" then (1.18+(stage-1)*0.10)*0.78 else 0.49
+		local z=if class=="Battlehammer" then (1.34+(stage-1)*0.12)*0.82 else 0.49
 		local size=0.68+(stage-3)*0.15
 		for _,face in ipairs({-1,1}) do
 			local mountZ=face*(z+0.31)
