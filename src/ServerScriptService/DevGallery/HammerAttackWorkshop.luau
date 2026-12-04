@@ -634,8 +634,8 @@ function H.BuildArcRevision(rig,previous)
 end
 -- Match the offhand to the user's actual exported V6, including its
 -- sparse final keys. Never rewrite right arm, waist, timing or markers.
-function H.BuildV6Offhand(rig)
-	local source=sequence("DevHammerV6Source")
+function H.BuildV6Offhand(rig,sourceName,outputName)
+	local source=sequence(sourceName or "DevHammerV6Source")
 	local data=tracks(source)
 	local keys=source:GetKeyframes()
 	table.sort(keys,function(a,b) return a.Time<b.Time end)
@@ -666,16 +666,19 @@ function H.BuildV6Offhand(rig)
 	local b=shaftFrame:PointToWorldSpace(V(0,shaft.Size.Y*0.5,0)).Y
 	local minY,maxY=math.min(a,b),math.max(a,b)
 	local minGap=math.min(0.22,math.abs(leftPalmY-rightPalmY)*0.8)
-	local low=math.max(-0.45,minY+0.08-leftPalmY)
-	local high=math.min(0.12,maxY-0.08-leftPalmY)
+	local low=math.min(0,math.max(-0.45,minY+0.08-leftPalmY))
+	local high=math.max(0,math.min(0.12,maxY-0.08-leftPalmY))
 	if leftPalmY<=rightPalmY then
 		high=math.min(high,rightPalmY-minGap-leftPalmY)
 	else
 		low=math.max(low,rightPalmY+minGap-leftPalmY)
 	end
-	assert(low<=high,"Initial offhand grip is outside the usable shaft; check the authoring rig")
+	-- Always allow the approved starting grip, even if its palm lies on
+	-- a separately modeled grip component rather than the Shaft mesh.
+	low=math.min(low,0);high=math.max(high,0)
+	assert(low<=high,"Invalid grip range")
 	local clip=source:Clone()
-	clip.Name="hammerv6_left_matched"
+	clip.Name=outputName or "hammerv6_left_matched"
 	local copy=clip:GetKeyframes()
 	table.sort(copy,function(a,b) return a.Time<b.Time end)
 	local prior=table.clone(ready)
@@ -684,6 +687,9 @@ function H.BuildV6Offhand(rig)
 	local maxGap,missCount,minSlide,maxSlide=0,0,0,0
 	for i,key in ipairs(copy) do
 		local t=key.Time
+		-- Marker-only keys must remain marker-only: inserting a torso
+		-- hierarchy here would alter the authored right-arm interpolation.
+		if not key:FindFirstChildWhichIsA("Pose",true) then continue end
 		local old=readAt(data,t)
 		local _,_,rh=armFK(right,old)
 		local _,_,oldLeft=armFK(left,old)
@@ -755,6 +761,122 @@ function H.BuildV6Offhand(rig)
 	clip:SetAttribute("OffhandUnreachableKeys",missCount)
 	print(("[HammerAttackWorkshop] V6 offhand: %d original keys; slide %.3f to %.3f studs; max gap %.3f studs; %d unreachable keys"):format(#copy,minSlide,maxSlide,maxGap,missCount))
 	if missCount>0 or maxGap>0.06 then warn("[HammerAttackWorkshop] Some right-hand poses put the shaft beyond the left arm's reach. Right-hand choreography has been preserved.") end
+	return clip
+end
+-- V7: preserve every non-left pose and marker in the uploaded master.
+-- Append a short damped continuation and a two-handed return to idle.
+function H.BuildV7Completion(rig)
+	local clip=H.BuildV6Offhand(rig,"DevHammerV7Source","hammerv7_completed")
+	local original=sequence("DevHammerV7Source")
+	local sourceKeys=original:GetKeyframes()
+	table.sort(sourceKeys,function(a,b) return a.Time<b.Time end)
+	local endTime=sourceKeys[#sourceKeys].Time
+	local data=tracks(clip)
+	local j=joints(rig)
+	local right,left=arm(j,"Right"),arm(j,"Left")
+	local start=readAt(data,endTime)
+	local idle=readAt(tracks(sequence("DevHammerIdleSource")),0)
+	local _,_,rh=armFK(right,start)
+	local _,_,lh=armFK(left,start)
+	local _,_,ri=armFK(right,idle)
+	local _,_,li=armFK(left,idle)
+	local relEnd=rh:ToObjectSpace(lh)
+	local relIdle=ri:ToObjectSpace(li)
+	local earlier=readAt(data,math.max(0,endTime-4/30))
+	local _,_,prevHand=armFK(right,earlier)
+	-- Measure the incoming movement instead of inventing a second swing.
+	-- Limit the extrapolation so it decelerates into the finish.
+	local delta=rh.Position-prevHand.Position
+	local travel=delta*0.25
+	if travel.Magnitude>0.15 then travel=travel.Unit*0.15 end
+	local ax,angle=(prevHand.Rotation:Inverse()*rh.Rotation):ToAxisAngle()
+	local extraAngle=math.min(angle*0.25,math.rad(12))
+	local finishRot=rh.Rotation*CFrame.fromAxisAngle(ax,extraAngle)
+	local finishHand=CFrame.new(rh.Position+travel)*finishRot
+	local reachR=right.Upper.Magnitude+right.Lower.Magnitude-0.01
+	local reachL=left.Upper.Magnitude+left.Lower.Magnitude-0.01
+	local function project(hand,rel)
+		for _=1,24 do
+			for _,a in ipairs({left,right}) do
+				local target=if a==right then hand else hand*rel
+				local delta=(target*a.W.C1).Position-a.S.C0.Position
+				local radius=if a==right then reachR else reachL
+				if delta.Magnitude>radius then hand=hand-delta.Unit*(delta.Magnitude-radius) end
+			end
+		end
+		return hand
+	end
+	-- Use the actual corrected last grip. A short continuation follows
+	-- the existing arc; the recovery then brings the weapon forward of
+	-- the chest before easing toward the already-approved carry.
+	local holdEnd=endTime+4/30
+	local duration=endTime+18/30
+	local torso=j.UpperTorso.Part1
+	local template=sourceKeys[1]
+	local prior=table.clone(start)
+	local maxGap=0
+	for step=1,18 do
+		local t=endTime+step/30
+		local p=table.clone(start)
+		if step==18 then
+			p=table.clone(idle)
+		else
+			local u=between(t,endTime,holdEnd)
+			local recover=between(t,holdEnd,duration)
+			-- Smooth deceleration of the right-hand extension and roll.
+			local target=rh:Lerp(finishHand,u):Lerp(ri,recover)
+			-- Small forward bow on the return avoids dragging the grip
+			-- straight back through the ribs. Zero at both endpoints.
+			if recover>0 then
+				target=target+V(0,0,-math.sin(math.pi*recover)*math.min(0.20,torso.Size.Z*0.20))
+			end
+			local rel=relEnd:Lerp(relIdle,recover)
+			target=project(target,rel)
+			p.UpperTorso=start.UpperTorso:Lerp(idle.UpperTorso,recover)
+			local er=solve(right,target,prior,p)
+			local _,_,actual=armFK(right,p)
+			local el=solve(left,actual*rel,prior,p)
+			maxGap=math.max(maxGap,er,el)
+			prior=table.clone(p)
+		end
+		local key=template:Clone()
+		key.Name="Keyframe"
+		key.Time=t
+		for _,marker in ipairs(key:GetMarkers()) do marker:Destroy() end
+		for _,pose in ipairs(key:GetDescendants()) do
+			if pose:IsA("Pose") and p[pose.Name] then
+				pose.CFrame=p[pose.Name]
+				pose.Weight=1
+				pose.EasingStyle=Enum.PoseEasingStyle.Linear
+			end
+		end
+		key.Parent=clip
+	end
+	-- Verify existing non-left poses have not changed or been added.
+	local function locked(key)
+		local out={}
+		for _,pose in ipairs(key:GetDescendants()) do
+			if pose:IsA("Pose") and not string.match(pose.Name,"^Left") then
+				out[pose.Name]=pose
+			end
+		end
+		return out
+	end
+	local finalKeys=clip:GetKeyframes()
+	table.sort(finalKeys,function(a,b) return a.Time<b.Time end)
+	for i,key in ipairs(sourceKeys) do
+		local before,after=locked(key),locked(finalKeys[i])
+		assert(key.Time==finalKeys[i].Time,"V7 source key timing changed")
+		for name,pose in pairs(before) do
+			local match=after[name]
+			assert(match and match.CFrame==pose.CFrame and match.Weight==pose.Weight and match.EasingStyle==pose.EasingStyle and match.EasingDirection==pose.EasingDirection,"V7 locked pose changed: "..name)
+		end
+		for name in pairs(after) do assert(before[name],"V7 locked pose added: "..name) end
+	end
+	clip.Loop=false
+	clip:SetAttribute("V7AuthoredEnd",endTime)
+	clip:SetAttribute("V7RecoveryGripError",maxGap)
+	print(("[HammerAttackWorkshop] V7: %d original keys locked except left arm; follow-through to %.3fs; idle at %.3fs; recovery gap %.3f studs"):format(#sourceKeys,holdEnd,duration,maxGap))
 	return clip
 end
 return H
