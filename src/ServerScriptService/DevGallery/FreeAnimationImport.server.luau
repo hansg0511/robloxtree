@@ -15,7 +15,10 @@ local sequence=require(ReplicatedStorage.Shared.DevAuthoredDaggerCombo).BuildSeq
 sequence:SetAttribute("Rig","R15");sequence:SetAttribute("AuthoredDaggerCombo",true);sequence.Parent=authored
 local impact=require(ReplicatedStorage.Shared.DevDaggerImpactCombo).BuildSequence()
 impact:SetAttribute("Rig","R15");impact:SetAttribute("AuthoredDaggerCombo",true);impact.Parent=authored
-authored:SetAttribute("ClipCount",2)
+local final=require(ReplicatedStorage.Shared.DevDaggerFinalCombo).BuildSequence()
+final:SetAttribute("Rig","R15");final:SetAttribute("AuthoredDaggerCombo",true)
+final:SetAttribute("ApprovedDaggerMaster",true);final.Parent=authored
+authored:SetAttribute("ClipCount",3)
 local candidates={
 	{Id=1056028080,Name="Dual Axes AzureWrath"},
 }

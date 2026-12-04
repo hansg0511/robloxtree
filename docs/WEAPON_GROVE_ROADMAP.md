@@ -784,3 +784,9 @@ Size/5 material quality now supports 200% at 10x physical cap, feeds real wood s
 
 ## Things that are examples, NOT locked numbers
 Illustrations previously discussed (such as Common 10 / Rare 20 level caps, 5% upgrades, 15–25% AFK efficiency, five perfect logs producing full potency, 1–3 Golden logs, or a fixed number of forge tiers) **must not be treated as finalized economy values**. Only the **pity formula** and conceptual rules above are agreed.
+
+## Approved dagger animation master — 2026-12-04
+
+- User visually approved `assets/animations/dagger/dagger_combo_final.rbxmx` (source commit `ef4032962ec402cb4c0f01d40858d0608b0b40cf`). 25 keyframes, 1.79 s, R15, 4 markers. This file is the locked authoring master; do not regenerate or retime it without explicit approval.
+- `DevDaggerFinalCombo` recreates the exported pose hierarchy, timestamps, easing, weights and markers for Studio preview. Earlier versions remain available for comparison. The final clip is preferred on compatible R15 avatars in the weapon arena.
+- Next: verify playback on the R15 arena avatar, then tune swept contact windows, trails, hit feedback and sound independently of the approved motion. The main Rojo project still specifies R6; do not silently change the entire avatar configuration. Published animation asset ID not yet supplied. No production combat change in this checkpoint.

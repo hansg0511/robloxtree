@@ -40,6 +40,7 @@ local arena,root,waist,restWaist
 local playbackRate=1
 local swingButton,speedButton,previousClipButton,nextClipButton
 local selectedClip=nil
+local manuallySelectedClip=false
 local activeSwing=nil
 local importedTrack,importedAnimation
 local function clips()
@@ -63,6 +64,11 @@ local function clips()
 end
 local function updateClipLabel()
 	local available,catalog=clips()
+	if not manuallySelectedClip then
+		for _,clip in ipairs(available) do
+			if clip:GetAttribute("ApprovedDaggerMaster")==true then selectedClip=clip;break end
+		end
+	end
 	local index=selectedClip and table.find(available,selectedClip)
 	if not index then selectedClip=nil end
 	if selectedClip then
@@ -80,6 +86,7 @@ local function cycleClip(direction)
 	local index=selectedClip and table.find(available,selectedClip) or 0
 	index=(index+direction)%(#available+1)
 	selectedClip=if index==0 then nil else available[index]
+	manuallySelectedClip=true
 	updateClipLabel()
 end
 local previewFolder=Instance.new("Folder");previewFolder.Name="LocalArenaToolPreviews";previewFolder.Parent=Workspace
