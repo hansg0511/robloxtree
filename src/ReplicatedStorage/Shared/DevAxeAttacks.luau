@@ -43,8 +43,9 @@ end
 -- The approved normal is mounted directly from the exported binary model.
 -- Never reconstruct its poses or add markers to the user's source.
 local function buildApprovedNormal(spec)
-	local source=game:GetService("ReplicatedStorage"):WaitForChild("DevAxeNormalSource",5)
-	assert(source,"Missing Rojo-mounted axe_normal_final.rbxm")
+	local shared=game:GetService("ReplicatedStorage"):WaitForChild("Shared")
+	local source=shared:FindFirstChild("DevAxeNormalSource") or shared:WaitForChild("DevAxeNormalSource",5)
+	assert(source,"Missing Shared.DevAxeNormalSource; sync Rojo before testing normal axe")
 	local original=if source:IsA("KeyframeSequence") then source else source:FindFirstChildWhichIsA("KeyframeSequence",true)
 	assert(original,"Axe normal export has no KeyframeSequence")
 	local clip=original:Clone()

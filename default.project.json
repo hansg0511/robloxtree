@@ -5,10 +5,7 @@
     "ReplicatedStorage": {
       "$className": "ReplicatedStorage",
       "$ignoreUnknownInstances": false,
-      "$path": "src/ReplicatedStorage",
-      "DevAxeNormalSource": {
-        "$path": "assets/animations/axe/axe_normal_final.rbxm"
-      }
+      "$path": "src/ReplicatedStorage"
     },
     "ServerScriptService": {
       "$className": "ServerScriptService",

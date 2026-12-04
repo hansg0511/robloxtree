@@ -130,7 +130,7 @@ function Workshop.ImportDaggerImpact()
 	print("[AnimationWorkshop] Imported "..sequence.Name.." into "..folder:GetFullName().."; reopen Clip Editor")
 	return sequence
 end
-function Workshop.ImportAxeAttacks()
+function Workshop.ImportAxeAttacks(requestedKind)
 	checkEdit()
 	local rig=selectedRig()
 	local link=rig:FindFirstChild("AnimSaves")
@@ -141,9 +141,14 @@ function Workshop.ImportAxeAttacks()
 	end
 	assert(folder,"Save an animation on this rig first")
 	local A=require(game.ReplicatedStorage.Shared.DevAxeAttacks:Clone())
-	for _,kind in ipairs(A.Order) do
-		local clip=A.BuildSequence(kind)
-		if folder:FindFirstChild(clip.Name) then
+	-- Critical attack import is independent of the normal binary asset.
+	assert(requestedKind==nil or A.Specs[requestedKind],"Use Normal or Special")
+	local kinds=if requestedKind then {requestedKind} else {"Special","Normal"}
+	for _,kind in ipairs(kinds) do
+		local ok,clip=pcall(A.BuildSequence,kind)
+		if not ok then
+			warn("[AnimationWorkshop] Skipped "..kind..": "..tostring(clip))
+		elseif folder:FindFirstChild(clip.Name) then
 			warn("[AnimationWorkshop] Existing clip retained: "..clip.Name);clip:Destroy()
 		else
 			clip.Parent=folder;print("[AnimationWorkshop] Imported "..clip.Name)

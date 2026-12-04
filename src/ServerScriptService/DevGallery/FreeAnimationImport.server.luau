@@ -38,7 +38,7 @@ singles:SetAttribute("ClipCount",#singles:GetChildren())
 singles:SetAttribute("Status",if #singles:GetChildren()==3 then "Ready" else "Failed")
 local axes=Instance.new("Folder");axes.Name="Axe single attacks";axes.Parent=catalog
 local axeModule=require(ReplicatedStorage.Shared.DevAxeAttacks)
-for _,kind in ipairs(axeModule.Order) do
+for _,kind in ipairs({"Special","Normal"}) do
 	local ok,clip=pcall(axeModule.BuildSequence,kind)
 	if ok then clip.Parent=axes else warn("[AxeAttack] "..kind..": "..tostring(clip)) end
 end
