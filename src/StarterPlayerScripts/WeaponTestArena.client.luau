@@ -71,7 +71,7 @@ end
 local function updateClipLabel()
 	local available,catalog=clips()
 	if class=="Axe" then
-		clipLabel.Text=("Axe v1 · %.2fs interval"):format(AxeAttacks.BaseInterval/playbackRate)
+		clipLabel.Text=("Axe v2 · %.2fs interval"):format(AxeAttacks.BaseInterval/playbackRate)
 		clipLabel.TextSize=11
 		return
 	end

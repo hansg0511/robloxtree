@@ -801,3 +801,7 @@ Illustrations previously discussed (such as Common 10 / Rare 20 level caps, 5% u
 
 - Draft native R15 one-handed diagonal chop and overhead special, using the existing right-hand grip and modest left-arm counterbalance. Both share a provisional 0.90 s interval, with distinct windup, fast release, follow-through and recovery; no movement of root or legs. F normal / G special, speed presets and one preview contact per attack. Draft, not visually approved. Original dagger master and combat rules unchanged.
 - `DevAxeAttacks` contains baked keyframes; `AnimationWorkshop.ImportAxeAttacks()` imports separate editable clips without overwriting saved work. Source attachment dimensions from the exported dagger rig; exact pose data retained in draft JSON. Validate blade edge orientation, clipping and timing in Studio before approval.
+
+### Axe v2 — straight-arm revision
+
+User rejected v1 as punch-like and too elbow-driven. V2 keeps the same grip and attack timing but drives the sweep through the shoulder and waist with near-full arm extension. Numerical elbow flex is constrained to 3–8 degrees at authored active poses; wrist correction is limited to 30 degrees. V1 JSON retained. Visual Studio approval remains pending.
