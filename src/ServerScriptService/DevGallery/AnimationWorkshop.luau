@@ -108,4 +108,26 @@ function Workshop.ImportDaggerCombo()
 	print("[AnimationWorkshop] Imported "..sequence.Name.." into "..folder:GetFullName().."; reopen Animation Editor")
 	return sequence
 end
+-- Import the impact revision as a separate clip. The current rig's
+-- ObjectValue is authoritative even if its folder is hidden in Explorer.
+function Workshop.ImportDaggerImpact()
+	checkEdit()
+	local rig=selectedRig()
+	local link=rig:FindFirstChild("AnimSaves")
+	local folder=link and link:IsA("ObjectValue") and link.Value
+	if not folder then
+		local saves=game:GetService("ServerStorage"):FindFirstChild("RBX_ANIMSAVES")
+		folder=saves and saves:FindFirstChild(rig.Name)
+	end
+	assert(folder,"Cannot resolve rig animation saves; save a clip first")
+	local source=game.ReplicatedStorage.Shared.DevDaggerImpactCombo
+	local sequence=require(source:Clone()).BuildSequence()
+	if folder:FindFirstChild(sequence.Name) then
+		sequence:Destroy()
+		error("Impact clip already exists; rename it before importing another copy")
+	end
+	sequence.Parent=folder
+	print("[AnimationWorkshop] Imported "..sequence.Name.." into "..folder:GetFullName().."; reopen Clip Editor")
+	return sequence
+end
 return Workshop

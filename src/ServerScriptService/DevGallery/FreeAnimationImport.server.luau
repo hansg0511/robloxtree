@@ -13,7 +13,9 @@ catalog.Name="DevFreeAnimationClips";catalog:SetAttribute("Status","Loading");ca
 local authored=Instance.new("Folder");authored.Name="Authored dagger combo";authored:SetAttribute("Status","Ready");authored.Parent=catalog
 local sequence=require(ReplicatedStorage.Shared.DevAuthoredDaggerCombo).BuildSequence()
 sequence:SetAttribute("Rig","R15");sequence:SetAttribute("AuthoredDaggerCombo",true);sequence.Parent=authored
-authored:SetAttribute("ClipCount",1)
+local impact=require(ReplicatedStorage.Shared.DevDaggerImpactCombo).BuildSequence()
+impact:SetAttribute("Rig","R15");impact:SetAttribute("AuthoredDaggerCombo",true);impact.Parent=authored
+authored:SetAttribute("ClipCount",2)
 local candidates={
 	{Id=1056028080,Name="Dual Axes AzureWrath"},
 }
