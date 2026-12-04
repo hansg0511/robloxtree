@@ -119,8 +119,12 @@ function Workshop.Equip(class,stage,species,multiplier)
 				assert((joint.C0*joint.C1:Inverse()).Position:FuzzyEq(offset.Position,0.0001),"Hammer rest grip moved")
 				hammerHandle,hammerJoint=anchor,joint
 				-- Selectable authoring proxy; visible mesh parts stay welded.
-				anchor.Size=Vector3.new(0.35,0.35,0.35)
-				anchor.Transparency=0.75
+				anchor.Size=Vector3.new(0.45,0.45,0.45)
+				anchor.Transparency=0.35
+				anchor.Color=Color3.fromRGB(255,185,45)
+				anchor.CanQuery=true -- Clip Editor viewport picking must see the animated part.
+				anchor.Locked=false
+				anchor.RootPriority=-127
 				anchor:SetAttribute(OWNER,true)
 				joint:SetAttribute(OWNER,true)
 			else
@@ -393,5 +397,33 @@ function Workshop.SelectHammerNormalFinal()
 	Selection:Set({clip})
 	print(("[AnimationWorkshop] Selected final hammer normal (%d keys, %.3fs). Save to File: src/ReplicatedStorage/Shared/DevHammerNormalSource.rbxm"):format(#keys,duration))
 	return clip
+end
+-- Non-destructive inspection for Clip Editor / Blender rig binding.
+function Workshop.DiagnoseHammerGrip()
+	checkEdit()
+	local rig=selectedRig()
+	local hand=assert(rig:FindFirstChild("RightHand"),"Missing RightHand")
+	local handle=assert(rig:FindFirstChild("Handle"),"Missing top-level Handle")
+	local joint=assert(hand:FindFirstChild("WorkshopGrip"),"Missing WorkshopGrip")
+	local motorCount,constraintCount=0,0
+	for _,obj in ipairs(rig:GetDescendants()) do
+		if obj:IsA("Motor6D") then motorCount+=1
+		elseif obj:IsA("AnimationConstraint") then constraintCount+=1 end
+	end
+	print(("[HammerDiagnostic] %s enabled=%s active=%s; %s -> %s; Handle CanQuery=%s Locked=%s Anchored=%s; assembly root=%s; hand root=%s; Motor6D=%d AnimationConstraint=%d"):format(
+		joint.ClassName,tostring(joint.Enabled),tostring(joint.Active),
+		joint.Part0 and joint.Part0:GetFullName() or "nil",joint.Part1 and joint.Part1:GetFullName() or "nil",
+		tostring(handle.CanQuery),tostring(handle.Locked),tostring(handle.Anchored),
+		handle.AssemblyRootPart and handle.AssemblyRootPart:GetFullName() or "nil",
+		hand.AssemblyRootPart and hand.AssemblyRootPart:GetFullName() or "nil",motorCount,constraintCount))
+	for _,other in ipairs(handle:GetJoints()) do
+		print("[HammerDiagnostic] Handle joint:",other.ClassName,other:GetFullName())
+	end
+	assert(joint:IsA("Motor6D") and joint.Part0==hand and joint.Part1==handle,"Incorrect grip binding")
+	assert(not handle.Anchored and handle.CanQuery and not handle.Locked,"Handle is not selectable/unanchored")
+	if constraintCount>0 then
+		warn("[HammerDiagnostic] Mixed rig joint types; a separate Motor6D-only authoring rig may be needed for the Blender exporter.")
+	end
+	return joint
 end
 return Workshop
