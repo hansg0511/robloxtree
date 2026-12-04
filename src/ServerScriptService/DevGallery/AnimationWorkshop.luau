@@ -316,4 +316,26 @@ function Workshop.MatchHammerV6LeftHand()
 	print("[AnimationWorkshop] Created hammerv6_left_matched; reopen Animation Editor and select it")
 	return clip
 end
+-- Complete the committed V7 master, not an earlier local draft.
+function Workshop.CompleteHammerV7()
+	checkEdit()
+	local rig=selectedRig()
+	local link=rig:FindFirstChild("AnimSaves")
+	local folder=link and link:IsA("ObjectValue") and link.Value
+	if not folder then
+		local saves=game:GetService("ServerStorage"):FindFirstChild("RBX_ANIMSAVES")
+		folder=saves and saves:FindFirstChild(rig.Name)
+	end
+	assert(folder,"Save an animation on this rig first")
+	assert(not folder:FindFirstChild("hammerv7_completed"),"Existing V7 completion retained; rename it before regenerating")
+	local module=script.Parent.HammerAttackWorkshop:Clone()
+	module.Parent=script.Parent
+	local ok,clip=pcall(function() return require(module).BuildV7Completion(rig) end)
+	module:Destroy()
+	if not ok then error(clip,2) end
+	clip.Parent=folder
+	Selection:Set({rig})
+	print("[AnimationWorkshop] Created hammerv7_completed; reopen Animation Editor and select it")
+	return clip
+end
 return Workshop
