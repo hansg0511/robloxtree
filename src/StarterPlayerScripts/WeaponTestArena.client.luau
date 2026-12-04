@@ -435,7 +435,8 @@ local function makeHeld(source,grip,character,side)
 	if class=="Battlehammer" then
 		-- Right hand grips the upper part of the handle, leaving the
 		-- lower part for the left. One Tool, never two physical joints.
-		handleInHand=handleInHand*CFrame.new(0,-0.72*scale,0)
+		item.HammerGripSpacing=0.36*(source:GetAttribute("AuthoredGripLength") or 2)*scale
+		handleInHand=handleInHand*CFrame.new(0,-item.HammerGripSpacing,0)
 		gripOffset=handleInHand:ToObjectSpace(socket)
 	end
 	item.Scale=scale
@@ -463,8 +464,9 @@ local function makeHeld(source,grip,character,side)
 	else
 		-- +X is the downward striking face after the grip roll.
 		local half=2.25+(shape-1)*0.19
-		a=Vector3.new(half,4.5-(1.18+(shape-1)*0.10)*0.70,0)
-		b=Vector3.new(half,4.5+(1.18+(shape-1)*0.10)*0.70,0)
+		local headY=(source:GetAttribute("AuthoredHeadCenterY") or 5.5)-(source:GetAttribute("AuthoredGripLength") or 2)*0.5
+		a=Vector3.new(half,headY-(1.18+(shape-1)*0.10)*0.70,0)
+		b=Vector3.new(half,headY+(1.18+(shape-1)*0.10)*0.70,0)
 	end
 	item.ContactA=a*scale;item.ContactB=b*scale
 	if stage>=2 then
@@ -532,7 +534,7 @@ local function setupHammer(character,item)
 	local w,we=connect("LowerTorso","UpperTorso")
 	if not r or not l or not w then return nil,re or le or we end
 	local leftGrip=gripInHand(l.Socket,"Battlehammer")
-	l.HandleInHand=leftGrip*CFrame.new(0,0.72*item.Scale,0)
+	l.HandleInHand=leftGrip*CFrame.new(0,item.HammerGripSpacing,0)
 	r.HandleInHand=item.HandleInHand
 	local transforms={}
 	for _,motor in ipairs({w,r.Shoulder,r.Elbow,r.Wrist,l.Shoulder,l.Elbow,l.Wrist}) do
