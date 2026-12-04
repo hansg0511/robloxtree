@@ -63,6 +63,16 @@ function Workshop.Equip(class,stage,species,multiplier)
 			weapon.Parent=group
 			local anchor=weapon.PrimaryPart
 			local offset=CFrame.new(socket.Position)*rotation
+			if class=="Battlehammer" then
+				-- Match the arena's upper right-hand grip exactly. The
+				-- left hand is authored freely against the lower shaft.
+				local spacing=0.72*SCALE[class]*multiplier
+				offset=offset*CFrame.new(0,-spacing,0)
+				local guide=Instance.new("Attachment")
+				guide.Name="WorkshopLeftGripTarget"
+				guide.Position=Vector3.new(0,-spacing,0)
+				guide.Parent=anchor
+			end
 			weapon:PivotTo(hand.CFrame*offset)
 			for _,part in ipairs(weapon:GetDescendants()) do
 				if part:IsA("BasePart") then
