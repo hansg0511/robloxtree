@@ -463,10 +463,11 @@ local function makeHeld(source,grip,character,side)
 	elseif class=="Axe" then a=Vector3.new(0.65,4.175,0);b=Vector3.new(if shape==1 then 2.65 else 2.92+(shape-1)*0.20,4.175,0)
 	else
 		-- +X is the downward striking face after the grip roll.
-		local half=2.25+(shape-1)*0.19
-		local headY=(source:GetAttribute("AuthoredHeadCenterY") or 5.5)-(source:GetAttribute("AuthoredGripLength") or 2)*0.5
-		a=Vector3.new(half,headY-(1.18+(shape-1)*0.10)*0.70,0)
-		b=Vector3.new(half,headY+(1.18+(shape-1)*0.10)*0.70,0)
+		local half=source:GetAttribute("AuthoredHammerHalfWidth") or (2.45+(shape-1)*0.22)
+		local radius=source:GetAttribute("AuthoredHammerRadius") or (1.34+(shape-1)*0.12)
+		local headY=(source:GetAttribute("AuthoredHeadCenterY") or 7.60)-(source:GetAttribute("AuthoredGripLength") or 3.10)*0.5
+		a=Vector3.new(half,headY-radius*0.70,0)
+		b=Vector3.new(half,headY+radius*0.70,0)
 	end
 	item.ContactA=a*scale;item.ContactB=b*scale
 	if stage>=2 then
