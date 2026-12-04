@@ -28,22 +28,32 @@ addAuthored(ReplicatedStorage.Shared.DevDaggerFinalCombo,true)
 addAuthored(ReplicatedStorage.Shared.DevAuthoredDaggerCombo,false)
 addAuthored(ReplicatedStorage.Shared.DevDaggerImpactCombo,false)
 authored:SetAttribute("ClipCount",#authored:GetChildren())
-local singles=Instance.new("Folder");singles.Name="Dagger single attacks";singles.Parent=catalog
-local attackModule=require(ReplicatedStorage.Shared.DevDaggerAttacks)
-for _,kind in ipairs(attackModule.Order) do
-	local ok,clip=pcall(attackModule.BuildSequence,kind)
-	if ok then clip.Parent=singles else warn("[DaggerAttack] "..kind..": "..tostring(clip)) end
+-- Separate failures and wait times for each class; a failed asset or
+-- module must not prevent other clips from becoming available.
+local function loadAttacks(folderName,moduleName,kinds)
+	local folder=Instance.new("Folder");folder.Name=folderName;folder.Parent=catalog
+	folder:SetAttribute("Status","Loading")
+	task.spawn(function()
+		local ok,module=pcall(function()
+			local source=ReplicatedStorage.Shared:WaitForChild(moduleName,5)
+			assert(source,"Missing "..moduleName)
+			return require(source)
+		end)
+		if not ok then
+			folder:SetAttribute("Status","Failed")
+			warn("[DevAnimation] "..moduleName..": "..tostring(module));return
+		end
+		for _,kind in ipairs(kinds) do
+			local built,clip=pcall(module.BuildSequence,kind)
+			if built then clip.Parent=folder else warn("[DevAnimation] "..moduleName.." "..kind..": "..tostring(clip)) end
+		end
+		local count=#folder:GetChildren()
+		folder:SetAttribute("ClipCount",count)
+		folder:SetAttribute("Status",if count==#kinds then "Ready" elseif count>0 then "Partial" else "Failed")
+	end)
 end
-singles:SetAttribute("ClipCount",#singles:GetChildren())
-singles:SetAttribute("Status",if #singles:GetChildren()==3 then "Ready" else "Failed")
-local axes=Instance.new("Folder");axes.Name="Axe single attacks";axes.Parent=catalog
-local axeModule=require(ReplicatedStorage.Shared.DevAxeAttacks)
-for _,kind in ipairs({"Special","Normal"}) do
-	local ok,clip=pcall(axeModule.BuildSequence,kind)
-	if ok then clip.Parent=axes else warn("[AxeAttack] "..kind..": "..tostring(clip)) end
-end
-axes:SetAttribute("ClipCount",#axes:GetChildren())
-axes:SetAttribute("Status",if #axes:GetChildren()==2 then "Ready" else "Failed")
+loadAttacks("Dagger single attacks","DevDaggerAttacks",{"Right","Left","Special"})
+loadAttacks("Axe single attacks","DevAxeAttacks",{"Special","Normal"})
 -- Do not wait on external Creator Store requests during focused tests.
 local candidates=if Config.ArenaOnly then {} else {
 	{Id=1056028080,Name="Dual Axes AzureWrath"},

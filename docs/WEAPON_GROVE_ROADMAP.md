@@ -818,3 +818,7 @@ User rejected v1 as punch-like and too elbow-driven. V2 keeps the same grip and 
 ### Axe final authored clips — 2026-12-04
 
 - User finalized the slam-dunk clip and pushed `assets/animations/axe/axe_sepcial_final.rbxm` (original filename retained). Both final axe clips are mounted as byte-identical binary blobs in `ReplicatedStorage.Shared`. F normal / G special uses the final authored sequences directly; removed runtime procedural draft generation and windup splicing. Each clip's authored duration is scaled to the existing 0.90 s preview interval; existing impact/trail markers drive preview windows when recognized, otherwise normalized provisional timing. No pose, easing or event changes; production damage integration and Studio smoke remain pending.
+
+### Arena startup isolation
+
+- Weapon equip UI no longer requires native attack modules during startup. Animation catalog loads axe and dagger independently and reports partial availability; equip retries identify missing rack geometry and report exceptions. Arena-only coordinator disables the exact retired local Studio ForestGrassMaterialComparison script at runtime; remove or disable its edit-mode copy to persist. Geometry, approved exports and grip unchanged. Exact cause of the user-reported missing weapons not established without Studio Output.

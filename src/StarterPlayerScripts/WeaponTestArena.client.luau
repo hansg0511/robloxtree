@@ -10,10 +10,20 @@ local Debris=game:GetService("Debris")
 local Workspace=game:GetService("Workspace")
 local ReplicatedStorage=game:GetService("ReplicatedStorage")
 local KeyframeProvider=game:GetService("KeyframeSequenceProvider")
-local Geometry=require(ReplicatedStorage.Shared.MaterialGeometry)
-local DaggerCombo=require(script.Parent:WaitForChild("DevDaggerCombo"))
-local DaggerAttacks=require(ReplicatedStorage.Shared.DevDaggerAttacks)
-local AxeAttacks=require(ReplicatedStorage.Shared.DevAxeAttacks)
+-- Geometry/equip must not depend on any animation module loading.
+local Geometry=require(ReplicatedStorage:WaitForChild("Shared"):WaitForChild("MaterialGeometry"))
+local DaggerCombo,DaggerAttacks,AxeAttacks
+local function getAttackModule(className)
+	local cached=if className=="Axe" then AxeAttacks else DaggerAttacks
+	if cached then return cached end
+	local name=if className=="Axe" then "DevAxeAttacks" else "DevDaggerAttacks"
+	local module=ReplicatedStorage.Shared:FindFirstChild(name)
+	if not module then return nil,"Missing "..name end
+	local ok,result=pcall(require,module)
+	if not ok then return nil,tostring(result) end
+	if className=="Axe" then AxeAttacks=result else DaggerAttacks=result end
+	return result
+end
 local player=Players.LocalPlayer
 local gui=Instance.new("ScreenGui");gui.Name="WeaponArenaControls";gui.ResetOnSpawn=false;gui.DisplayOrder=999;gui.Parent=player:WaitForChild("PlayerGui")
 local panel=Instance.new("Frame");panel.Size=UDim2.fromOffset(300,390);panel.Position=UDim2.new(0,14,1,-404)
@@ -71,13 +81,13 @@ end
 local function updateClipLabel()
 	local available,catalog=clips()
 	if class=="Axe" then
-		clipLabel.Text=("Axe final · %.2fs interval"):format(AxeAttacks.BaseInterval/playbackRate)
+		clipLabel.Text=("Axe final · %.2fs interval"):format((AxeAttacks and AxeAttacks.BaseInterval or 0.90)/playbackRate)
 		clipLabel.TextSize=11
 		return
 	end
 	if not manuallySelectedClip then
 		selectedClip=nil
-		clipLabel.Text=("Single attacks · %.2fs interval · next %s"):format(DaggerAttacks.BaseInterval/playbackRate,nextNormal)
+		clipLabel.Text=("Single attacks · %.2fs interval · next %s"):format((DaggerAttacks and DaggerAttacks.BaseInterval or 0.69)/playbackRate,nextNormal)
 		clipLabel.TextSize=11
 		return
 	end
@@ -457,14 +467,21 @@ local function makeHeld(source,grip,character,side)
 	joint.Parent=hand
 	return item
 end
-local function equip()
+local lastEquipWarning=nil
+local function equipInternal()
 	clear()
 	if not arena then return end
 	local racks=arena:FindFirstChild("PreviewWeapons")
 	local source=racks and racks:FindFirstChild(class.."_"..stage)
 	local character=player.Character
 	root=character and character:FindFirstChild("HumanoidRootPart")
-	if not source or not root then status.Text="Preview not ready.";return end
+	if not source or not root then
+		status.Text=if not root then "Waiting for avatar root" else "Waiting for rack "..class.."_"..stage
+		return
+	end
+	if not source:FindFirstChildWhichIsA("BasePart",true) then
+		status.Text="Waiting for weapon geometry";return
+	end
 	if class=="Dagger" then
 		for _,p in ipairs(character:GetDescendants()) do
 			if p:IsA("Motor6D") and p.Name=="Waist" then waist=p;restWaist=p.C0;break end
@@ -488,6 +505,19 @@ local function equip()
 	clipLabel.Visible=class=="Dagger" or class=="Axe"
 	updateClipLabel()
 	status.Text=(if class=="Dagger" then "Right · Left · Cross-slash" else class).." · Stage "..rarity[stage].." · "..(if stage==1 then "no trail" else "trail enabled")
+end
+local function equip()
+	local ok,err=pcall(equipInternal)
+	if not ok then
+		clear()
+		status.Text="Weapon equip failed · see Output"
+		local message=tostring(err)
+		if message~=lastEquipWarning then
+			lastEquipWarning=message;warn("[WeaponArena] Equip "..class.."_"..stage..": "..message)
+		end
+	else
+		lastEquipWarning=nil
+	end
 end
 local function impact(position,ground)
 	local p=Instance.new("Part");p.Name="LocalArenaImpact";p.Size=Vector3.new(0.1,0.1,0.1);p.CFrame=CFrame.new(position)
@@ -583,8 +613,8 @@ local function playImported(clip,kind)
 		importedTrack=animator:LoadAnimation(importedAnimation)
 		importedTrack.Priority=Enum.AnimationPriority.Action4
 		importedTrack.Looped=false
-		local baseInterval=if class=="Axe" then AxeAttacks.BaseInterval else DaggerAttacks.BaseInterval
-		local rate=if kind then DaggerAttacks.PlaybackRate(clip:GetAttribute("AttackDuration"),baseInterval/playbackRate) else playbackRate
+		local baseInterval=if class=="Axe" then AxeAttacks.BaseInterval elseif DaggerAttacks then DaggerAttacks.BaseInterval else 0.69
+		local rate=if kind then clip:GetAttribute("AttackDuration")/(baseInterval/playbackRate) else playbackRate
 		importedTrack:Play(math.min(0.03,0.03/rate),1,rate)
 	end)
 	if not ok then
@@ -603,6 +633,8 @@ local function swing(forceSpecial)
 	if class=="Dagger" then
 		updateClipLabel()
 		if selectedClip and not forceSpecial then playImported();return end
+		local attack,err=getAttackModule("Dagger")
+		if not attack then status.Text="Dagger module unavailable";warn("[WeaponArena] "..tostring(err));return end
 		local humanoid=player.Character and player.Character:FindFirstChildOfClass("Humanoid")
 		if not humanoid or humanoid.RigType~=Enum.HumanoidRigType.R15 then
 			status.Text="Dagger attacks require R15";return
@@ -616,6 +648,8 @@ local function swing(forceSpecial)
 		return
 	end
 	if class=="Axe" then
+		local attack,err=getAttackModule("Axe")
+		if not attack then status.Text="Axe module unavailable";warn("[WeaponArena] "..tostring(err));return end
 		local humanoid=player.Character and player.Character:FindFirstChildOfClass("Humanoid")
 		if not humanoid or humanoid.RigType~=Enum.HumanoidRigType.R15 then status.Text="Axe attacks require R15";return end
 		local kind=if forceSpecial==true then "Special" else "Normal"
@@ -671,12 +705,20 @@ end)
 -- let the engine apply the entire shoulder/elbow/wrist chain together.
 local poseConnection=RunService.PreSimulation:Connect(function()
 	if class~="Dagger" or not activeSwing or activeSwing.Imported or not root or not root.Parent then return end
+	if not DaggerCombo then
+		local module=script.Parent:FindFirstChild("DevDaggerCombo")
+		if not module then stopSwing();return end
+		local ok,result=pcall(require,module)
+		if not ok then stopSwing();warn("[WeaponArena] "..tostring(result));return end
+		DaggerCombo=result
+	end
 	local t=math.clamp((os.clock()-activeSwing.Start)*activeSwing.Rate,0,DaggerCombo.Duration)
 	for _,item in ipairs(held) do
 		if item.Hand.Parent then poseDagger(item,t) end
 	end
 end)
 local lastCheck=0
+local loggedArena=nil
 local renderName="DevWeaponArenaGrip_"..player.UserId
 RunService:BindToRenderStep(renderName,Enum.RenderPriority.Character.Value+1,function()
 	local now=os.clock()
@@ -684,6 +726,11 @@ RunService:BindToRenderStep(renderName,Enum.RenderPriority.Character.Value+1,fun
 		lastCheck=now
 		local found=findArena()
 		if found~=arena then clear();arena=found;panel.Visible=found~=nil;if found then equip() end end
+		if arena and loggedArena~=arena then
+			loggedArena=arena
+			local racks=arena:FindFirstChild("PreviewWeapons")
+			print("[WeaponArena] Arena streamed; rack models: "..tostring(racks and #racks:GetChildren() or 0))
+		end
 		if arena and #held==0 then equip() end
 		if arena and class=="Dagger" and not activeSwing then updateClipLabel() end
 	end
@@ -731,6 +778,7 @@ RunService:BindToRenderStep(renderName,Enum.RenderPriority.Character.Value+1,fun
 		local elapsed=(now-activeSwing.Start)*activeSwing.Rate
 		local finished
 		if class=="Dagger" then
+			if not DaggerCombo then return end
 			local t=math.clamp(elapsed,0,DaggerCombo.Duration)
 			finished=elapsed>=DaggerCombo.Duration
 			local yaw,pitch=DaggerCombo.Body(t)

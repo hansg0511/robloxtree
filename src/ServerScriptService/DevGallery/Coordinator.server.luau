@@ -8,6 +8,20 @@ local ServerScriptService = game:GetService("ServerScriptService")
 local Workspace = game:GetService("Workspace")
 local Config = require(script.Parent:WaitForChild("Config"))
 
+-- Retired Studio-only experiment is not part of the Rojo tree.
+-- Stop it during arena-only sessions so it cannot wait on disabled forests.
+if Config.ArenaOnly then
+	local function suppressLegacyComparison(instance)
+		if instance:IsA("BaseScript") and instance.Name=="ForestGrassMaterialComparison" then
+			instance.Disabled=true
+		end
+	end
+	for _,instance in ipairs(ServerScriptService:GetDescendants()) do suppressLegacyComparison(instance) end
+	for _,instance in ipairs(Workspace:GetDescendants()) do suppressLegacyComparison(instance) end
+	ServerScriptService.DescendantAdded:Connect(suppressLegacyComparison)
+	Workspace.DescendantAdded:Connect(suppressLegacyComparison)
+end
+
 local OWNER_ATTRIBUTE = "DevGalleryOwner"
 local COORDINATOR_OWNER = "Coordinator"
 local FOREST_OWNER = "Forest"
@@ -1069,8 +1083,10 @@ if LABS.Weapons==true then
 			return module.Build(builtGallery,center)
 		end)
 		if ok and result and result:GetAttribute("BuildStatus")=="Ready" then
+			builtGallery:SetAttribute("WeaponLabError",nil)
 			builtGallery:SetAttribute("WeaponLabReady",true)
 		else
+			builtGallery:SetAttribute("WeaponLabError",tostring(result))
 			warn("[DevGalleryCoordinator] Weapon study unavailable: "..tostring(result))
 		end
 		scheduleNavigationRefresh()
