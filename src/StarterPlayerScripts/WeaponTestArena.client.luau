@@ -13,6 +13,7 @@ local KeyframeProvider=game:GetService("KeyframeSequenceProvider")
 local Geometry=require(ReplicatedStorage.Shared.MaterialGeometry)
 local DaggerCombo=require(script.Parent:WaitForChild("DevDaggerCombo"))
 local DaggerAttacks=require(ReplicatedStorage.Shared.DevDaggerAttacks)
+local AxeAttacks=require(ReplicatedStorage.Shared.DevAxeAttacks)
 local player=Players.LocalPlayer
 local gui=Instance.new("ScreenGui");gui.Name="WeaponArenaControls";gui.ResetOnSpawn=false;gui.DisplayOrder=999;gui.Parent=player:WaitForChild("PlayerGui")
 local panel=Instance.new("Frame");panel.Size=UDim2.fromOffset(300,390);panel.Position=UDim2.new(0,14,1,-404)
@@ -36,7 +37,7 @@ local clipLabel=label("Original combo",8,229,284,20,11)
 local sizeLabel=label("Weapon scale",8,114,284,20,12)
 local classes={"Dagger","Axe","Battlehammer"}
 local rarity={"I","II","III","IV","V","VI"}
-local class,stage="Dagger",3
+local class,stage="Axe",3
 local arena,root,waist,restWaist
 local playbackRate=1
 local nextNormal="Right"
@@ -58,7 +59,7 @@ local function clips()
 		for _,source in ipairs(catalog:GetChildren()) do
 			for _,clip in ipairs(source:GetChildren()) do
 				local clipRig=clip:GetAttribute("Rig")
-				if not clip:GetAttribute("DaggerAttackKind") and (clip:IsA("Animation") or clip:IsA("KeyframeSequence")) and (clipRig=="Unknown" or clipRig==rig) then
+				if not clip:GetAttribute("DaggerAttackKind") and not clip:GetAttribute("AxeAttackKind") and (clip:IsA("Animation") or clip:IsA("KeyframeSequence")) and (clipRig=="Unknown" or clipRig==rig) then
 					table.insert(result,clip)
 				end
 			end
@@ -69,6 +70,11 @@ local function clips()
 end
 local function updateClipLabel()
 	local available,catalog=clips()
+	if class=="Axe" then
+		clipLabel.Text=("Axe v1 · %.2fs interval"):format(AxeAttacks.BaseInterval/playbackRate)
+		clipLabel.TextSize=11
+		return
+	end
 	if not manuallySelectedClip then
 		selectedClip=nil
 		clipLabel.Text=("Single attacks · %.2fs interval · next %s"):format(DaggerAttacks.BaseInterval/playbackRate,nextNormal)
@@ -476,10 +482,10 @@ local function equip()
 	for i,bn in pairs(scaleButtons) do bn.BackgroundColor3=if i==scaleIndex then Color3.fromRGB(83,137,93) else Color3.fromRGB(62,91,72) end
 	sizeLabel.Text=("Scale %.2fx · relative to normal"):format(scalePresets[scaleIndex])
 	if swingButton then swingButton.Text=if class=="Dagger" then "ATTACK  [F]" else "SWING  [F]" end
-	if specialButton then specialButton.Visible=class=="Dagger" end
-	if speedButton then speedButton.Visible=class=="Dagger" end
+	if specialButton then specialButton.Visible=class=="Dagger" or class=="Axe" end
+	if speedButton then speedButton.Visible=class=="Dagger" or class=="Axe" end
 	if previousClipButton then previousClipButton.Visible=class=="Dagger";nextClipButton.Visible=class=="Dagger" end
-	clipLabel.Visible=class=="Dagger"
+	clipLabel.Visible=class=="Dagger" or class=="Axe"
 	updateClipLabel()
 	status.Text=(if class=="Dagger" then "Right · Left · Cross-slash" else class).." · Stage "..rarity[stage].." · "..(if stage==1 then "no trail" else "trail enabled")
 end
@@ -577,7 +583,8 @@ local function playImported(clip,kind)
 		importedTrack=animator:LoadAnimation(importedAnimation)
 		importedTrack.Priority=Enum.AnimationPriority.Action4
 		importedTrack.Looped=false
-		local rate=if kind then DaggerAttacks.PlaybackRate(clip:GetAttribute("AttackDuration"),DaggerAttacks.BaseInterval/playbackRate) else playbackRate
+		local baseInterval=if class=="Axe" then AxeAttacks.BaseInterval else DaggerAttacks.BaseInterval
+		local rate=if kind then DaggerAttacks.PlaybackRate(clip:GetAttribute("AttackDuration"),baseInterval/playbackRate) else playbackRate
 		importedTrack:Play(math.min(0.03,0.03/rate),1,rate)
 	end)
 	if not ok then
@@ -607,6 +614,16 @@ local function swing(forceSpecial)
 		if not clip then status.Text="Dagger attacks not ready · check Output";return end
 		if playImported(clip,kind) then nextNormal=following end
 		return
+	end
+	if class=="Axe" then
+		local humanoid=player.Character and player.Character:FindFirstChildOfClass("Humanoid")
+		if not humanoid or humanoid.RigType~=Enum.HumanoidRigType.R15 then status.Text="Axe attacks require R15";return end
+		local kind=if forceSpecial==true then "Special" else "Normal"
+		local catalog=ReplicatedStorage:FindFirstChild("DevFreeAnimationClips")
+		local folder=catalog and catalog:FindFirstChild("Axe single attacks")
+		local clip=folder and folder:FindFirstChild(AxeAttacks.Specs[kind].Name)
+		if not clip then status.Text="Axe clips not ready · check Output";return end
+		playImported(clip,kind);return
 	end
 	if forceSpecial then return end
 	for _,item in ipairs(held) do
@@ -681,7 +698,7 @@ RunService:BindToRenderStep(renderName,Enum.RenderPriority.Character.Value+1,fun
 			return
 		end
 		if activeSwing.SingleAttack and importedTrack.Length>0 then
-			local spec=DaggerAttacks.Specs[activeSwing.SingleAttack]
+			local spec=(if class=="Axe" then AxeAttacks else DaggerAttacks).Specs[activeSwing.SingleAttack]
 			local t=importedTrack.TimePosition
 			local previous=activeSwing.PreviousTime
 			local inWindow=t>=spec.ActiveStart and previous<=spec.ActiveEnd and t>=previous

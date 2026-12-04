@@ -130,4 +130,24 @@ function Workshop.ImportDaggerImpact()
 	print("[AnimationWorkshop] Imported "..sequence.Name.." into "..folder:GetFullName().."; reopen Clip Editor")
 	return sequence
 end
+function Workshop.ImportAxeAttacks()
+	checkEdit()
+	local rig=selectedRig()
+	local link=rig:FindFirstChild("AnimSaves")
+	local folder=link and link:IsA("ObjectValue") and link.Value
+	if not folder then
+		local saves=game:GetService("ServerStorage"):FindFirstChild("RBX_ANIMSAVES")
+		folder=saves and saves:FindFirstChild(rig.Name)
+	end
+	assert(folder,"Save an animation on this rig first")
+	local A=require(game.ReplicatedStorage.Shared.DevAxeAttacks:Clone())
+	for _,kind in ipairs(A.Order) do
+		local clip=A.BuildSequence(kind)
+		if folder:FindFirstChild(clip.Name) then
+			warn("[AnimationWorkshop] Existing clip retained: "..clip.Name);clip:Destroy()
+		else
+			clip.Parent=folder;print("[AnimationWorkshop] Imported "..clip.Name)
+		end
+	end
+end
 return Workshop
