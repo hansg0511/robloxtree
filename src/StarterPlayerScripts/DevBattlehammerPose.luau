@@ -1,67 +1,77 @@
--- Studio preview: two-handed hammer pose layer, independent of live combat.
--- Coordinates are torso-local (X right, Y up, -Z forward). The grip frame
--- is the weapon's authored pivot; +Y points along shaft, +X is strike face.
+-- Authored hammer carry layer for the Studio arena. No arm IK.
+-- Read the user's saved Pose.CFrames, which are joint-local transforms.
+-- Apply only the waist and arm joints after the Animator; root/legs/head
+-- continue to use the character's normal Roblox animation tracks.
 local H={}
-H.Specs={
-	Normal={Duration=1.10,ActiveStart=0.40,ActiveEnd=0.76,Impact=0.58},
-	Special={Duration=1.48,ActiveStart=0.63,ActiveEnd=0.98,Impact=0.85},
-}
-local function pose(t,p,y,x,pitch,yaw,roll)
-	local shaft=y.Unit
-	local strike=(x-shaft*x:Dot(shaft)).Unit
-	return {T=t,Frame=CFrame.fromMatrix(p,strike,shaft,strike:Cross(shaft)),
-		Body=Vector3.new(pitch or 0,yaw or 0,roll or 0)}
-end
-local V=Vector3.new
-local ready=pose(0,V(0,-0.33,-0.97),V(0.78,0.63,0.06),V(0,0,-1),0,0,0)
-local function at(t,p,y,x,pitch,yaw,roll) return pose(t,p,y,x,pitch,yaw,roll) end
-local function rest(t) return {T=t,Frame=ready.Frame,Body=ready.Body} end
--- Slow load on the right, accelerating diagonal cut across the chest,
--- then a pronounced follow-through on the left before recovering.
-local normal={
-	rest(0),
-	at(0.18,V(0.30,-0.13,-0.83),V(0.90,0.38,0.18),V(0,0,-1),-5,-18,-4),
-	at(0.36,V(0.47,0.18,-0.72),V(0.67,0.69,0.30),V(0.05,0,-1),-9,-32,-7),
-	at(0.49,V(0.23,0.02,-1.13),V(0.48,0.35,-0.80),V(-0.6,-0.55,-0.35),8,-8,0),
-	at(0.60,V(-0.17,-0.36,-1.12),V(-0.65,-0.25,-0.72),V(-0.45,-0.8,0.25),14,18,6),
-	at(0.76,V(-0.40,-0.47,-0.83),V(-0.93,-0.34,0.12),V(0,-0.7,-0.7),10,33,9),
-	at(0.91,V(-0.15,-0.40,-0.88),V(0.30,0.73,-0.62),V(0,-0.6,-0.8),3,9,2),
-	rest(1.10),
-}
--- Lift centrally above the head, pause, then drive both hands and the
--- striking face vertically down. No sideways sweep in the special.
-local special={
-	rest(0),
-	at(0.19,V(0,-0.03,-1.00),V(0.33,0.92,-0.20),V(0,-0.15,-1),-6,0,0),
-	at(0.43,V(0,0.77,-0.60),V(0,0.90,0.44),V(0,0.44,-0.90),-13,0,0),
-	at(0.60,V(0,0.98,-0.32),V(0,0.45,0.89),V(0,0.89,-0.45),-16,0,0),
-	at(0.67,V(0,0.94,-0.49),V(0,0.96,0.28),V(0,0.28,-0.96),-10,0,0),
-	at(0.77,V(0,0.12,-1.06),V(0,0.25,-0.97),V(0,-0.97,-0.25),17,0,0),
-	at(0.85,V(0,-0.78,-0.99),V(0,-0.54,-0.84),V(0,-0.84,0.54),35,0,0),
-	at(0.98,V(0,-0.77,-0.96),V(0,-0.54,-0.84),V(0,-0.84,0.54),31,0,0),
-	at(1.18,V(0,-0.46,-1.01),V(0,0.35,-0.94),V(0,-0.94,-0.35),12,0,0),
-	rest(1.48),
-}
-local function sample(keys,t)
-	for i=2,#keys do
-		local a,b=keys[i-1],keys[i]
-		if t<=b.T then
-			local u=math.clamp((t-a.T)/(b.T-a.T),0,1)
-			-- smooth at authored beats; release still accelerates because
-			-- the windup intervals are substantially longer than the strike.
-			u=u*u*(3-2*u)
-			return a.Frame:Lerp(b.Frame,u),a.Body:Lerp(b.Body,u)
+local RS=game:GetService("ReplicatedStorage")
+local ARMS={"RightUpperArm","RightLowerArm","RightHand","LeftUpperArm","LeftLowerArm","LeftHand"}
+local CHILDREN={UpperTorso="LowerTorso",RightUpperArm="UpperTorso",RightLowerArm="RightUpperArm",RightHand="RightLowerArm",LeftUpperArm="UpperTorso",LeftLowerArm="LeftUpperArm",LeftHand="LeftLowerArm"}
+local function authored()
+	local shared=RS:FindFirstChild("Shared")
+	local source=shared and shared:FindFirstChild("DevHammerIdleSource")
+	if not source then return nil,"Missing Shared.DevHammerIdleSource; sync Rojo" end
+	local clip=if source:IsA("KeyframeSequence") then source else source:FindFirstChildWhichIsA("KeyframeSequence",true)
+	if not clip then return nil,"hammer_idle.rbxm has no KeyframeSequence" end
+	local keys=clip:GetKeyframes()
+	table.sort(keys,function(a,b) return a.Time<b.Time end)
+	for _,key in ipairs(keys) do
+		local poses={}
+		for _,p in ipairs(key:GetDescendants()) do
+			if p:IsA("Pose") and CHILDREN[p.Name] then poses[p.Name]=p.CFrame end
+		end
+		if poses.RightUpperArm and poses.LeftUpperArm then
+			return poses
 		end
 	end
-	return ready.Frame,ready.Body
+	return nil,("hammer_idle.rbxm has %d keyframes but no complete two-arm pose; export the named saved clip, not Automatic Save"):format(#keys)
 end
-function H.Sample(kind,t,phase,movement)
-	if kind then return sample(if kind=="Special" then special else normal,t) end
-	-- Keep the stock locomotion lower-body tracks. Only the carry layer
-	-- bounces: slow breathing when idle, restrained step jiggle on the run.
-	local bob=math.sin(phase)*(0.016+0.045*movement)
-	local sway=math.sin(phase*0.5)*0.035*movement
-	return CFrame.new(sway,bob,0)*ready.Frame*CFrame.Angles(0,0,math.rad(2*movement*math.sin(phase))),
-		Vector3.new(2*movement,0,math.sin(phase*0.5)*2*movement)
+function H.Setup(character)
+	local humanoid=character:FindFirstChildOfClass("Humanoid")
+	local root=character:FindFirstChild("HumanoidRootPart")
+	if not humanoid or humanoid.RigType~=Enum.HumanoidRigType.R15 or not root then return nil,"Hammer carry requires R15" end
+	local poses,err=authored()
+	if not poses then return nil,err end
+	local joints={}
+	for _,joint in ipairs(character:GetDescendants()) do
+		if joint:IsA("Motor6D") or joint:IsA("AnimationConstraint") then
+			local child=joint.Part1
+			local parent=joint.Part0
+			if child and parent and CHILDREN[child.Name]==parent.Name then joints[child.Name]=joint end
+		end
+	end
+	for _,name in ipairs(ARMS) do if not joints[name] then return nil,"Missing joint for "..name end end
+	if not joints.UpperTorso then return nil,"Missing Waist joint" end
+	return {Joints=joints,Poses=poses,Humanoid=humanoid,Root=root,Original={},Phase=0,Breath=0,Movement=0}
+end
+function H.Restore(rig)
+	for joint,transform in pairs(rig.Original) do
+		if joint.Parent then joint.Transform=transform end
+	end
+	table.clear(rig.Original)
+end
+function H.Step(rig,dt)
+	if not rig.Root.Parent then return end
+	H.Restore(rig)
+	local vel=rig.Root.AssemblyLinearVelocity
+	local speed=Vector3.new(vel.X,0,vel.Z).Magnitude
+	local moving=if rig.Humanoid.MoveDirection.Magnitude>0.05 then math.clamp(speed/16,0,1) else 0
+	rig.Movement+=(moving-rig.Movement)*(1-math.exp(-dt*8))
+	local m=rig.Movement
+	rig.Phase=(rig.Phase+dt*math.clamp(speed/4.5,0.65,3.5)*math.pi*2)%(math.pi*4)
+	rig.Breath=(rig.Breath+dt*math.pi*2/3.4)%(math.pi*2)
+	-- Move the whole upper torso and its children as one rigid carry
+	-- pose, so breathing/bounce cannot pull the offhand off the shaft.
+	local step=math.sin(rig.Phase)
+	local sway=math.sin(rig.Phase*0.5)
+	local breath=math.sin(rig.Breath)
+	local jiggle=CFrame.new(0,0.012*breath*(1-m)+0.026*step*m,0)
+		*CFrame.Angles(math.rad(0.65*breath*(1-m)+1.0*step*m),math.rad(0.8*sway*m),math.rad(1.35*sway*m))
+	for name,joint in pairs(rig.Joints) do
+		if joint.Parent then
+			rig.Original[joint]=joint.Transform
+			local base=rig.Poses[name] or CFrame.identity
+			joint.Transform=if name=="UpperTorso" then base*jiggle else base
+		end
+	end
 end
 return H
