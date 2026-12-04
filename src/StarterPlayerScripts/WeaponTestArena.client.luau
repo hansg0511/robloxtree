@@ -465,7 +465,7 @@ local function makeHeld(source,grip,character,side)
 		-- +X is the downward striking face after the grip roll.
 		local half=source:GetAttribute("AuthoredHammerHalfWidth") or (2.45+(shape-1)*0.22)
 		local radius=source:GetAttribute("AuthoredHammerRadius") or (1.34+(shape-1)*0.12)
-		local headY=(source:GetAttribute("AuthoredHeadCenterY") or 7.60)-(source:GetAttribute("AuthoredGripLength") or 3.10)*0.5
+		local headY=(source:GetAttribute("AuthoredHeadCenterY") or 9.40)-(source:GetAttribute("AuthoredGripLength") or 3.10)*0.5
 		a=Vector3.new(half,headY-radius*0.70,0)
 		b=Vector3.new(half,headY+radius*0.70,0)
 	end
