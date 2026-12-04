@@ -34,13 +34,28 @@ function H.BuildSequence(kind,rig,grip,contact)
 	clip:SetAttribute("ActiveStart",math.clamp(math.min(first,impact),0,duration))
 	clip:SetAttribute("ActiveEnd",math.clamp(math.max(last,impact),0,duration))
 	clip:SetAttribute("ImpactTime",impact)
-	-- Bake only the wider release/follow-through into this private clone.
-	-- The source, torso track, key times and impact marker remain intact.
-	assert(rig and typeof(grip)=="CFrame" and typeof(contact)=="Vector3","Missing hammer preview rig/grip")
-	local wide=require(script.Parent.DevHammerWideSweep)
-	local ok,err=pcall(wide.Apply,clip,rig,grip,contact)
-	if not ok then clip:Destroy();error(err,2) end
-	clip.Name="Hammer Diagonal Swing Wide"
+	-- An explicitly authored weapon track takes precedence over the
+	-- legacy wide-sweep bake. Roblox binds poses by Part1 name and
+	-- parent hierarchy: RightHand -> Handle. Never rewrite Blender
+	-- choreography or its independent Motor6D transform.
+	local weaponTrack=false
+	for _,pose in ipairs(clip:GetDescendants()) do
+		if pose:IsA("Pose") and pose.Name=="Handle" and pose.Parent:IsA("Pose") and pose.Parent.Name=="RightHand" and pose.Weight>0 then
+			weaponTrack=true
+			break
+		end
+	end
+	clip:SetAttribute("AuthoredWeaponTrack",weaponTrack)
+	if weaponTrack then
+		clip.Name="Hammer Diagonal Swing Authored"
+	else
+		-- Legacy arm-only export continues to use the current wide swing.
+		assert(rig and typeof(grip)=="CFrame" and typeof(contact)=="Vector3","Missing hammer preview rig/grip")
+		local wide=require(script.Parent.DevHammerWideSweep)
+		local ok,err=pcall(wide.Apply,clip,rig,grip,contact)
+		if not ok then clip:Destroy();error(err,2) end
+		clip.Name="Hammer Diagonal Swing Wide"
+	end
 	clip.Parent=script
 	return clip
 end
