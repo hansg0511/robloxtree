@@ -24,7 +24,7 @@ local SPECIES={
 local CLASSES={
 	Dagger={Length=3.4,Width=0.76,Grip=1.9,HeadY=3.4,Socket=0.86},
 	Axe={Length=4.85,Width=0.86,Grip=1.75,HeadY=5.05,Socket=1.12},
-	Battlehammer={Length=7.40,Width=1.08,Grip=3.10,HeadY=7.60,Socket=1.35},
+	Battlehammer={Length=9.20,Width=1.08,Grip=3.10,HeadY=9.40,Socket=1.35},
 }
 local ORDER={"Dagger","Axe","Battlehammer"}
 local ROWS={
