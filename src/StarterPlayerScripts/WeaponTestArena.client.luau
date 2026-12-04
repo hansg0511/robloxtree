@@ -12,9 +12,10 @@ local ReplicatedStorage=game:GetService("ReplicatedStorage")
 local KeyframeProvider=game:GetService("KeyframeSequenceProvider")
 local Geometry=require(ReplicatedStorage.Shared.MaterialGeometry)
 local DaggerCombo=require(script.Parent:WaitForChild("DevDaggerCombo"))
+local DaggerAttacks=require(ReplicatedStorage.Shared.DevDaggerAttacks)
 local player=Players.LocalPlayer
 local gui=Instance.new("ScreenGui");gui.Name="WeaponArenaControls";gui.ResetOnSpawn=false;gui.DisplayOrder=999;gui.Parent=player:WaitForChild("PlayerGui")
-local panel=Instance.new("Frame");panel.Size=UDim2.fromOffset(300,354);panel.Position=UDim2.new(0,14,1,-368)
+local panel=Instance.new("Frame");panel.Size=UDim2.fromOffset(300,390);panel.Position=UDim2.new(0,14,1,-404)
 panel.BackgroundColor3=Color3.fromRGB(29,39,36);panel.BackgroundTransparency=0.06;panel.BorderSizePixel=0;panel.Visible=false;panel.Parent=gui
 local corner=Instance.new("UICorner");corner.CornerRadius=UDim.new(0,9);corner.Parent=panel
 local function label(text,x,y,w,h,size)
@@ -29,8 +30,8 @@ local function button(text,x,y,w,h,fn)
 	b.Activated:Connect(fn);return b
 end
 label("WEAPON VFX ARENA",8,6,184,22,15)
-local status=label("Choose a class and stage.",8,285,284,39,12)
-label("F or SWING · preview only",8,328,284,18,11)
+local status=label("Choose a class and stage.",8,325,284,35,12)
+label("F normal · G special · preview only",8,364,284,18,11)
 local clipLabel=label("Original combo",8,229,284,20,11)
 local sizeLabel=label("Weapon scale",8,114,284,20,12)
 local classes={"Dagger","Axe","Battlehammer"}
@@ -38,6 +39,10 @@ local rarity={"I","II","III","IV","V","VI"}
 local class,stage="Dagger",3
 local arena,root,waist,restWaist
 local playbackRate=1
+local nextNormal="Right"
+local speedPresets={0.5,1,1.5,2,3,4}
+local speedPresetIndex=2
+local specialButton
 local swingButton,speedButton,previousClipButton,nextClipButton
 local selectedClip=nil
 local manuallySelectedClip=false
@@ -53,7 +58,7 @@ local function clips()
 		for _,source in ipairs(catalog:GetChildren()) do
 			for _,clip in ipairs(source:GetChildren()) do
 				local clipRig=clip:GetAttribute("Rig")
-				if (clip:IsA("Animation") or clip:IsA("KeyframeSequence")) and (clipRig=="Unknown" or clipRig==rig) then
+				if not clip:GetAttribute("DaggerAttackKind") and (clip:IsA("Animation") or clip:IsA("KeyframeSequence")) and (clipRig=="Unknown" or clipRig==rig) then
 					table.insert(result,clip)
 				end
 			end
@@ -65,9 +70,10 @@ end
 local function updateClipLabel()
 	local available,catalog=clips()
 	if not manuallySelectedClip then
-		for _,clip in ipairs(available) do
-			if clip:GetAttribute("ApprovedDaggerMaster")==true then selectedClip=clip;break end
-		end
+		selectedClip=nil
+		clipLabel.Text=("Single attacks · %.2fs interval · next %s"):format(DaggerAttacks.BaseInterval/playbackRate,nextNormal)
+		clipLabel.TextSize=11
+		return
 	end
 	local index=selectedClip and table.find(available,selectedClip)
 	if not index then selectedClip=nil end
@@ -86,7 +92,7 @@ local function cycleClip(direction)
 	local index=selectedClip and table.find(available,selectedClip) or 0
 	index=(index+direction)%(#available+1)
 	selectedClip=if index==0 then nil else available[index]
-	manuallySelectedClip=true
+	manuallySelectedClip=index~=0
 	updateClipLabel()
 end
 local previewFolder=Instance.new("Folder");previewFolder.Name="LocalArenaToolPreviews";previewFolder.Parent=Workspace
@@ -469,7 +475,8 @@ local function equip()
 	for i,bn in pairs(stageButtons) do bn.BackgroundColor3=if i==stage then Color3.fromRGB(83,137,93) else Color3.fromRGB(62,91,72) end
 	for i,bn in pairs(scaleButtons) do bn.BackgroundColor3=if i==scaleIndex then Color3.fromRGB(83,137,93) else Color3.fromRGB(62,91,72) end
 	sizeLabel.Text=("Scale %.2fx · relative to normal"):format(scalePresets[scaleIndex])
-	if swingButton then swingButton.Text=if class=="Dagger" then "COMBO  [F]" else "SWING  [F]" end
+	if swingButton then swingButton.Text=if class=="Dagger" then "ATTACK  [F]" else "SWING  [F]" end
+	if specialButton then specialButton.Visible=class=="Dagger" end
 	if speedButton then speedButton.Visible=class=="Dagger" end
 	if previousClipButton then previousClipButton.Visible=class=="Dagger";nextClipButton.Visible=class=="Dagger" end
 	clipLabel.Visible=class=="Dagger"
@@ -518,6 +525,7 @@ local function impact(position,ground)
 end
 local function tryHit(item)
 	if not activeSwing or item.Hit or not arena then return end
+	if activeSwing.SingleAttack and activeSwing.Hits>0 then return end
 	local folder=arena:FindFirstChild("ArenaTargets")
 	if not folder then return end
 	local a=item.Anchor.CFrame:PointToWorldSpace(item.ContactA)
@@ -554,8 +562,8 @@ local function tryHit(item)
 		end
 	end
 end
-local function playImported()
-	local clip=selectedClip
+local function playImported(clip,kind)
+	clip=clip or selectedClip
 	if not clip or not clip.Parent then return false end
 	local character=player.Character
 	local humanoid=character and character:FindFirstChildOfClass("Humanoid")
@@ -569,29 +577,38 @@ local function playImported()
 		importedTrack=animator:LoadAnimation(importedAnimation)
 		importedTrack.Priority=Enum.AnimationPriority.Action4
 		importedTrack.Looped=false
-		importedTrack:Play(0.05,1,playbackRate)
+		local rate=if kind then DaggerAttacks.PlaybackRate(clip:GetAttribute("AttackDuration"),DaggerAttacks.BaseInterval/playbackRate) else playbackRate
+		importedTrack:Play(math.min(0.03,0.03/rate),1,rate)
 	end)
 	if not ok then
 		stopSwing();status.Text="Clip blocked / invalid. See Output."
 		warn("[FreeAnimation] "..clip.Name..": "..tostring(err));return false
 	end
-	activeSwing={Imported=true,Start=os.clock(),Rate=playbackRate}
+	for _,item in ipairs(held) do
+		item.Hit=false;item.PreviousA=nil;item.PreviousB=nil;item.StrikeId=nil
+	end
+	activeSwing={Imported=true,Start=os.clock(),Rate=playbackRate,SingleAttack=kind,Hits=0,PreviousTime=0}
 	status.Text="Playing "..clip.Name
 	return true
 end
-local function swing()
+local function swing(forceSpecial)
 	if not panel.Visible or #held==0 or activeSwing then return end
 	if class=="Dagger" then
 		updateClipLabel()
-		if selectedClip then playImported();return end
-		if not manuallySelectedClip then
-			local humanoid=player.Character and player.Character:FindFirstChildOfClass("Humanoid")
-			status.Text=if humanoid and humanoid.RigType~=Enum.HumanoidRigType.R15
-				then "Final combo requires R15 · change Avatar Settings and restart Play"
-				else "Final combo not ready · check Output"
-			return
+		if selectedClip and not forceSpecial then playImported();return end
+		local humanoid=player.Character and player.Character:FindFirstChildOfClass("Humanoid")
+		if not humanoid or humanoid.RigType~=Enum.HumanoidRigType.R15 then
+			status.Text="Dagger attacks require R15";return
 		end
+		local kind,following=DaggerAttacks.Choose(nextNormal,forceSpecial==true,false)
+		local catalog=ReplicatedStorage:FindFirstChild("DevFreeAnimationClips")
+		local folder=catalog and catalog:FindFirstChild("Dagger single attacks")
+		local clip=folder and folder:FindFirstChild(DaggerAttacks.Specs[kind].Name)
+		if not clip then status.Text="Dagger attacks not ready · check Output";return end
+		if playImported(clip,kind) then nextNormal=following end
+		return
 	end
+	if forceSpecial then return end
 	for _,item in ipairs(held) do
 		if not item.Hand.Parent then return end
 		item.Hit=false;item.StrikeId=nil;item.PreviousA=nil;item.PreviousB=nil
@@ -614,11 +631,15 @@ for i,name in ipairs(rarity) do stageButtons[i]=button(name,8+(i-1)*48,76,44,30,
 for i,value in ipairs(scalePresets) do
 	scaleButtons[i]=button(("%.2gx"):format(value),8+(i-1)*57,140,53,29,function() scaleIndex=i;equip() end)
 end
-swingButton=button("SWING  [F]",8,183,190,43,swing)
+swingButton=button("ATTACK  [F]",8,183,190,43,function() swing(false) end)
+specialButton=button("SPECIAL  [G] · simulate crit / proc",8,285,284,34,function() swing(true) end)
+specialButton.Visible=false
 speedButton=button("1x SPEED",202,6,90,23,function()
 	if activeSwing then return end
-	playbackRate=if playbackRate==1 then 0.5 else 1
-	speedButton.Text=if playbackRate==1 then "1x SPEED" else "0.5x SPEED"
+	speedPresetIndex=speedPresetIndex%#speedPresets+1
+	playbackRate=speedPresets[speedPresetIndex]
+	speedButton.Text=("%gx SPEED"):format(playbackRate)
+	updateClipLabel()
 end)
 speedButton.Visible=false
 button("RESET",204,183,88,43,function() scaleIndex=2;equip() end)
@@ -626,7 +647,8 @@ previousClipButton=button("◀ PREV CLIP",8,251,138,29,function() cycleClip(-1) 
 nextClipButton=button("NEXT CLIP ▶",154,251,138,29,function() cycleClip(1) end)
 previousClipButton.Visible=false;nextClipButton.Visible=false;clipLabel.Visible=false
 local inputConnection=Input.InputBegan:Connect(function(input,processed)
-	if not processed and input.KeyCode==Enum.KeyCode.F and not Input:GetFocusedTextBox() then swing() end
+	if processed or Input:GetFocusedTextBox() then return end
+	if input.KeyCode==Enum.KeyCode.F then swing(false) elseif input.KeyCode==Enum.KeyCode.G then swing(true) end
 end)
 -- Animator writes Transform before PreSimulation; solve after it, then
 -- let the engine apply the entire shoulder/elbow/wrist chain together.
@@ -653,13 +675,36 @@ RunService:BindToRenderStep(renderName,Enum.RenderPriority.Character.Value+1,fun
 	for _,item in ipairs(held) do if not item.Hand.Parent then clear();return end end
 	if activeSwing and activeSwing.Imported then
 		local elapsed=now-activeSwing.Start
-		-- Compare imported motion without our old IK, strike windows,
-		-- or effects. A missing permission often leaves Length at zero.
 		if not importedTrack or (elapsed>5 and importedTrack.Length<=0) then
 			stopSwing();status.Text="Animation unavailable / permission blocked. See Output."
 			warn("[FreeAnimation] Clip did not load; check asset ownership and permissions.")
-		elseif (importedTrack.Length>0 and not importedTrack.IsPlaying) or elapsed>65 then
-			stopSwing();status.Text="Preview finished · choose next clip or press F"
+			return
+		end
+		if activeSwing.SingleAttack and importedTrack.Length>0 then
+			local spec=DaggerAttacks.Specs[activeSwing.SingleAttack]
+			local t=importedTrack.TimePosition
+			local previous=activeSwing.PreviousTime
+			local inWindow=t>=spec.ActiveStart and previous<=spec.ActiveEnd and t>=previous
+			for _,item in ipairs(held) do
+				local eligible=spec.Side=="Both" or spec.Side==(if item.Side==1 then "Right" else "Left")
+				local release=eligible and inWindow
+				for _,trail in ipairs(item.Trails) do trail.Enabled=release and t<=spec.ActiveEnd end
+				if release then
+					tryHit(item)
+				else
+					-- Seed swept endpoints before the active window; no
+					-- damage or trails during windup/recovery.
+					item.PreviousA=item.Anchor.CFrame:PointToWorldSpace(item.ContactA)
+					item.PreviousB=item.Anchor.CFrame:PointToWorldSpace(item.ContactB)
+				end
+			end
+			activeSwing.PreviousTime=t
+		end
+		if (importedTrack.Length>0 and not importedTrack.IsPlaying) or elapsed>65 then
+			local single,hits=activeSwing.SingleAttack,activeSwing.Hits
+			stopSwing()
+			status.Text=if single then (if hits>0 then "Contact (1) · attack again" else "Miss · approach practice trunk")
+				else "Preview finished · choose next clip or press F"
 		end
 		return
 	end

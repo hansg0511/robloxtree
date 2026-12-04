@@ -28,6 +28,14 @@ addAuthored(ReplicatedStorage.Shared.DevDaggerFinalCombo,true)
 addAuthored(ReplicatedStorage.Shared.DevAuthoredDaggerCombo,false)
 addAuthored(ReplicatedStorage.Shared.DevDaggerImpactCombo,false)
 authored:SetAttribute("ClipCount",#authored:GetChildren())
+local singles=Instance.new("Folder");singles.Name="Dagger single attacks";singles.Parent=catalog
+local attackModule=require(ReplicatedStorage.Shared.DevDaggerAttacks)
+for _,kind in ipairs(attackModule.Order) do
+	local ok,clip=pcall(attackModule.BuildSequence,kind)
+	if ok then clip.Parent=singles else warn("[DaggerAttack] "..kind..": "..tostring(clip)) end
+end
+singles:SetAttribute("ClipCount",#singles:GetChildren())
+singles:SetAttribute("Status",if #singles:GetChildren()==3 then "Ready" else "Failed")
 -- Do not wait on external Creator Store requests during focused tests.
 local candidates=if Config.ArenaOnly then {} else {
 	{Id=1056028080,Name="Dual Axes AzureWrath"},
