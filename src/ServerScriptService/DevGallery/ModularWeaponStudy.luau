@@ -304,10 +304,19 @@ end
 -- any display halls, forests or arena. Returned model is unparented.
 function Lab.BuildPreviewWeapon(class,stage,species)
 	assert(RunService:IsStudio(),"Preview weapon is Studio-only")
-	return require(script.Parent.CandybarkWeaponEvolution).BuildPreviewWeapon(class,stage,species,{
-		Classes=CLASSES,MakeWood=makeWood,MakeHead=makeHead,Piece=piece,Plate=plate,
-		Block=T.Block,Mark=mark,Sign=sign,
-	})
+	-- Edit-mode require() caches module results across Rojo source edits.
+	-- Load a fresh evolution builder while retaining its sibling context.
+	local fresh=script.Parent.CandybarkWeaponEvolution:Clone()
+	fresh.Parent=script.Parent
+	local ok,result=pcall(function()
+		return require(fresh).BuildPreviewWeapon(class,stage,species,{
+			Classes=CLASSES,MakeWood=makeWood,MakeHead=makeHead,Piece=piece,Plate=plate,
+			Block=T.Block,Mark=mark,Sign=sign,
+		})
+	end)
+	fresh:Destroy()
+	if not ok then error(result,2) end
+	return result
 end
 -- Focused Studio mode: generate the same approved 18 source models
 -- with a shared geometry cache, then clone into the existing arena.
