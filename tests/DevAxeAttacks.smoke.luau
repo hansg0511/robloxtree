@@ -1,45 +1,31 @@
-local A=require(game.ReplicatedStorage.Shared.DevAxeAttacks)
+-- Studio smoke: each preview is an exact clone of its final source.
+local shared=game.ReplicatedStorage.Shared
+local A=require(shared.DevAxeAttacks)
+local function compare(a,b)
+	assert(a.ClassName==b.ClassName)
+	if a:IsA("Keyframe") then assert(a.Time==b.Time and a.Name==b.Name)
+	elseif a:IsA("Pose") then
+		assert(a.Name==b.Name and a.CFrame==b.CFrame and a.Weight==b.Weight)
+		assert(a.EasingStyle==b.EasingStyle and a.EasingDirection==b.EasingDirection)
+	elseif a:IsA("KeyframeMarker") then assert(a.Name==b.Name and a.Value==b.Value) end
+	local ac,bc=a:GetChildren(),b:GetChildren()
+	assert(#ac==#bc,"Source child count changed")
+	for i,child in ipairs(ac) do compare(child,bc[i]) end
+end
 for _,kind in ipairs(A.Order) do
+	local source=shared:FindFirstChild(A.Specs[kind].Source)
+	assert(source,"Missing synced final "..kind)
+	local original=if source:IsA("KeyframeSequence") then source else source:FindFirstChildWhichIsA("KeyframeSequence",true)
+	assert(original)
 	local clip=A.BuildSequence(kind)
-	local frames=clip:GetKeyframes()
-	table.sort(frames,function(a,b) return a.Time<b.Time end)
+	compare(original,clip)
 	local duration=clip:GetAttribute("AttackDuration")
-	assert(#frames>0 and duration>0)
-	assert(math.abs(frames[#frames].Time-duration)<0.0001)
-	assert(clip:GetAttribute("ActiveStart")<=clip:GetAttribute("ActiveEnd"))
-	if kind=="Special" then
-		assert(frames[1].Time==0 and math.abs(duration-A.BaseInterval)<0.0001)
-		local count=0
-		for i,k in ipairs(frames) do
-			assert(i==1 or k.Time>frames[i-1].Time)
-			for _,m in ipairs(k:GetMarkers()) do
-				if m.Name=="AttackImpact" then count+=1;assert(math.abs(k.Time-A.Specs[kind].Impact)<0.0001) end
-			end
-		end
-		assert(count==1)
-		local normal=A.BuildSequence("Normal")
-		local sourceTime=clip:GetAttribute("SharedWindupSourceTime")
-		local scale=A.BaseInterval/normal:GetAttribute("AttackDuration")
-		local copied=0
-		for _,original in ipairs(normal:GetKeyframes()) do
-			if original.Time<=sourceTime+0.00001 then
-				local match=nil
-				for _,candidate in ipairs(frames) do
-					if math.abs(candidate.Time-original.Time*scale)<0.0001 then match=candidate;break end
-				end
-				assert(match,"Missing source windup frame")
-				for _,p in ipairs(original:GetDescendants()) do
-					if p:IsA("Pose") then
-						local q=match:FindFirstChild(p.Name,true)
-						assert(q and q:IsA("Pose") and q.CFrame==p.CFrame and q.Weight==p.Weight,"Source windup changed")
-					end
-				end
-				copied+=1
-			end
-		end
-		assert(copied>0)
-		normal:Destroy()
-	end
+	assert(duration>0)
+	assert(clip:GetAttribute("AxeAttackKind")==kind)
+	assert(clip:GetAttribute("ActiveStart")>=0)
+	assert(clip:GetAttribute("ActiveStart")<=clip:GetAttribute("ImpactTime"))
+	assert(clip:GetAttribute("ImpactTime")<=clip:GetAttribute("ActiveEnd"))
+	assert(clip:GetAttribute("ActiveEnd")<=duration)
 	clip:Destroy()
 end
-print("DevAxeAttacks smoke passed")
+print("DevAxeAttacks final source smoke passed")

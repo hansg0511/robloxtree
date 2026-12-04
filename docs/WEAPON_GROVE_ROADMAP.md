@@ -814,3 +814,7 @@ User rejected v1 as punch-like and too elbow-driven. V2 keeps the same grip and 
 ### Axe slam dunk v4 — shared normal windup
 
 - The special now clones actual early keyframes from the approved normal binary. Source timing is normalized to the same arena attack interval, with a branch selected before the hit window from the strongest early authored torso twist. The Rise pose deepens that twist by 22 degrees (bounded at 75 degrees), then unwinds into the overhead apex and vertical slam. Recovery returns to the authored normal's first pose. No change to normal source or v3 slam release poses. Original normal export required; workshop can use the exact named local normal if Rojo has not synced. Visual approval pending; branch and blending not tested in Studio.
+
+### Axe final authored clips — 2026-12-04
+
+- User finalized the slam-dunk clip and pushed `assets/animations/axe/axe_sepcial_final.rbxm` (original filename retained). Both final axe clips are mounted as byte-identical binary blobs in `ReplicatedStorage.Shared`. F normal / G special uses the final authored sequences directly; removed runtime procedural draft generation and windup splicing. Each clip's authored duration is scaled to the existing 0.90 s preview interval; existing impact/trail markers drive preview windows when recognized, otherwise normalized provisional timing. No pose, easing or event changes; production damage integration and Studio smoke remain pending.
