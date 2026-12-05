@@ -4,12 +4,8 @@ if not RunService:IsStudio() then
 	return
 end
 
-local lightingComparisonConfig
-local configModule = script.Parent:FindFirstChild("DevLightingComparisonConfig")
-
 local Players = game:GetService("Players")
 local Workspace = game:GetService("Workspace")
-local Lighting = game:GetService("Lighting")
 local player = Players.LocalPlayer
 local playerGui = player:WaitForChild("PlayerGui")
 
@@ -22,7 +18,7 @@ local REFERENCE_OWNER = "DevStudioReferenceGallery.server"
 local RETURN_TIMEOUT = 8
 local TARGET_TIMEOUT = 8
 local FOREST_OWNER = "Forest"
-local FOREST_DESIGN_LAB_SCHEMA_VERSION = 2
+local FOREST_DESIGN_LAB_SCHEMA_VERSION = 18
 local CONTROLLED_COMPARISON_SCHEMA_VERSION = 1
 local CONTROLLED_COMPARISON_TARGETS = {
 	Test1 = { TargetName = "ForestContrastTest1", TestId = "Test1" },
@@ -67,18 +63,20 @@ local NAV_ORDER = {
 	MesaFaceted = 6,
 	MesaMixed = 7,
 	References = 8,
-	ForestSofter = 9,
-	ForestChunkier = 10,
-	ForestAssetSelection = 11,
-	Test1 = 12,
-	Test2 = 13,
-	Test3 = 14,
-	Test4 = 15,
-	CartoonTest1 = 16,
-	CartoonTest2 = 17,
-	CartoonTest3 = 18,
-	CartoonTest4 = 19,
-	Archive = 20,
+	ForestStudded = 9,
+	ForestMesh = 10,
+	BambooBrick = 11,
+	BambooMesh = 12,
+	Archive = 13,
+	WeaponBrick = 14,
+	WeaponMesh = 15,
+	EvolutionBrick = 16,
+	EvolutionMesh = 17,
+	SpeciesBrick = 18,
+	SpeciesMesh = 19,
+	MixedBrick = 20,
+	MixedMesh = 21,
+	WeaponArena = 0,
 }
 
 local screenGui = Instance.new("ScreenGui")
@@ -88,458 +86,17 @@ screenGui.DisplayOrder = 1000
 screenGui.ZIndexBehavior = Enum.ZIndexBehavior.Sibling
 screenGui.Parent = playerGui
 
-local cleanupLightingComparison
-local scriptIsDestroying = false
 script.Destroying:Connect(function()
-	scriptIsDestroying = true
-	if cleanupLightingComparison then
-		cleanupLightingComparison()
-	end
 	if screenGui.Parent then
 		screenGui:Destroy()
 	end
 end)
 
-local function setupLightingComparison()
-	local config = lightingComparisonConfig
-	local presets = config and config.Presets
-	local presetA = presets and presets.BrightCartoonSoft
-	local presetB = presets and presets.FlatCartoon
-	if type(config) ~= "table"
-		or type(config.LightingProperties) ~= "table"
-		or type(config.AtmosphereProperties) ~= "table"
-		or type(config.AtmospherePreviewValues) ~= "table"
-		or type(presetA) ~= "table"
-		or type(presetA.Values) ~= "table"
-		or type(presetB) ~= "table"
-		or type(presetB.Values) ~= "table"
-	then
-		return
-	end
-
-	local originalLighting = {}
-	local capturedLightingProperties = {}
-	local uncapturedProperties = {}
-	local originalPostEffects = {}
-	local originalAtmospheres = {}
-	local previewConnections = {}
-	local activeMode = "Original"
-	local baselineCaptured = false
-	local currentCamera
-	local currentCameraChildConnection
-	local cleanedUp = false
-
-	local function safeSet(instance, propertyName, value, failures)
-		local ok = pcall(function()
-			instance[propertyName] = value
-		end)
-		if not ok and failures then
-			table.insert(failures, propertyName)
-		end
-		return ok
-	end
-
-	local function capturePostEffect(effect)
-		if originalPostEffects[effect] ~= nil then
-			return true
-		end
-		local ok, enabled = pcall(function()
-			return effect.Enabled
-		end)
-		if ok and type(enabled) == "boolean" then
-			originalPostEffects[effect] = enabled
-			return true
-		else
-			table.insert(uncapturedProperties, effect.Name .. ".Enabled")
-			return false
-		end
-	end
-
-	local function captureAtmosphere(atmosphere)
-		if originalAtmospheres[atmosphere] then
-			return
-		end
-		local values = {}
-		for _, propertyName in ipairs(config.AtmosphereProperties) do
-			local ok, value = pcall(function()
-				return atmosphere[propertyName]
-			end)
-			if ok and value ~= nil then
-				values[propertyName] = value
-			else
-				table.insert(uncapturedProperties, "Atmosphere." .. propertyName)
-			end
-		end
-		originalAtmospheres[atmosphere] = values
-	end
-
-	local function applyEffectPreview(child, failures)
-		if child:IsA("PostEffect") then
-			if originalPostEffects[child] ~= nil then
-				safeSet(child, "Enabled", false, failures)
-			end
-		elseif child:IsA("Atmosphere") then
-			local originalValues = originalAtmospheres[child]
-			if not originalValues then
-				return
-			end
-			for _, propertyName in ipairs(config.AtmosphereProperties) do
-				local value = config.AtmospherePreviewValues[propertyName]
-				if value ~= nil and originalValues[propertyName] ~= nil then
-					safeSet(child, propertyName, value, failures)
-				end
-			end
-		end
-	end
-
-	local function trackVisualChild(container, child)
-		if child:IsA("PostEffect") then
-			local captured = capturePostEffect(child)
-			if activeMode ~= "Original" and captured then
-				applyEffectPreview(child)
-			end
-		elseif container == Lighting and child:IsA("Atmosphere") then
-			captureAtmosphere(child)
-			if activeMode ~= "Original" then
-				applyEffectPreview(child)
-			end
-		end
-	end
-
-	local function trackContainer(container)
-		for _, child in ipairs(container:GetChildren()) do
-			trackVisualChild(container, child)
-		end
-	end
-
-	local function getLightingStyleStatus()
-		local requiredStyle = tostring(config.RequiredLightingStyle or "Soft")
-		local ok, style = pcall(function()
-			return Lighting.LightingStyle
-		end)
-		if not ok then
-			return "LightingStyle unavailable; set " .. requiredStyle .. " in Studio Properties if needed."
-		end
-		local styleName = tostring(style)
-		if string.sub(styleName, -#requiredStyle) == requiredStyle then
-			return "LightingStyle=" .. requiredStyle .. "."
-		end
-		return "LightingStyle=" .. styleName .. "; set " .. requiredStyle .. " in Studio Properties."
-	end
-
-	local function formatStatus(message, failures)
-		local parts = { message, getLightingStyleStatus() }
-		if #failures > 0 then
-			table.insert(parts, "Could not apply: " .. table.concat(failures, ", "))
-		end
-		if #uncapturedProperties > 0 then
-			table.insert(parts, "Could not capture baseline: " .. table.concat(uncapturedProperties, ", "))
-		end
-		return table.concat(parts, " ")
-	end
-
-	local lightingPanel = Instance.new("Frame")
-	lightingPanel.Name = "LightingPreviewPanel"
-	lightingPanel.AnchorPoint = Vector2.new(0, 1)
-	lightingPanel.Position = UDim2.new(0, 14, 1, -62)
-	lightingPanel.Size = UDim2.fromOffset(460, 122)
-	lightingPanel.BackgroundColor3 = Color3.fromRGB(27, 36, 34)
-	lightingPanel.BackgroundTransparency = 0.08
-	lightingPanel.BorderSizePixel = 0
-	lightingPanel.Visible = false
-	lightingPanel.Parent = screenGui
-
-	local panelCorner = Instance.new("UICorner")
-	panelCorner.CornerRadius = UDim.new(0, 10)
-	panelCorner.Parent = lightingPanel
-
-	local panelStroke = Instance.new("UIStroke")
-	panelStroke.Color = Color3.fromRGB(184, 194, 173)
-	panelStroke.Transparency = 0.68
-	panelStroke.Thickness = 1
-	panelStroke.Parent = lightingPanel
-
-	local lightingTitle = Instance.new("TextLabel")
-	lightingTitle.Name = "Title"
-	lightingTitle.Position = UDim2.fromOffset(12, 7)
-	lightingTitle.Size = UDim2.new(1, -24, 0, 19)
-	lightingTitle.BackgroundTransparency = 1
-	lightingTitle.Font = Enum.Font.GothamBold
-	lightingTitle.Text = "LIGHTING PREVIEW · STUDIO CLIENT ONLY"
-	lightingTitle.TextColor3 = Color3.fromRGB(245, 242, 225)
-	lightingTitle.TextSize = 12
-	lightingTitle.TextXAlignment = Enum.TextXAlignment.Left
-	lightingTitle.Parent = lightingPanel
-
-	local lightingStatus = Instance.new("TextLabel")
-	lightingStatus.Name = "Status"
-	lightingStatus.Position = UDim2.fromOffset(12, 77)
-	lightingStatus.Size = UDim2.new(1, -24, 0, 37)
-	lightingStatus.BackgroundTransparency = 1
-	lightingStatus.Font = Enum.Font.Gotham
-	lightingStatus.Text = "Select A or B to capture the current client state. " .. getLightingStyleStatus()
-	lightingStatus.TextColor3 = Color3.fromRGB(228, 198, 141)
-	lightingStatus.TextSize = 10
-	lightingStatus.TextXAlignment = Enum.TextXAlignment.Left
-	lightingStatus.TextYAlignment = Enum.TextYAlignment.Top
-	lightingStatus.TextWrapped = true
-	lightingStatus.Parent = lightingPanel
-
-	local lightingToggle = Instance.new("TextButton")
-	lightingToggle.Name = "ToggleLightingPreview"
-	lightingToggle.AnchorPoint = Vector2.new(0, 1)
-	lightingToggle.Position = UDim2.new(0, 14, 1, -14)
-	lightingToggle.Size = UDim2.fromOffset(176, 40)
-	lightingToggle.BackgroundColor3 = Color3.fromRGB(62, 91, 106)
-	lightingToggle.BorderSizePixel = 0
-	lightingToggle.Font = Enum.Font.GothamBold
-	lightingToggle.Text = "LIGHTING PREVIEW"
-	lightingToggle.TextColor3 = Color3.fromRGB(250, 248, 232)
-	lightingToggle.TextSize = 12
-	lightingToggle.Parent = screenGui
-
-	local toggleCorner = Instance.new("UICorner")
-	toggleCorner.CornerRadius = UDim.new(0, 7)
-	toggleCorner.Parent = lightingToggle
-
-	local function createPresetButton(name, label, x, width, color)
-		local button = Instance.new("TextButton")
-		button.Name = name
-		button.Position = UDim2.fromOffset(x, 33)
-		button.Size = UDim2.fromOffset(width, 35)
-		button.BackgroundColor3 = color
-		button.BorderSizePixel = 0
-		button.Font = Enum.Font.GothamBold
-		button.Text = label
-		button.TextColor3 = Color3.fromRGB(250, 248, 232)
-		button.TextSize = 11
-		button.TextWrapped = true
-		button.Parent = lightingPanel
-		local corner = Instance.new("UICorner")
-		corner.CornerRadius = UDim.new(0, 6)
-		corner.Parent = button
-		return button
-	end
-
-	local originalButton = createPresetButton(
-		"RestoreOriginalLighting",
-		"ORIGINAL",
-		12,
-		86,
-		Color3.fromRGB(70, 83, 74)
-	)
-	originalButton.Active = false
-	originalButton.AutoButtonColor = false
-	local presetAButton = createPresetButton(
-		"BrightCartoonSoft",
-		presetA.Label,
-		104,
-		174,
-		Color3.fromRGB(53, 111, 74)
-	)
-	local presetBButton = createPresetButton(
-		"FlatCartoon",
-		presetB.Label,
-		284,
-		160,
-		Color3.fromRGB(131, 79, 59)
-	)
-
-	local function captureBaseline()
-		if baselineCaptured then
-			return
-		end
-
-		for _, propertyName in ipairs(config.LightingProperties) do
-			local ok, value = pcall(function()
-				return Lighting[propertyName]
-			end)
-			if ok and value ~= nil then
-				originalLighting[propertyName] = value
-				capturedLightingProperties[propertyName] = true
-			else
-				table.insert(uncapturedProperties, propertyName)
-			end
-		end
-		trackContainer(Lighting)
-		if currentCamera then
-			trackContainer(currentCamera)
-		end
-		baselineCaptured = true
-		originalButton.Active = true
-		originalButton.AutoButtonColor = true
-		lightingStatus.Text = formatStatus("Original client snapshot captured.", {})
-	end
-
-	local function applyOriginalSnapshot(forceRestore)
-		if cleanedUp or (not forceRestore and activeMode == "Original") then
-			return
-		end
-		if not baselineCaptured then
-			lightingStatus.Text = formatStatus("Select A or B to capture the original state first.", {})
-			return
-		end
-		local failures = {}
-		for _, propertyName in ipairs(config.LightingProperties) do
-			local value = originalLighting[propertyName]
-			if capturedLightingProperties[propertyName] and value ~= nil then
-				safeSet(Lighting, propertyName, value, failures)
-			end
-		end
-		for effect, enabled in pairs(originalPostEffects) do
-			safeSet(effect, "Enabled", enabled, failures)
-		end
-		for atmosphere, values in pairs(originalAtmospheres) do
-			for _, propertyName in ipairs(config.AtmosphereProperties) do
-				local value = values[propertyName]
-				if value ~= nil then
-					safeSet(atmosphere, propertyName, value, failures)
-				end
-			end
-		end
-		activeMode = "Original"
-		lightingToggle.Text = "LIGHTING PREVIEW"
-		lightingStatus.Text = formatStatus("Original client snapshot restored.", failures)
-	end
-
-	local function applyPreset(preset)
-		if cleanedUp then
-			return
-		end
-		captureBaseline()
-		local failures = {}
-		activeMode = preset.Mode
-		for _, propertyName in ipairs(config.LightingProperties) do
-			local value = preset.Values[propertyName]
-			if capturedLightingProperties[propertyName] and value ~= nil then
-				safeSet(Lighting, propertyName, value, failures)
-			end
-		end
-		trackContainer(Lighting)
-		if currentCamera then
-			trackContainer(currentCamera)
-		end
-		for _, child in ipairs(Lighting:GetChildren()) do
-			applyEffectPreview(child, failures)
-		end
-		if currentCamera then
-			for _, child in ipairs(currentCamera:GetChildren()) do
-				applyEffectPreview(child, failures)
-			end
-		end
-		lightingToggle.Text = "LIGHTING PREVIEW · " .. preset.Mode
-		lightingStatus.Text = formatStatus(preset.Label .. " applied on this client only.", failures)
-	end
-
-	table.insert(previewConnections, Lighting.ChildAdded:Connect(function(child)
-		if baselineCaptured then
-			trackVisualChild(Lighting, child)
-		end
-	end))
-
-	local function watchCamera(camera)
-		if currentCameraChildConnection then
-			currentCameraChildConnection:Disconnect()
-			currentCameraChildConnection = nil
-		end
-		currentCamera = camera
-		if currentCamera then
-			if baselineCaptured then
-				trackContainer(currentCamera)
-			end
-			currentCameraChildConnection = currentCamera.ChildAdded:Connect(function(child)
-				if baselineCaptured then
-					trackVisualChild(currentCamera, child)
-				end
-			end)
-		end
-	end
-
-	table.insert(previewConnections, Workspace:GetPropertyChangedSignal("CurrentCamera"):Connect(function()
-		watchCamera(Workspace.CurrentCamera)
-	end))
-	watchCamera(Workspace.CurrentCamera)
-
-	originalButton.Activated:Connect(function()
-		applyOriginalSnapshot(true)
-	end)
-	presetAButton.Activated:Connect(function()
-		applyPreset(presetA)
-	end)
-	presetBButton.Activated:Connect(function()
-		applyPreset(presetB)
-	end)
-	lightingToggle.Activated:Connect(function()
-		if cleanedUp then
-			return
-		end
-		lightingPanel.Visible = not lightingPanel.Visible
-	end)
-
-	local function cleanup()
-		if cleanedUp then
-			return
-		end
-		if baselineCaptured and activeMode ~= "Original" then
-			applyOriginalSnapshot(true)
-		end
-		cleanedUp = true
-		for _, connection in ipairs(previewConnections) do
-			connection:Disconnect()
-		end
-		if currentCameraChildConnection then
-			currentCameraChildConnection:Disconnect()
-			currentCameraChildConnection = nil
-		end
-	end
-
-	cleanupLightingComparison = cleanup
-	screenGui.Destroying:Connect(function()
-		cleanup()
-	end)
-end
-
-local function loadLightingComparisonConfig(moduleScript)
-	if not moduleScript or not moduleScript:IsA("ModuleScript") then
-		return false
-	end
-	local ok, config = pcall(require, moduleScript)
-	if not ok or type(config) ~= "table" then
-		warn("[DevGalleryNavigation] Lighting comparison config could not be loaded; navigation remains available.")
-		return false
-	end
-	lightingComparisonConfig = config
-	return true
-end
-
-if configModule then
-	if loadLightingComparisonConfig(configModule) then
-		setupLightingComparison()
-	end
-else
-	task.spawn(function()
-		local parent = script.Parent
-		if not parent then
-			return
-		end
-		local ok, arrivedModule = pcall(function()
-			return parent:WaitForChild("DevLightingComparisonConfig", 3)
-		end)
-		if ok and arrivedModule and script.Parent and screenGui.Parent and not scriptIsDestroying
-			and loadLightingComparisonConfig(arrivedModule)
-		then
-			setupLightingComparison()
-		elseif ok and not arrivedModule then
-			warn("[DevGalleryNavigation] Lighting comparison config did not arrive; navigation remains available.")
-		end
-	end)
-end
-
 local panel = Instance.new("Frame")
 panel.Name = "NavigationPanel"
 panel.AnchorPoint = Vector2.new(1, 1)
 panel.Position = UDim2.new(1, -14, 1, -58)
-panel.Size = UDim2.fromOffset(278, 370)
+panel.Size = UDim2.fromOffset(318, 408)
 panel.BackgroundColor3 = Color3.fromRGB(27, 36, 34)
 panel.BackgroundTransparency = 0.06
 panel.BorderSizePixel = 0
@@ -574,16 +131,45 @@ subtitle.Position = UDim2.fromOffset(12, 29)
 subtitle.Size = UDim2.new(1, -24, 0, 18)
 subtitle.BackgroundTransparency = 1
 subtitle.Font = Enum.Font.Gotham
-subtitle.Text = "Jump to a ready section"
+subtitle.Text = "Choose a lab category"
 subtitle.TextColor3 = Color3.fromRGB(190, 200, 184)
 subtitle.TextSize = 11
 subtitle.TextXAlignment = Enum.TextXAlignment.Left
 subtitle.Parent = panel
 
+local tabBar=Instance.new("Frame")
+tabBar.Name="CategoryTabs";tabBar.Position=UDim2.fromOffset(10,52)
+tabBar.Size=UDim2.new(1,-20,0,52);tabBar.BackgroundTransparency=1;tabBar.Parent=panel
+local tabLayout=Instance.new("UIGridLayout")
+tabLayout.CellSize=UDim2.new(1/3,-4,0,24);tabLayout.CellPadding=UDim2.fromOffset(5,4)
+tabLayout.SortOrder=Enum.SortOrder.LayoutOrder;tabLayout.Parent=tabBar
+local categories={"Home","Trees","Terrain","Forests","Weapons","Archive"}
+local tabs={}
+local selectedCategory="Home"
+local updateButtons
+local function categoryFor(entry)
+	local id=entry:GetAttribute("LabId")
+	if id=="Tree" then return "Trees" elseif id=="Terrain" then return "Terrain"
+	elseif id=="Forest" then return "Forests" elseif id=="Weapons" then return "Weapons"
+	elseif id=="Archive" then return "Archive" else return "Home" end
+end
+for i,name in ipairs(categories) do
+	local tab=Instance.new("TextButton")
+	tab.Name=name.."Tab";tab.LayoutOrder=i;tab.BorderSizePixel=0;tab.Font=Enum.Font.GothamBold
+	tab.TextSize=11;tab.TextColor3=Color3.fromRGB(245,242,225);tab.Text=name
+	tab.BackgroundColor3=Color3.fromRGB(48,63,56);tab.Parent=tabBar
+	local corner=Instance.new("UICorner");corner.CornerRadius=UDim.new(0,5);corner.Parent=tab
+	tabs[name]=tab
+	tab.Activated:Connect(function()
+		if updateButtons and tab.Active then
+			selectedCategory=name;updateButtons(true)
+		end
+	end)
+end
 local list = Instance.new("ScrollingFrame")
 list.Name = "Entries"
-list.Position = UDim2.fromOffset(10, 52)
-list.Size = UDim2.new(1, -20, 0, 232)
+list.Position = UDim2.fromOffset(10, 110)
+list.Size = UDim2.new(1, -20, 1, -145)
 list.BackgroundTransparency = 1
 list.BorderSizePixel = 0
 list.CanvasSize = UDim2.new()
@@ -828,7 +414,7 @@ local function resolveTarget(entry)
 	if not target or (target ~= targetRoot and not target:IsDescendantOf(targetRoot)) then
 		return nil
 	end
-	if targetName == "SofterStorybookClearing" or targetName == "ChunkierStorybookClearing" then
+	if targetName == "StuddedSapwoodForest" or targetName == "MeshSapwoodForest" or targetName == "StuddedBambooForest" or targetName == "MeshBambooForest" then
 		if not target:IsA("Model") then
 			return nil
 		end
@@ -839,6 +425,11 @@ local function resolveTarget(entry)
 		then
 			return nil
 		end
+	elseif targetName=="ModularWeaponBrick" or targetName=="ModularWeaponMesh" or targetName=="CandyEvolutionBrick" or targetName=="CandyEvolutionMesh" or targetName=="SpeciesEvolutionBrick" or targetName=="SpeciesEvolutionMesh" or targetName=="MixedEvolutionBrick" or targetName=="MixedEvolutionMesh" or targetName=="WeaponTestArena" then
+		local floor=target:FindFirstChild("WalkableWeaponFloor")
+		if not target:IsA("Model") or target:GetAttribute("DevGalleryOwner")~="Weapons"
+			or target:GetAttribute("BuildStatus")~="Ready" or not floor or not floor:IsA("BasePart")
+			or floor:GetAttribute("WalkableUtilitySurface")~=true or not floor.CanCollide then return nil end
 	elseif targetName == "ForestAssetSelectionShowcase" then
 		if not target:IsA("Model")
 			or target:GetAttribute("DevGalleryOwner") ~= "ForestAssetSelectionShowcase"
@@ -990,7 +581,7 @@ local function restoreCamera(character)
 	end
 end
 
-local function updateButtons()
+updateButtons = function(resetScroll)
 	if not entriesFolder then
 		panel.Visible = false
 		toggleButton.Visible = false
@@ -1029,8 +620,23 @@ local function updateButtons()
 		return orderA < orderB
 	end)
 
+	local counts={}
+	for _,entry in ipairs(visibleEntries) do
+		local category=categoryFor(entry);counts[category]=(counts[category] or 0)+1
+	end
+	if not counts[selectedCategory] then
+		for _,name in ipairs(categories) do if counts[name] then selectedCategory=name;break end end
+	end
+	for _,name in ipairs(categories) do
+		local tab=tabs[name];local count=counts[name] or 0
+		tab.Text=name.." ("..count..")";tab.Active=count>0 and not busy;tab.AutoButtonColor=tab.Active
+		tab.BackgroundColor3=if name==selectedCategory then Color3.fromRGB(68,116,82) else Color3.fromRGB(48,63,56)
+		tab.TextTransparency=if count==0 then 0.50 else 0
+	end
+	if resetScroll==true then list.CanvasPosition=Vector2.zero end
 	local wanted = {}
 	for index, entry in ipairs(visibleEntries) do
+		if categoryFor(entry)~=selectedCategory then continue end
 		wanted[entry.Name] = true
 		local button = entryButtons[entry.Name]
 		if not button then

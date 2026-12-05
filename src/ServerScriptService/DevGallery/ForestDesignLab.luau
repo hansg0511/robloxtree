@@ -1615,172 +1615,171 @@ end
 
 function ForestDesignLab.Build(parent: Instance, center: Vector3)
 	assert(RunService:IsStudio(), "ForestDesignLab is available only in Roblox Studio")
-	assert(parent ~= nil, "ForestDesignLab.Build requires a parent")
-	assert(typeof(center) == "Vector3", "ForestDesignLab.Build requires a world-space midpoint Vector3")
-
 	local root = Instance.new("Model")
 	root.Name = "ForestDesignLab"
 	markVisual(root)
 	root:SetAttribute("LabId", "Forest")
 	root:SetAttribute("Theme", "World1BrightWoodland")
-	root:SetAttribute("VariationCount", 2)
 	root:SetAttribute("BuildStatus", "Building")
-	root:SetAttribute("ControlledComparisonSchemaVersion", CONTROLLED_COMPARISON_CONFIG.SchemaVersion)
-	root:SetAttribute("ControlledComparisonsReady", false)
-	root:SetAttribute("CartoonSimComparisonSchemaVersion", CARTOON_SIM_COMPARISON_CONFIG.SchemaVersion)
-	root:SetAttribute("CartoonSimComparisonsReady", false)
-
 	local ok, result = pcall(function()
-		local softerCenter = center + SOFT_OFFSET
-		local chunkierCenter = center + CHUNKY_OFFSET
-		local softer, softerLanding, softerFocus, softerCount, softerParts =
-			buildVariation(root, "SofterStorybookClearing", softerCenter, "Softer")
-		local chunkier, chunkierLanding, chunkierFocus, chunkierCount, chunkierParts =
-			buildVariation(root, "ChunkierStorybookClearing", chunkierCenter, "Chunkier")
-		local assetSelection, assetSelectionMetadata = buildAssetSelectionShowcase(root, center)
-		local controlledComparisons: any = nil
-		local controlledComparisonInstanceCount = 0
-		local controlledComparisonBasePartCount = 0
-		local comparisonStage = Instance.new("Model")
-		comparisonStage.Name = "ControlledComparisonStaging"
-		markVisual(comparisonStage)
-		local comparisonBuildOk, comparisonResult = pcall(
-			buildControlledComparisons,
-			comparisonStage,
-			chunkier,
-			center
-		)
-		if comparisonBuildOk and type(comparisonResult) == "table" then
-			controlledComparisons = comparisonResult
-			for _, comparison in ipairs(comparisonStage:GetChildren()) do
-				comparison.Parent = root
-			end
-			root:SetAttribute("ControlledComparisonSchemaVersion",
-				comparisonStage:GetAttribute("ControlledComparisonSchemaVersion"))
-			root:SetAttribute("ControlledComparisonsReady",
-				comparisonStage:GetAttribute("ControlledComparisonsReady") == true)
-			root:SetAttribute("ControlledComparisonCount",
-				comparisonStage:GetAttribute("ControlledComparisonCount"))
-			root:SetAttribute("ControlledComparisonLayout",
-				comparisonStage:GetAttribute("ControlledComparisonLayout"))
-			for _, comparisonMetadata in pairs(controlledComparisons) do
-				controlledComparisonInstanceCount += comparisonMetadata.InstanceCount or 0
-				controlledComparisonBasePartCount += comparisonMetadata.BasePartCount or 0
-			end
+		local cLanding: CFrame? = nil
+		local cFocus: Vector3? = nil
+		local cCount = 0
+		local cParts = 0
+		local stage = Instance.new("Model")
+		stage.Name = "ForestCStaging"
+		stage.Parent = root
+		local cOk, cScene, landing, focus, count, parts = pcall(function()
+			local builder = require(script.Parent:WaitForChild("StuddedSapwoodForest"))
+			return builder.Build(stage, center + Vector3.new(0, 0, 290))
+		end)
+		if cOk and cScene and cScene:IsA("Model") and isValidCFrame(landing) and isValidVector3(focus) then
+			cScene.Parent = root
+			cLanding, cFocus, cCount, cParts = landing, focus, count, parts
 		else
-			warn("[ForestDesignLab] Controlled forest comparisons failed; Forest A/B and the asset catalog remain available: "
-				.. tostring(comparisonResult))
-			root:SetAttribute("ControlledComparisonsReady", false)
-			root:SetAttribute("ControlledComparisonCount", 0)
+			warn("[ForestDesignLab] Forest C unavailable; other studies retained: " .. tostring(cScene))
 		end
-		comparisonStage:Destroy()
-		root:SetAttribute("ControlledComparisonInstanceCount", controlledComparisonInstanceCount)
-		root:SetAttribute("ControlledComparisonBasePartCount", controlledComparisonBasePartCount)
-		root:SetAttribute("TotalInstanceCountIncludingControlledComparisons",
-			softerCount + chunkierCount + 1 + controlledComparisonInstanceCount)
-		root:SetAttribute("TotalBasePartCountIncludingControlledComparisons",
-			softerParts + chunkierParts + controlledComparisonBasePartCount)
-		root:SetAttribute("TotalInstanceCountIncludingAssetSelectionAndControlledComparisons",
-			softerCount + chunkierCount + 1 + controlledComparisonInstanceCount
-				+ (if assetSelectionMetadata and isFiniteNumber(assetSelectionMetadata.InstanceCount)
-					then assetSelectionMetadata.InstanceCount else 0))
-
-		local cartoonSimComparisons: any = nil
-		local cartoonSimComparisonInstanceCount = 0
-		local cartoonSimComparisonBasePartCount = 0
-		local cartoonSimStage = Instance.new("Model")
-		cartoonSimStage.Name = "CartoonSimComparisonStaging"
-		markVisual(cartoonSimStage)
-		local cartoonBuildOk, cartoonResult, cartoonInstanceCount, cartoonPartCount = pcall(
-			buildCartoonSimComparisons,
-			cartoonSimStage,
-			chunkier,
-			center
-		)
-		if cartoonBuildOk and type(cartoonResult) == "table" then
-			cartoonSimComparisons = cartoonResult
-			for _, comparison in ipairs(cartoonSimStage:GetChildren()) do
-				comparison.Parent = root
-			end
-			root:SetAttribute("CartoonSimComparisonSchemaVersion",
-				cartoonSimStage:GetAttribute("CartoonSimComparisonSchemaVersion"))
-			root:SetAttribute("CartoonSimComparisonsReady",
-				cartoonSimStage:GetAttribute("CartoonSimComparisonsReady") == true)
-			root:SetAttribute("CartoonSimComparisonCount",
-				cartoonSimStage:GetAttribute("CartoonSimComparisonCount"))
-			root:SetAttribute("CartoonSimComparisonLayout",
-				cartoonSimStage:GetAttribute("CartoonSimComparisonLayout"))
-			cartoonSimComparisonInstanceCount = if isFiniteNumber(cartoonInstanceCount) then cartoonInstanceCount else 0
-			cartoonSimComparisonBasePartCount = if isFiniteNumber(cartoonPartCount) then cartoonPartCount else 0
+		stage:Destroy()
+		local dLanding: CFrame? = nil
+		local dFocus: Vector3? = nil
+		local dCount, dParts = 0, 0
+		local dStage = Instance.new("Model")
+		dStage.Name = "ForestDStaging"
+		dStage.Parent = root
+		local dOk,dScene,destination,direction,instances,baseParts = pcall(function()
+			local builder = require(script.Parent:WaitForChild("MeshSapwoodForest",10))
+			-- Isolate the actual mesh backdrop tiles from all other samples.
+			return builder.Build(dStage,center+Vector3.new(550,0,290))
+		end)
+		if dOk and dScene and dScene:IsA("Model") and isValidCFrame(destination) and isValidVector3(direction) then
+			dScene.Parent=root
+			dLanding,dFocus,dCount,dParts=destination,direction,instances,baseParts
 		else
-			warn("[ForestDesignLab] Cartoon simulator comparisons failed; Forest A/B, prior comparisons, and the asset catalog remain available: "
-				.. tostring(cartoonResult))
-			root:SetAttribute("CartoonSimComparisonsReady", false)
-			root:SetAttribute("CartoonSimComparisonCount", 0)
+			warn("[ForestDesignLab] Forest D unavailable; other variants retained: "..tostring(dScene))
 		end
-		cartoonSimStage:Destroy()
-		root:SetAttribute("CartoonSimComparisonInstanceCount", cartoonSimComparisonInstanceCount)
-		root:SetAttribute("CartoonSimComparisonBasePartCount", cartoonSimComparisonBasePartCount)
-		root:SetAttribute("TotalInstanceCountIncludingAssetSelectionAndAllComparisons",
-			softerCount + chunkierCount + 1 + controlledComparisonInstanceCount + cartoonSimComparisonInstanceCount
-				+ (if assetSelectionMetadata and isFiniteNumber(assetSelectionMetadata.InstanceCount)
-					then assetSelectionMetadata.InstanceCount else 0))
-		root:SetAttribute("TotalBasePartCountIncludingAllComparisons",
-			softerParts + chunkierParts + controlledComparisonBasePartCount + cartoonSimComparisonBasePartCount)
-
+		dStage:Destroy()
+		local bambooBrickLanding,bambooBrickFocus,bambooBrickCount,bambooBrickParts
+		local bambooMeshLanding,bambooMeshFocus,bambooMeshCount,bambooMeshParts
+		local function buildBamboo(brick,location)
+			local stage=Instance.new("Model")
+			stage.Name="BambooStudyStaging"
+			stage.Parent=root
+			local ok,scene,landing,focus,count,parts=pcall(function()
+				local builder=require(script.Parent:WaitForChild("BambooForestStudy",10))
+				return builder.Build(stage,location,brick)
+			end)
+			if ok and scene and scene:IsA("Model") and isValidCFrame(landing) and isValidVector3(focus) then
+				scene.Parent=root
+				stage:Destroy()
+				return landing,focus,count,parts
+			end
+			warn("[ForestDesignLab] Bamboo study unavailable: "..tostring(scene))
+			stage:Destroy()
+			return nil,nil,0,0
+		end
+		local brickCenter=center+Vector3.new(0,0,650)
+		-- Connect to the actual Sapwood exit, preserving the existing
+		-- 134x124 Bamboo field and its 13-stud entrance path extension.
+		local exit=cScene and cOk and cScene:IsA("Model") and cScene:GetAttribute("RouteExitPosition")
+		if typeof(exit)=="Vector3" and cLanding then
+			local layout=require(script.Parent.Parent.WorldLayout.WorldLayoutConfiguration)
+			for _,f in ipairs(layout.FORESTS) do
+				if f.ForestId=="Forest2" then
+					brickCenter=Vector3.new(exit.X,center.Y,exit.Z+24+(f.GroundSize.Z+20)/2+13)
+					break
+				end
+			end
+		end
+		bambooBrickLanding,bambooBrickFocus,bambooBrickCount,bambooBrickParts=buildBamboo(true,brickCenter)
+		local linkCount,linkParts=0,0
+		local brickBamboo=root:FindFirstChild("StuddedBambooForest")
+		if cLanding and bambooBrickLanding and brickBamboo then
+			local linked,link,instances,parts=pcall(function()
+				return require(script.Parent.BrickForestConnection).Build(root,cScene,brickBamboo)
+			end)
+			if linked then
+				linkCount,linkParts=instances,parts
+				root:SetAttribute("BrickConnectionReady",true)
+			else
+				warn("[ForestDesignLab] Brick connector unavailable; keep both teleport destinations: "..tostring(link))
+			end
+		end
+		bambooMeshLanding,bambooMeshFocus,bambooMeshCount,bambooMeshParts=buildBamboo(false,center+Vector3.new(550,0,650))
+		local function buildOak(brick,location)
+			local stage=Instance.new("Model");stage.Name="OakStudyStaging";stage.Parent=root
+			local ok,scene,landing,focus,count,parts=pcall(function()
+				return require(script.Parent:WaitForChild("OakForestStudy",10)).Build(stage,location,brick)
+			end)
+			if ok and scene and scene:IsA("Model") and isValidCFrame(landing) and isValidVector3(focus) then
+				scene.Parent=root;stage:Destroy();return landing,focus,count,parts
+			end
+			warn("[ForestDesignLab] Oak study unavailable: "..tostring(scene))
+			stage:Destroy();return nil,nil,0,0
+		end
+		local oakCenter=center+Vector3.new(0,0,1010)
+		local bambooExit=brickBamboo and brickBamboo:GetAttribute("RouteExitPosition")
+		if typeof(bambooExit)=="Vector3" then
+			local layout=require(script.Parent.Parent.WorldLayout.WorldLayoutConfiguration)
+			for _,f in ipairs(layout.FORESTS) do if f.ForestId=="Forest3" then
+				oakCenter=Vector3.new(bambooExit.X,center.Y,bambooExit.Z+24+(f.GroundSize.Z+20)/2+15);break
+			end end
+		end
+		local oakBrickLanding,oakBrickFocus,oakBrickCount,oakBrickParts=buildOak(true,oakCenter)
+		local oakMeshLanding,oakMeshFocus,oakMeshCount,oakMeshParts=buildOak(false,center+Vector3.new(550,0,1010))
+		local brickOak=root:FindFirstChild("StuddedOakForest")
+		if brickBamboo and brickOak and bambooBrickLanding and oakBrickLanding then
+			local linked,link,instances,parts=pcall(function()
+				return require(script.Parent.BrickForestConnection).Build(root,brickBamboo,brickOak)
+			end)
+			if linked then
+				linkCount+=instances;linkParts+=parts;root:SetAttribute("BrickOakConnectionReady",true)
+			else warn("[ForestDesignLab] Oak connector unavailable: "..tostring(link)) end
+		end
+		local function buildCandybark(brick,location)
+			local stage=Instance.new("Model");stage.Name="CandybarkStudyStaging";stage.Parent=root
+			local ok,scene,landing,focus,count,parts=pcall(function()
+				return require(script.Parent:WaitForChild("CandybarkForestStudy",10)).Build(stage,location,brick)
+			end)
+			if ok and scene and scene:IsA("Model") and isValidCFrame(landing) and isValidVector3(focus) then
+				scene.Parent=root;stage:Destroy();return landing,focus,count,parts
+			end
+			warn("[ForestDesignLab] Candybark study unavailable: "..tostring(scene))
+			stage:Destroy();return nil,nil,0,0
+		end
+		local candyCenter=center+Vector3.new(0,0,1300)
+		local oakExit=brickOak and brickOak:GetAttribute("RouteExitPosition")
+		if typeof(oakExit)=="Vector3" then
+			candyCenter=Vector3.new(oakExit.X,center.Y,oakExit.Z+24+77)
+		end
+		local candyBrickLanding,candyBrickFocus,candyBrickCount,candyBrickParts=buildCandybark(true,candyCenter)
+		local candyMeshLanding,candyMeshFocus,candyMeshCount,candyMeshParts=buildCandybark(false,center+Vector3.new(550,0,1250))
+		local brickCandy=root:FindFirstChild("StuddedCandybarkForest")
+		if brickOak and brickCandy and oakBrickLanding and candyBrickLanding then
+			local linked,link,instances,parts=pcall(function()
+				return require(script.Parent.BrickForestConnection).Build(root,brickOak,brickCandy)
+			end)
+			if linked then
+				linkCount+=instances;linkParts+=parts;root:SetAttribute("BrickCandybarkConnectionReady",true)
+			else warn("[ForestDesignLab] Candybark connector unavailable: "..tostring(link)) end
+		end
+		root:SetAttribute("VariationCount", (if cLanding then 1 else 0)+(if dLanding then 1 else 0)
+			+(if bambooBrickLanding then 1 else 0)+(if bambooMeshLanding then 1 else 0)
+			+(if oakBrickLanding then 1 else 0)+(if oakMeshLanding then 1 else 0)
+			+(if candyBrickLanding then 1 else 0)+(if candyMeshLanding then 1 else 0))
 		root:SetAttribute("BuildStatus", "Ready")
-		root:SetAttribute("AssetSelectionReady", assetSelection ~= nil)
-		root:SetAttribute("AssetSelectionInstanceCount",
-			if assetSelectionMetadata and isFiniteNumber(assetSelectionMetadata.InstanceCount)
-				then assetSelectionMetadata.InstanceCount else nil)
-		root:SetAttribute("TotalInstanceCountIncludingAssetSelection",
-			softerCount + chunkierCount + 1 + (if assetSelectionMetadata and isFiniteNumber(assetSelectionMetadata.InstanceCount)
-				then assetSelectionMetadata.InstanceCount else 0))
-		root:SetAttribute("SofterStorybookInstanceCount", softerCount)
-		root:SetAttribute("ChunkierStorybookInstanceCount", chunkierCount)
-		root:SetAttribute("SofterStorybookBasePartCount", softerParts)
-		root:SetAttribute("ChunkierStorybookBasePartCount", chunkierParts)
-		root:SetAttribute("TotalInstanceCount", softerCount + chunkierCount + 1)
-		root:SetAttribute("TotalBasePartCount", softerParts + chunkierParts)
-
-		local metadata = {
-			Variations = {
-				Softer = softerLanding,
-				Chunkier = chunkierLanding,
-			},
-			FocusByVariation = {
-				Softer = softerFocus,
-				Chunkier = chunkierFocus,
-			},
-			Focus = (softerFocus + chunkierFocus) * 0.5,
-			InstanceCounts = {
-				Softer = softerCount,
-				Chunkier = chunkierCount,
-				Total = softerCount + chunkierCount + 1,
-			},
-			BasePartCounts = {
-				Softer = softerParts,
-				Chunkier = chunkierParts,
-				Total = softerParts + chunkierParts,
-			},
-			AssetSelection = if assetSelection and assetSelectionMetadata then {
-				LandingCFrame = assetSelectionMetadata.LandingCFrame,
-				FocusPosition = assetSelectionMetadata.FocusPosition,
-				InstanceCount = assetSelectionMetadata.InstanceCount,
-			} else nil,
-			ControlledComparisons = controlledComparisons,
-			CartoonSimComparisons = cartoonSimComparisons,
+		root:SetAttribute("TotalInstanceCount", cCount + dCount + bambooBrickCount + bambooMeshCount + oakBrickCount + oakMeshCount + candyBrickCount + candyMeshCount + linkCount + 1)
+		root:SetAttribute("TotalBasePartCount", cParts + dParts + bambooBrickParts + bambooMeshParts + oakBrickParts + oakMeshParts + candyBrickParts + candyMeshParts + linkParts)
+		return {
+			Variations = {Studded=cLanding,Mesh=dLanding,BambooBrick=bambooBrickLanding,BambooMesh=bambooMeshLanding,OakBrick=oakBrickLanding,OakMesh=oakMeshLanding,CandybarkBrick=candyBrickLanding,CandybarkMesh=candyMeshLanding},
+			FocusByVariation = {Studded=cFocus,Mesh=dFocus,BambooBrick=bambooBrickFocus,BambooMesh=bambooMeshFocus,OakBrick=oakBrickFocus,OakMesh=oakMeshFocus,CandybarkBrick=candyBrickFocus,CandybarkMesh=candyMeshFocus},
+			Focus = cFocus or dFocus or bambooBrickFocus or bambooMeshFocus or center,
+			InstanceCounts = {Studded=cCount,Mesh=dCount,BambooBrick=bambooBrickCount,BambooMesh=bambooMeshCount,OakBrick=oakBrickCount,OakMesh=oakMeshCount,CandybarkBrick=candyBrickCount,CandybarkMesh=candyMeshCount,Total=cCount+dCount+bambooBrickCount+bambooMeshCount+oakBrickCount+oakMeshCount+candyBrickCount+candyMeshCount+linkCount+1},
+			BasePartCounts = {Studded=cParts,Mesh=dParts,BambooBrick=bambooBrickParts,BambooMesh=bambooMeshParts,OakBrick=oakBrickParts,OakMesh=oakMeshParts,CandybarkBrick=candyBrickParts,CandybarkMesh=candyMeshParts,Total=cParts+dParts+bambooBrickParts+bambooMeshParts+oakBrickParts+oakMeshParts+candyBrickParts+candyMeshParts+linkParts},
 		}
-		return metadata
 	end)
-
-	if not ok then
-		root:Destroy()
-		error(result, 2)
-	end
-
-	root.Parent = parent
-	return root, result
+	if not ok then root:Destroy(); error(result,2) end
+	root.Parent=parent
+	return root,result
 end
 
 return ForestDesignLab

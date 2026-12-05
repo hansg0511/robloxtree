@@ -729,6 +729,55 @@ local function clonePreview(
 	return preview, ("Available · sanitized source template · preview scale %.2fx"):format(previewScale)
 end
 
+-- Reuse the exact approved source models in Studio environment studies.
+-- No InsertService or runtime Creator Store loading. Normalize both small
+-- and large source templates to the requested horizontal length.
+function Showcase.CloneApprovedFallenLog(parent: Instance, modelName: string, assetId: string,
+	position: Vector3, targetLength: number, tangentYaw: number): (Model?, string)
+	assert(RunService:IsStudio(), "Fallen log source study is Studio-only")
+	if not ((modelName == "Synty_Log" and assetId == "6933438443")
+		or (modelName == "Individual_LowPolyLog" and assetId == "11312714034")) then
+		return nil, "Not an approved fallen log template"
+	end
+	for _, template in ipairs(collectTemplates(getTemplateRoot(nil))) do
+		if template.Id == assetId and template.Model.Name == modelName then
+			local preview, status = clonePreview(template, parent, position, position.Y,
+				{ Models = 0, Instances = 0, Parts = 0 }, targetLength, nil)
+			if not preview then return nil, status end
+			local ok, reason = pcall(function()
+				local bounds = assert(getVisibleBounds(preview), "Missing visible bounds")
+				local extent = math.max(bounds.Size.X, bounds.Size.Z)
+				assert(extent > 0.01, "Invalid log extent")
+				local yaw = tangentYaw + (if bounds.Size.X > bounds.Size.Z then math.pi/2 else 0)
+				local pivot = preview:GetPivot()
+				preview:PivotTo(CFrame.new(pivot.Position) * CFrame.Angles(0,yaw,0) * pivot.Rotation)
+				preview:ScaleTo(preview:GetScale()*targetLength/extent)
+				bounds = assert(getVisibleBounds(preview), "Missing scaled log bounds")
+				preview:PivotTo(preview:GetPivot()+Vector3.new(position.X-bounds.Center.X,
+					position.Y-bounds.MinimumY,position.Z-bounds.Center.Z))
+				preview.Name = "Trailside_" .. modelName
+				preview:SetAttribute("WorldLayoutOwned",true)
+				preview:SetAttribute("NonHarvestable",true)
+				preview:SetAttribute("TrailsideSourceAsset",true)
+				for _, item in ipairs(preview:GetDescendants()) do
+					if item:IsA("BasePart") then
+						if item.Material == Enum.Material.SmoothPlastic then
+							item.Material = Enum.Material.Plastic
+						end
+						item.Reflectance = 0
+					end
+				end
+			end)
+			if not ok then
+				preview:Destroy()
+				return nil, tostring(reason)
+			end
+			return preview, "Approved source template"
+		end
+	end
+	return nil, "Exact approved source template not found: " .. modelName
+end
+
 local function deck(parent: Instance, name: string, center: Vector3, size: Vector3, color: Color3): Part
 	local result = part(parent, name, size, CFrame.new(center.X, center.Y - size.Y * 0.5, center.Z), color, true)
 	result:SetAttribute("WalkableUtilitySurface", true)

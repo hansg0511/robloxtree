@@ -12,6 +12,7 @@ local economyFolder = ReplicatedStorage:WaitForChild("Economy")
 local pickupFXRemote = economyFolder:WaitForChild("PickupLogFXRE")
 local CarryLayout = require(ReplicatedStorage:WaitForChild("Shared"):WaitForChild("CarryLayout"))
 local OakLogAppearance = require(ReplicatedStorage:WaitForChild("Shared"):WaitForChild("OakLogAppearance"))
+local HarvestLogAppearance = require(ReplicatedStorage.Shared.HarvestLogAppearance)
 
 local FX_FOLDER_NAME = "ClientPickupLogFX"
 local SOUND_ID = "rbxassetid://140303363726378"
@@ -280,28 +281,18 @@ local function configurePart(part, name)
 	part.CanQuery = false
 	part.CastShadow = false
 	part.Material = Enum.Material.Plastic
-	part.TopSurface = Enum.SurfaceType.Smooth
-	part.BottomSurface = Enum.SurfaceType.Smooth
+	-- Remove studs on every face; keep the native Plastic material.
+	OakLogAppearance.SetSmoothSurfaces(part)
 	return part
 end
 
-local function createFlightVisual(startCFrame, barkColor, cutEndColor, speciesId)
+local function createFlightVisual(startCFrame, barkColor, cutEndColor, speciesId, speciesPalette)
 	local model = Instance.new("Model")
 	model.Name = "PickupLogFlight"
 
 	local body = configurePart(Instance.new("Part"), "Body")
 	body.Size = Vector3.new(CARRY_LOG_LENGTH, CARRY_LOG_DIAMETER, CARRY_LOG_DIAMETER)
 	body.Color = barkColor
-	if speciesId == "Oak" then
-		OakLogAppearance.SetSmoothSurfaces(body)
-	else
-		body.TopSurface = Enum.SurfaceType.Studs
-		body.BottomSurface = Enum.SurfaceType.Inlet
-		body.FrontSurface = Enum.SurfaceType.Studs
-		body.BackSurface = Enum.SurfaceType.Studs
-		body.LeftSurface = Enum.SurfaceType.Studs
-		body.RightSurface = Enum.SurfaceType.Studs
-	end
 	body.Parent = model
 
 	local caps = {}
@@ -320,14 +311,24 @@ local function createFlightVisual(startCFrame, barkColor, cutEndColor, speciesId
 	local barkAccents = {}
 	local barkAccentDefinitions = {}
 	local endGrain = {}
-	if speciesId == "Oak" then
-		local palette = OakLogAppearance.Palette
+	-- Fallback follows the same species-specific standard ground/cargo look.
+	if speciesId == "Sapwood" then
+		for _,cap in ipairs(caps) do cap.Transparency=1 end
+	else
+		local palette = speciesPalette or (if speciesId == "Oak" then OakLogAppearance.Palette else {
+			Bark = barkColor,
+			BarkHighlight = barkColor:Lerp(Color3.new(1,1,1),0.16),
+			BarkShadow = barkColor:Lerp(Color3.new(0,0,0),0.24),
+			CutEnd = cutEndColor,
+			CutRing = cutEndColor:Lerp(barkColor,0.32),
+			CutRingShadow = cutEndColor:Lerp(barkColor,0.63),
+		})
 		barkAccentDefinitions = OakLogAppearance.GetBarkStripDefinitions(
 			CARRY_LOG_LENGTH,
 			CARRY_LOG_DIAMETER,
 			1,
 			palette,
-			true
+			speciesId == "Oak"
 		)
 		for index, definition in ipairs(barkAccentDefinitions) do
 			local accent = configurePart(Instance.new("Part"), definition.Name)
@@ -347,7 +348,7 @@ local function createFlightVisual(startCFrame, barkColor, cutEndColor, speciesId
 				CARRY_LOG_DIAMETER,
 				1,
 				palette,
-				true
+				speciesId == "Oak"
 			)
 			for ringIndex, definition in ipairs(definitions) do
 				local ring = configurePart(Instance.new("Part"), "CutEnd" .. index .. definition.Name)
@@ -524,6 +525,18 @@ local function getHoldOffset(root, currentPosition)
 end
 
 local function setHomingVisual(flight, position, rotation, visualScale)
+	if flight.HarvestedParts then
+		local frame=CFrame.new(position)*rotation
+		local scale=1
+		if flight.Outcome=="Carry" then
+			local range=flight.StartVisualScale-flight.CarryVisualScale
+			local progress=if math.abs(range)>0.0001 then math.clamp((flight.StartVisualScale-visualScale)/range,0,1) else 0
+			scale=1+(flight.HarvestedCarryScale-1)*progress
+		end
+		flight.Body.CFrame=frame
+		HarvestLogAppearance.Transform(flight.HarvestedParts,frame,scale)
+		return
+	end
 	local diameter = WORLD_LOG_DIAMETER * visualScale
 	setVisualTransform(
 		flight,
@@ -622,12 +635,34 @@ local function startHomingFlight(payload)
 	local barkColor = typeof(payload.BarkColor) == "Color3" and payload.BarkColor or Color3.fromRGB(115, 72, 42)
 	local cutEndColor = typeof(payload.CutEndColor) == "Color3" and payload.CutEndColor or Color3.fromRGB(190, 153, 105)
 	local sourceCFrame = payload.SourceCFrame
-	local model, body, caps, barkAccents, barkAccentDefinitions, endGrain = createFlightVisual(
-		sourceCFrame,
-		barkColor,
-		cutEndColor,
-		payload.SpeciesId
-	)
+	local model,body,caps,barkAccents,barkAccentDefinitions,endGrain
+	local harvestedParts
+	if type(payload.HarvestedAppearance)=="table" and isFiniteCFrame(payload.VisualSourceCFrame) then
+		sourceCFrame=payload.VisualSourceCFrame
+		model=Instance.new("Model")
+		model.Name="PickupLogFlight"
+		body=configurePart(Instance.new("Part"),"VisualRoot")
+		body.Size=Vector3.new(0.2,0.2,0.2)
+		body.Transparency=1
+		body.CFrame=sourceCFrame
+		body.Parent=model
+		model.PrimaryPart=body
+		local ok,parts=pcall(HarvestLogAppearance.Build,payload.HarvestedAppearance,model,sourceCFrame,1,true)
+		if ok and #parts>0 then
+			harvestedParts=parts
+			model.Parent=getFXFolder()
+			caps,barkAccents,barkAccentDefinitions,endGrain={},{},{},{}
+		else
+			model:Destroy()
+			model=nil
+			sourceCFrame=payload.SourceCFrame
+		end
+	end
+	if not model then
+		model,body,caps,barkAccents,barkAccentDefinitions,endGrain=createFlightVisual(
+			sourceCFrame,barkColor,cutEndColor,payload.SpeciesId,payload.VisualPalette
+		)
+	end
 	local carryVisualScale = getPayloadNumber(payload, "CarryVisualScale", 1, 0.05, 4)
 	local groundToCarryScale = getPayloadNumber(payload, "GroundToCarryScale", GROUND_TO_CARRY_SCALE, 1, 8)
 	local expectedStartScale = carryVisualScale * groundToCarryScale
@@ -654,6 +689,8 @@ local function startHomingFlight(payload)
 		BarkAccents = barkAccents,
 		BarkAccentDefinitions = barkAccentDefinitions,
 		EndGrain = endGrain,
+		HarvestedParts = harvestedParts,
+		HarvestedCarryScale = getPayloadNumber(payload,"HarvestedCarryScale",1,0.001,100),
 		Owner = owner,
 		OwnerUserId = payload.OwnerUserId,
 		UID = payload.UID,

@@ -8,6 +8,20 @@ local ServerScriptService = game:GetService("ServerScriptService")
 local Workspace = game:GetService("Workspace")
 local Config = require(script.Parent:WaitForChild("Config"))
 
+-- Retired Studio-only experiment is not part of the Rojo tree.
+-- Stop it during arena-only sessions so it cannot wait on disabled forests.
+if Config.ArenaOnly then
+	local function suppressLegacyComparison(instance)
+		if instance:IsA("BaseScript") and instance.Name=="ForestGrassMaterialComparison" then
+			instance.Disabled=true
+		end
+	end
+	for _,instance in ipairs(ServerScriptService:GetDescendants()) do suppressLegacyComparison(instance) end
+	for _,instance in ipairs(Workspace:GetDescendants()) do suppressLegacyComparison(instance) end
+	ServerScriptService.DescendantAdded:Connect(suppressLegacyComparison)
+	Workspace.DescendantAdded:Connect(suppressLegacyComparison)
+end
+
 local OWNER_ATTRIBUTE = "DevGalleryOwner"
 local COORDINATOR_OWNER = "Coordinator"
 local FOREST_OWNER = "Forest"
@@ -15,7 +29,7 @@ local ROOT_NAME = "DevTreeGallery"
 local NAV_REGISTRY_NAME = "DevGalleryNavRegistry"
 local NAV_ENTRIES_NAME = "Entries"
 local COORDINATOR_VERSION = 2
-local FOREST_SHOWCASE_SCHEMA_VERSION = 2
+local FOREST_SHOWCASE_SCHEMA_VERSION = 27
 local CONTROLLED_COMPARISON_SCHEMA_VERSION = 1
 local FOREST_CONTROLLED_COMPARISONS = {
 	{
@@ -310,6 +324,22 @@ local FOREST_NAV_ATTRIBUTES = {
 	"ForestChunkierTeleportCFrame",
 	"ForestChunkierFocusPosition",
 	"ForestChunkierEstimatedInstances",
+	"ForestStuddedTeleportCFrame",
+	"ForestStuddedFocusPosition",
+	"ForestMeshTeleportCFrame",
+	"ForestMeshFocusPosition",
+	"BambooBrickTeleportCFrame",
+	"BambooBrickFocusPosition",
+	"BambooMeshTeleportCFrame",
+	"BambooMeshFocusPosition",
+	"OakBrickTeleportCFrame",
+	"OakBrickFocusPosition",
+	"OakMeshTeleportCFrame",
+	"OakMeshFocusPosition",
+	"CandybarkBrickTeleportCFrame",
+	"CandybarkBrickFocusPosition",
+	"CandybarkMeshTeleportCFrame",
+	"CandybarkMeshFocusPosition",
 	"ForestAssetSelectionReady",
 	"ForestAssetSelectionTeleportCFrame",
 	"ForestAssetSelectionFocusPosition",
@@ -451,32 +481,28 @@ local function buildForestDesignLab(targetGallery)
 
 	local existingShowcase = forestLab:FindFirstChild("ForestDesignLab")
 	if existingShowcase then
-		local existingSofter = targetGallery:GetAttribute("ForestSofterTeleportCFrame")
-		local existingChunkier = targetGallery:GetAttribute("ForestChunkierTeleportCFrame")
-		local assetSelectionModule = script.Parent:FindFirstChild("ForestAssetSelectionShowcase")
-		local assetSelectionExpected = assetSelectionModule and assetSelectionModule:IsA("ModuleScript")
-		local assetSelectionDestination = targetGallery:GetAttribute("ForestAssetSelectionTeleportCFrame")
-		local assetSelectionFocus = targetGallery:GetAttribute("ForestAssetSelectionFocusPosition")
-		local existingAssetSelectionReady = not assetSelectionExpected
-			or (
-				targetGallery:GetAttribute("ForestAssetSelectionReady") == true
-				and hasReadyAssetSelectionModel(existingShowcase)
-				and isValidCFrame(assetSelectionDestination)
-				and isValidVector3(assetSelectionFocus)
-				and isInsideGalleryBounds(assetSelectionDestination.Position)
-				and isInsideGalleryBounds(assetSelectionFocus)
-			)
+		local existingStudded = targetGallery:GetAttribute("ForestStuddedTeleportCFrame")
+		local existingStuddedReady = existingShowcase:FindFirstChild("StuddedSapwoodForest") ~= nil
+			and isValidCFrame(existingStudded) and isInsideGalleryBounds(existingStudded.Position)
+		local existingMesh=targetGallery:GetAttribute("ForestMeshTeleportCFrame")
+		local existingMeshReady=existingShowcase:FindFirstChild("MeshSapwoodForest")~=nil
+			and isValidCFrame(existingMesh) and isInsideGalleryBounds(existingMesh.Position)
+		local bambooReady=true
+		for _,spec in ipairs({{"BambooBrick","StuddedBambooForest"},{"BambooMesh","MeshBambooForest"},{"OakBrick","StuddedOakForest"},{"OakMesh","MeshOakForest"},{"CandybarkBrick","StuddedCandybarkForest"},{"CandybarkMesh","MeshCandybarkForest"}}) do
+			local target=existingShowcase:FindFirstChild(spec[2])
+			local landing=targetGallery:GetAttribute(spec[1].."TeleportCFrame")
+			bambooReady=bambooReady and target~=nil and target:GetAttribute("BuildStatus")=="Ready"
+				and isValidCFrame(landing) and isInsideGalleryBounds(landing.Position)
+		end
 		if isOwned(existingShowcase, FOREST_OWNER)
 			and existingShowcase:IsA("Model")
 			and existingShowcase:GetAttribute("BuildStatus") == "Ready"
 			and existingShowcase:GetAttribute("ForestDesignLabSchemaVersion") == FOREST_SHOWCASE_SCHEMA_VERSION
-			and existingAssetSelectionReady
+			and existingStuddedReady
+			and existingMeshReady
+			and bambooReady
 			and forestLab:GetAttribute("BuildStatus") == "Ready"
 			and targetGallery:GetAttribute("ForestLabReady") == true
-			and isValidCFrame(existingSofter)
-			and isValidCFrame(existingChunkier)
-			and isInsideGalleryBounds(existingSofter.Position)
-			and isInsideGalleryBounds(existingChunkier.Position)
 		then
 			return true
 		end
@@ -538,49 +564,19 @@ local function buildForestDesignLab(targetGallery)
 	end
 
 	local variations = metadata.Variations
-	local softerDestination = if type(variations) == "table" then variations.Softer else nil
-	local chunkierDestination = if type(variations) == "table" then variations.Chunkier else nil
 	local focusByVariation = metadata.FocusByVariation
-	local softerFocus = resolveForestFocus(
-		if type(focusByVariation) == "table" then focusByVariation.Softer else nil,
-		metadata.Focus,
-		if isValidCFrame(softerDestination) then softerDestination else CFrame.new()
-	)
-	local chunkierFocus = resolveForestFocus(
-		if type(focusByVariation) == "table" then focusByVariation.Chunkier else nil,
-		metadata.Focus,
-		if isValidCFrame(chunkierDestination) then chunkierDestination else CFrame.new()
-	)
-	local metadataValid = isValidCFrame(softerDestination)
-		and isValidCFrame(chunkierDestination)
-		and (softerDestination.Position - chunkierDestination.Position).Magnitude >= 20
-		and isInsideGalleryBounds(softerDestination.Position)
-		and isInsideGalleryBounds(chunkierDestination.Position)
-		and isInsideGalleryBounds(softerFocus)
-		and isInsideGalleryBounds(chunkierFocus)
-	if not metadataValid then
-		staging:Destroy()
-		forestLab:SetAttribute("BuildStatus", "Failed")
-		warn("[DevGalleryCoordinator] Forest Design Lab returned invalid variation destinations or focus positions.")
-		return false
-	end
-
-	local assetSelectionMetadata = metadata.AssetSelection
-	local assetSelectionTarget = showcase:FindFirstChild("ForestAssetSelectionShowcase")
-	local assetSelectionDestination = if type(assetSelectionMetadata) == "table"
-		then assetSelectionMetadata.LandingCFrame else nil
-	local assetSelectionFocus = if type(assetSelectionMetadata) == "table"
-		then assetSelectionMetadata.FocusPosition else nil
-	local assetSelectionValid = hasReadyAssetSelectionModel(showcase)
-		and isValidCFrame(assetSelectionDestination)
-		and isValidVector3(assetSelectionFocus)
-		and isInsideGalleryBounds(assetSelectionDestination.Position)
-		and isInsideGalleryBounds(assetSelectionFocus)
-	if not assetSelectionValid and assetSelectionTarget then
-		assetSelectionTarget:Destroy()
-		warn("[DevGalleryCoordinator] Forest asset selection metadata or walkable target was invalid; A/B remain available.")
-	end
-
+	local studdedDestination = if type(variations) == "table" then variations.Studded else nil
+	local studdedFocus = if type(focusByVariation) == "table" then focusByVariation.Studded else nil
+	local studdedTarget = showcase:FindFirstChild("StuddedSapwoodForest")
+	local studdedValid = studdedTarget and studdedTarget:GetAttribute("BuildStatus") == "Ready"
+		and isValidCFrame(studdedDestination) and isValidVector3(studdedFocus)
+		and isInsideGalleryBounds(studdedDestination.Position) and isInsideGalleryBounds(studdedFocus)
+	local meshDestination = if type(variations)=="table" then variations.Mesh else nil
+	local meshFocus = if type(focusByVariation)=="table" then focusByVariation.Mesh else nil
+	local meshTarget=showcase:FindFirstChild("MeshSapwoodForest")
+	local meshValid=meshTarget and meshTarget:GetAttribute("BuildStatus")=="Ready"
+		and isValidCFrame(meshDestination) and isValidVector3(meshFocus)
+		and isInsideGalleryBounds(meshDestination.Position) and isInsideGalleryBounds(meshFocus)
 	showcase.Name = "ForestDesignLab"
 	showcase:SetAttribute("ForestDesignLabSchemaVersion", FOREST_SHOWCASE_SCHEMA_VERSION)
 	showcase:SetAttribute(OWNER_ATTRIBUTE, FOREST_OWNER)
@@ -592,24 +588,26 @@ local function buildForestDesignLab(targetGallery)
 	staging:Destroy()
 	forestLab:SetAttribute("BuildStatus", "Ready")
 
-	targetGallery:SetAttribute("ForestSofterTeleportCFrame", softerDestination)
-	targetGallery:SetAttribute("ForestSofterFocusPosition", softerFocus)
-	targetGallery:SetAttribute("ForestChunkierTeleportCFrame", chunkierDestination)
-	targetGallery:SetAttribute("ForestChunkierFocusPosition", chunkierFocus)
-	local instanceCounts = metadata.InstanceCounts
-	if type(instanceCounts) == "table" then
-		local softerEstimate = instanceCounts.Softer
-		local chunkierEstimate = instanceCounts.Chunkier
-		targetGallery:SetAttribute("ForestSofterEstimatedInstances", if isFiniteNumber(softerEstimate) then softerEstimate else nil)
-		targetGallery:SetAttribute("ForestChunkierEstimatedInstances", if isFiniteNumber(chunkierEstimate) then chunkierEstimate else nil)
+	if studdedValid then
+		targetGallery:SetAttribute("ForestStuddedTeleportCFrame",studdedDestination)
+		targetGallery:SetAttribute("ForestStuddedFocusPosition",studdedFocus)
 	end
-	if assetSelectionValid then
-		targetGallery:SetAttribute("ForestAssetSelectionTeleportCFrame", assetSelectionDestination)
-		targetGallery:SetAttribute("ForestAssetSelectionFocusPosition", assetSelectionFocus)
-		targetGallery:SetAttribute("ForestAssetSelectionEstimatedInstances",
-			if type(assetSelectionMetadata) == "table" and isFiniteNumber(assetSelectionMetadata.InstanceCount)
-				then assetSelectionMetadata.InstanceCount else nil)
-		targetGallery:SetAttribute("ForestAssetSelectionReady", true)
+	if meshValid then
+		targetGallery:SetAttribute("ForestMeshTeleportCFrame",meshDestination)
+		targetGallery:SetAttribute("ForestMeshFocusPosition",meshFocus)
+	end
+	for _,spec in ipairs({{"BambooBrick","StuddedBambooForest"},{"BambooMesh","MeshBambooForest"},{"OakBrick","StuddedOakForest"},{"OakMesh","MeshOakForest"},{"CandybarkBrick","StuddedCandybarkForest"},{"CandybarkMesh","MeshCandybarkForest"}}) do
+		local key,targetName=spec[1],spec[2]
+		local target=showcase:FindFirstChild(targetName)
+		local destination=if type(variations)=="table" then variations[key] else nil
+		local focus=if type(focusByVariation)=="table" then focusByVariation[key] else nil
+		if target and target:GetAttribute("BuildStatus")=="Ready"
+			and hasWalkableControlledComparisonFloor(target)
+			and isValidCFrame(destination) and isValidVector3(focus)
+			and isInsideGalleryBounds(destination.Position) and isInsideGalleryBounds(focus) then
+			targetGallery:SetAttribute(key.."TeleportCFrame",destination)
+			targetGallery:SetAttribute(key.."FocusPosition",focus)
+		end
 	end
 	targetGallery:SetAttribute("ForestLabReady", true)
 	return true
@@ -848,80 +846,57 @@ local function refreshNavigation()
 		then
 			addRootEntry(
 				wanted,
-				"ForestSofter",
-				"FOREST A · SOFTER STORYBOOK",
+				"ForestStudded",
+				if forestLab:FindFirstChild("ForestDesignLab") and forestLab.ForestDesignLab:GetAttribute("BrickConnectionReady")==true then (if forestLab.ForestDesignLab:GetAttribute("BrickOakConnectionReady")==true then (if forestLab.ForestDesignLab:GetAttribute("BrickCandybarkConnectionReady")==true then "BRICK WORLD · SAPWOOD TO CANDYBARK" else "BRICK WORLD · SAPWOOD + BAMBOO + OAK") else "BRICK WORLD · SAPWOOD + BAMBOO") else "FOREST C · STUDDED SAPWOOD",
 				"Forest",
-				gallery:GetAttribute("ForestSofterTeleportCFrame"),
-				gallery:GetAttribute("ForestSofterFocusPosition"),
-				"SofterStorybookClearing",
-				"Warm, gentler World 1 clearing"
+				gallery:GetAttribute("ForestStuddedTeleportCFrame"),
+				gallery:GetAttribute("ForestStuddedFocusPosition"),
+				"StuddedSapwoodForest",
+				"Current Sapwood layout · classic brick surfaces"
 			)
 			addRootEntry(
 				wanted,
-				"ForestChunkier",
-				"FOREST B · CHUNKIER STORYBOOK",
+				"ForestMesh",
+				"FOREST D · MESH SAPWOOD",
 				"Forest",
-				gallery:GetAttribute("ForestChunkierTeleportCFrame"),
-				gallery:GetAttribute("ForestChunkierFocusPosition"),
-				"ChunkierStorybookClearing",
-				"Chunkier toy forms · same World 1 theme"
+				gallery:GetAttribute("ForestMeshTeleportCFrame"),
+				gallery:GetAttribute("ForestMeshFocusPosition"),
+				"MeshSapwoodForest",
+				"Current Sapwood layout · isolated mesh-style comparison"
 			)
-
-			local designLab = forestLab:FindFirstChild("ForestDesignLab")
-			local assetSelectionTarget = designLab and designLab:FindFirstChild("ForestAssetSelectionShowcase")
-			local assetSelectionDestination = gallery:GetAttribute("ForestAssetSelectionTeleportCFrame")
-			local assetSelectionFocus = gallery:GetAttribute("ForestAssetSelectionFocusPosition")
-			if gallery:GetAttribute("ForestAssetSelectionReady") == true
-				and designLab and designLab:IsA("Model")
-				and designLab:GetAttribute("BuildStatus") == "Ready"
-				and hasReadyAssetSelectionModel(designLab)
-				and isValidCFrame(assetSelectionDestination)
-				and isValidVector3(assetSelectionFocus)
-				and isInsideGalleryBounds(assetSelectionDestination.Position)
-				and isInsideGalleryBounds(assetSelectionFocus)
-				and assetSelectionTarget
-			then
-				addRootEntry(
-					wanted,
-					"ForestAssetSelection",
-					"FOREST ASSET CATALOG",
-					"Forest",
-					assetSelectionDestination,
-					assetSelectionFocus,
-					"ForestAssetSelectionShowcase",
-					"Curated Creator Store model previews"
-				)
+			local designLab=forestLab:FindFirstChild("ForestDesignLab")
+			if not designLab or designLab:GetAttribute("BrickConnectionReady")~=true then
+				addRootEntry(wanted,"BambooBrick","BAMBOO · BRICK","Forest",
+					gallery:GetAttribute("BambooBrickTeleportCFrame"),gallery:GetAttribute("BambooBrickFocusPosition"),
+					"StuddedBambooForest","Forest 2 · studded bamboo garden")
 			end
+			addRootEntry(wanted,"BambooMesh","BAMBOO · MESH","Forest",
+				gallery:GetAttribute("BambooMeshTeleportCFrame"),gallery:GetAttribute("BambooMeshFocusPosition"),
+			"MeshBambooForest","Forest 2 · stylized bamboo garden")
+			if not designLab or designLab:GetAttribute("BrickOakConnectionReady")~=true then
+				addRootEntry(wanted,"OakBrick","OAK · BRICK","Forest",
+					gallery:GetAttribute("OakBrickTeleportCFrame"),gallery:GetAttribute("OakBrickFocusPosition"),
+					"StuddedOakForest","Forest 3 · studded oak woodland")
+			end
+			addRootEntry(wanted,"OakMesh","OAK · MESH","Forest",
+				gallery:GetAttribute("OakMeshTeleportCFrame"),gallery:GetAttribute("OakMeshFocusPosition"),
+				"MeshOakForest","Forest 3 · stylized oak woodland")
+			if not designLab or designLab:GetAttribute("BrickCandybarkConnectionReady")~=true then
+				addRootEntry(wanted,"CandybarkBrick","CANDYBARK · BRICK","Forest",
+					gallery:GetAttribute("CandybarkBrickTeleportCFrame"),gallery:GetAttribute("CandybarkBrickFocusPosition"),
+					"StuddedCandybarkForest","Candybark · playful studded woodland")
+			end
+			addRootEntry(wanted,"CandybarkMesh","CANDYBARK · MESH","Forest",
+				gallery:GetAttribute("CandybarkMeshTeleportCFrame"),gallery:GetAttribute("CandybarkMeshFocusPosition"),
+				"MeshCandybarkForest","Candybark · playful matte woodland")
 		end
-		-- Older schema-2 showcases remain intact; Test1-Test4 appear after a fresh build reports the comparison schema.
-		if LABS.Forest == true and gallery:GetAttribute("ForestLabReady") == true then
-			local forestLab = gallery:FindFirstChild("ForestLab")
-			local designLab = forestLab and forestLab:FindFirstChild("ForestDesignLab")
-			if forestLab
-				and isOwned(forestLab, FOREST_OWNER)
-				and forestLab:GetAttribute("BuildStatus") == "Ready"
-				and designLab
-				and designLab:IsA("Model")
-				and isOwned(designLab, FOREST_OWNER)
-				and designLab:GetAttribute("BuildStatus") == "Ready"
-			then
-				for _, comparison in ipairs(FOREST_CONTROLLED_COMPARISONS) do
-					local target, destination, focus, summary = getReadyControlledComparison(gallery, designLab, comparison)
-					if target then
-						wanted[comparison.EntryId] = true
-						upsertEntry(comparison.EntryId, {
-							LabId = "Forest",
-							Label = comparison.Label,
-							DestinationCFrame = destination,
-							FocusPosition = focus,
-							TargetRootName = ROOT_NAME,
-							TargetName = comparison.TargetName,
-							Summary = summary,
-							CameraDistance = 20,
-							CameraHeight = 8,
-							ControlledComparisonTestId = comparison.EntryId,
-						})
-					end
+		if LABS.Weapons == true and gallery:GetAttribute("WeaponLabReady")==true then
+			local lab=gallery:FindFirstChild("ModularWeaponLab")
+			for _,spec in ipairs({{"WeaponBrick","WEAPONS · BRICK","ModularWeaponBrick"},{"WeaponMesh","WEAPONS · MESH","ModularWeaponMesh"},{"EvolutionBrick","CANDYBARK EVOLUTION · BRICK","CandyEvolutionBrick"},{"EvolutionMesh","CANDYBARK EVOLUTION · MESH","CandyEvolutionMesh"},{"SpeciesBrick","SPECIES EVOLUTION · BRICK","SpeciesEvolutionBrick"},{"SpeciesMesh","SPECIES EVOLUTION · MESH","SpeciesEvolutionMesh"},{"MixedBrick","MIXED EVOLUTION · BRICK","MixedEvolutionBrick"},{"MixedMesh","MIXED EVOLUTION · MESH","MixedEvolutionMesh"},{"WeaponArena","WEAPON TEST ARENA","WeaponTestArena"}}) do
+				local hall=lab and lab:FindFirstChild(spec[3])
+				if hall and hall:GetAttribute("BuildStatus")=="Ready" then
+					addRootEntry(wanted,spec[1],spec[2],"Weapons",hall:GetAttribute("NavigationDestinationCFrame"),
+						hall:GetAttribute("NavigationFocusPosition"),spec[3],if spec[1]=="WeaponArena" then "Equip preview · swing · test trails and impacts" elseif string.sub(spec[1],1,5)=="Mixed" then "Volume-weighted primary · subtle accents · stage VI" elseif string.sub(spec[1],1,7)=="Species" then "Bamboo / Oak / Sapwood · stages I, III, VI" elseif string.sub(spec[1],1,9)=="Evolution" then "Candybark · 3 classes · 6 rarity stages" else "Iron · 3 classes · 4 woods + mixed recipe")
 				end
 			end
 		end
@@ -1089,6 +1064,37 @@ if LABS.Forest == true then
 	end)
 else
 	disableForestLab(builtGallery)
+end
+
+-- Independent Studio-only weapon study; no change to existing forest schema.
+if LABS.Weapons==true then
+	task.spawn(function()
+		local existing=builtGallery:FindFirstChild("ModularWeaponLab")
+		if existing and not isOwned(existing,"Weapons") then
+			warn("[DevGalleryCoordinator] Weapon lab is owned by another system")
+			return
+		end
+		if existing then existing:Destroy() end
+		builtGallery:SetAttribute("WeaponLabReady",false)
+		local ok,result=pcall(function()
+			local module=require(script.Parent:WaitForChild("ModularWeaponStudy",10))
+			local center=Config.Origin+Vector3.new(-180,-0.5,220)
+			if Config.ArenaOnly then return module.BuildArenaOnly(builtGallery,center) end
+			return module.Build(builtGallery,center)
+		end)
+		if ok and result and result:GetAttribute("BuildStatus")=="Ready" then
+			builtGallery:SetAttribute("WeaponLabError",nil)
+			builtGallery:SetAttribute("WeaponLabReady",true)
+		else
+			builtGallery:SetAttribute("WeaponLabError",tostring(result))
+			warn("[DevGalleryCoordinator] Weapon study unavailable: "..tostring(result))
+		end
+		scheduleNavigationRefresh()
+	end)
+else
+	local existing=builtGallery:FindFirstChild("ModularWeaponLab")
+	if existing and isOwned(existing,"Weapons") then existing:Destroy() end
+	builtGallery:SetAttribute("WeaponLabReady",nil)
 end
 
 scheduleNavigationRefresh()

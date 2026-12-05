@@ -7,10 +7,14 @@
 -- Gallery parts stay visual-only. Production collision is generated separately as
 -- a filled vertical prism that follows each formation's exact base outline.
 local MesaShapeShowcase = {}
+local CliffBackdrop = require(script.Parent.CliffBackdrop)
 
 local EPSILON = 1e-4
 local TAU = math.pi * 2
 local SIDE_PANEL_THICKNESS = 1.1
+-- Thin production skins meet at their shared vertices rather than exposing
+-- the thick panel edges. The original gallery sample remains untouched.
+local PRODUCTION_PANEL_THICKNESS = 0.22
 local LAYER_OVERLAP = 0.06
 local CAP_OVERLAP = 0.08
 local COLLISION_ENVELOPE_TOP_MARGIN = 10
@@ -20,6 +24,15 @@ local ROCK_MATERIAL = Enum.Material.SmoothPlastic
 local GRASS_MATERIAL = Enum.Material.SmoothPlastic
 local ROCK_COLOR = Color3.fromRGB(101, 47, 32)
 local GRASS_COLOR = Color3.fromRGB(70, 158, 54)
+
+-- Keep Dev Gallery's approved original as a reference. Production cliffs
+-- use a lighter, muted sandstone palette so they recede behind the meadow.
+local PRODUCTION_ROCK_COLORS = {
+	Color3.fromRGB(158, 108, 79),
+	Color3.fromRGB(173, 123, 92),
+	Color3.fromRGB(185, 135, 102),
+}
+local PRODUCTION_GRASS_COLOR = Color3.fromRGB(110, 175, 88)
 
 local ROOT_NAME = "MesaBoundarySampleRuns"
 local TERRAIN_NAME = "TerrainBoundarySample"
@@ -264,6 +277,9 @@ local PRODUCTION_PART_BUDGET = 20_000
 local PRODUCTION_TILE_PART_BUDGET = 1_232
 local PRODUCTION_COLLISION_PART_BUDGET = 5_000
 local PRODUCTION_TILE_COLLISION_PART_BUDGET = 320
+-- Separately bounded decorative silhouettes; no additional collision parts.
+local PRODUCTION_TOP_DRESSING_BUDGET = 360
+local PRODUCTION_TILE_TOP_DRESSING_BUDGET = 18
 
 
 local function makeMixedConfigSequence(seed)
@@ -478,7 +494,9 @@ local function makeSlopePanel(parent, name, rightCorner, endpointA, endpointB)
 	local partPosition = rightCorner + yAxis * (lengthA * 0.5) - zAxis * (lengthB * 0.5)
 
 	local wedge = Instance.new("WedgePart")
-	wedge.Size = Vector3.new(SIDE_PANEL_THICKNESS, lengthA, lengthB)
+	local thickness = if parent:GetAttribute("BoundaryStyle") == "World1MixedMesa"
+		then PRODUCTION_PANEL_THICKNESS else SIDE_PANEL_THICKNESS
+	wedge.Size = Vector3.new(thickness, lengthA, lengthB)
 	wedge.CFrame = CFrame.fromMatrix(partPosition, xAxis, yAxis, zAxis)
 	stylePart(wedge, ROCK_COLOR, ROCK_MATERIAL, name)
 	wedge.Parent = parent
@@ -630,6 +648,87 @@ local function copyAndVary(config, random, profileKind)
 	return variation
 end
 
+-- Low-cost, cuboid foliage silhouettes for the distant cliff tops. Keep the
+-- exact meadow foliage language, but don't spend a full foreground bush/tuft
+-- asset's part count on each distant cluster. The whole cluster is nonphysical.
+local function dressProductionCap(formation, capOutline, anchor, capTopY, config, options)
+	if not options.Dressing then return 0 end
+	local side = options.DressingSide or 1
+	local direction = CFrame.Angles(0, options.OrientationYaw or 0, 0)
+		:VectorToWorldSpace(Vector3.new(side, 0, 0))
+	local candidates = {}
+	for index, a in ipairs(capOutline) do
+		local b = capOutline[index % #capOutline + 1]
+		local radial = (a+b)*0.5-anchor
+		if radial.Magnitude > EPSILON then
+			table.insert(candidates, {Radial=radial, Score=radial.Unit:Dot(direction)})
+		end
+	end
+	table.sort(candidates, function(a,b) return a.Score>b.Score end)
+	-- Leave enough room for the entire cluster to stand on its own cap,
+	-- rather than floating over a cliff lip.
+	local function clearance(point)
+		local nearest=math.huge
+		for index,a in ipairs(capOutline) do
+			local b=capOutline[index % #capOutline+1]
+			local edge=b-a
+			local denominator=edge:Dot(edge)
+			if denominator>EPSILON then
+				local t=math.clamp((point-a):Dot(edge)/denominator,0,1)
+				nearest=math.min(nearest,(point-(a+edge*t)).Magnitude)
+			end
+		end
+		return nearest
+	end
+	local location
+	for _,candidate in ipairs(candidates) do
+		for _,fraction in ipairs({0.72,0.60,0.45}) do
+			local point=anchor+candidate.Radial*fraction
+			if clearance(point)>=3.4 then
+				location=Vector3.new(point.X,capTopY+0.015,point.Z)
+				break
+			end
+		end
+		if location then break end
+	end
+	if not location then return 0 end
+	local folder=Instance.new("Folder")
+	folder.Name="CliffTopVegetation"
+	folder.Parent=formation
+	local frame=CFrame.new(location)*CFrame.Angles(0,config.Phase,0)
+	local count=0
+	local function piece(name,size,offset,color,tilt)
+		local part=Instance.new("Part")
+		part.Size=size
+		part.CFrame=frame*CFrame.new(offset)*(tilt or CFrame.identity)
+		stylePart(part,color,Enum.Material.Plastic,name)
+		part.Reflectance=0
+		part:SetAttribute("WorldLayoutOwned",true)
+		part:SetAttribute("WorldDecoration","World1MixedMesa")
+		part:SetAttribute("CliffTopVegetation",true)
+		part.Parent=folder
+		count+=1
+	end
+	local green=Color3.fromRGB(82,150,65)
+	local light=Color3.fromRGB(126,185,88)
+	if options.Dressing=="Tree" then
+		-- A small Sapwood-like cuboid tree, strictly decorative.
+		piece("DecorativeTrunk",Vector3.new(0.72,3.8,0.72),Vector3.new(0,1.9,0),Color3.fromRGB(154,109,70))
+		piece("DecorativeCrown",Vector3.new(3.8,2.3,3.5),Vector3.new(0,4.0,0),green)
+		piece("DecorativeCrownHigh",Vector3.new(2.9,2.0,2.8),Vector3.new(-0.55,5.2,-0.15),light)
+		piece("DecorativeCrownSide",Vector3.new(2.2,1.7,2.5),Vector3.new(1.0,4.5,0.35),Color3.fromRGB(99,164,73))
+	else
+		piece("BushBase",Vector3.new(2.5,1.15,2.0),Vector3.new(-0.35,0.575,0),green)
+		piece("BushSide",Vector3.new(1.6,1.0,1.65),Vector3.new(0.95,0.65,0.3),Color3.fromRGB(100,166,75))
+		piece("BushCrown",Vector3.new(1.85,0.85,1.6),Vector3.new(-0.45,1.28,-0.12),light)
+	end
+	-- Two broad angular blades at an offset from the main silhouette.
+	piece("GrassBladeA",Vector3.new(0.36,1.15,0.18),Vector3.new(1.85,0.55,-0.75),light,CFrame.Angles(0,0,-0.25))
+	piece("GrassBladeB",Vector3.new(0.32,0.85,0.18),Vector3.new(2.13,0.40,-0.70),green,CFrame.Angles(0,0,0.30))
+	folder:SetAttribute("BasePartCount",count)
+	return count
+end
+
 local function createFormation(parent, origin, config, kind, productionOptions)
 	local formation = Instance.new("Model")
 	formation.Name = config.Name
@@ -662,6 +761,15 @@ local function createFormation(parent, origin, config, kind, productionOptions)
 	local currentOutline = baseOutline
 	for layerIndex, layer in ipairs(config.Layers) do
 		local nextOutline = scaleOutline(baseOutline, anchor, layer.TopScale, layer.VertexScales)
+		if isProduction and layerIndex == #config.Layers then
+			-- Small asymmetric shaping at the top only. Preserve the base
+			-- outline, inscribed core and collision footprint exactly.
+			for index, point in ipairs(nextOutline) do
+				local radial=point-anchor
+				local variation=1+0.035*math.sin(index*1.61+config.Phase)
+				nextOutline[index]=anchor+radial*variation
+			end
+		end
 		local layerBottom = currentY - (if layerIndex > 1 then LAYER_OVERLAP else 0)
 		local layerHeight = layer.Height + (if layerIndex > 1 then LAYER_OVERLAP else 0)
 
@@ -697,22 +805,43 @@ local function createFormation(parent, origin, config, kind, productionOptions)
 		currentOutline = nextOutline
 	end
 
-	local capOutline = makeCapOutline(
-		currentOutline,
-		anchor,
-		config.CapScale,
-		config.Phase,
-		0.025
-	)
+	-- Sink the thicker turf down into the top of the rock rather than
+	-- raising the peak. Collision envelope heights remain exactly as before.
+	local capTopY = currentY - CAP_OVERLAP + config.CapThickness
+	local capThickness=config.CapThickness
+	local capScale=config.CapScale
+	local capVariation=0.025
+	if isProduction then
+		if config.ProfileKind=="Terrain" then
+			capThickness=2.1+0.55*(0.5+0.5*math.sin(config.Phase))
+			capScale=math.max(capScale,1.10+0.025*math.cos(config.Phase))
+		else
+			capThickness=math.max(capThickness,3.4+0.35*math.sin(config.Phase))
+			capScale=math.max(capScale,1.17)
+		end
+		capVariation=0.045
+	end
+	local capOutline = makeCapOutline(currentOutline,anchor,capScale,config.Phase,capVariation)
+	if isProduction then
+		-- Never extend the overhang beyond the pre-existing base footprint
+		-- along its corresponding radial ray (path and junction clearances).
+		for index,point in ipairs(capOutline) do
+			local radial=point-anchor
+			local maxRadius=(baseOutline[index]-anchor).Magnitude*0.995
+			if radial.Magnitude>maxRadius then
+				capOutline[index]=anchor+radial.Unit*maxRadius
+			end
+		end
+	end
 	createPolygonCap(
 		formation,
 		config.Name .. "_GrassCap",
 		capOutline,
 		anchor,
-		currentY - CAP_OVERLAP,
-		config.CapThickness
+		capTopY-capThickness,
+		capThickness
 	)
-	local capTopY = currentY - CAP_OVERLAP + config.CapThickness
+	formation:SetAttribute("GrassCapThickness",capThickness)
 	formation:SetAttribute("LayerCount", #config.Layers)
 	formation:SetAttribute("PeakHeight", capTopY - origin.Y)
 	if isProduction and productionOptions.EnableCollision == true then
@@ -736,7 +865,39 @@ local function createFormation(parent, origin, config, kind, productionOptions)
 		formation:SetAttribute("CollisionTopY", collisionTopY)
 		formation:SetAttribute("CollisionTopClearance", collisionTopY - capTopY)
 	end
+	if isProduction then
+		-- All panels and cores of a formation share a shade to avoid seams;
+		-- deterministic variation between formations, not individual faces.
+		local shadeIndex = 2
+		local shade = math.sin(config.Phase * 1.37 + config.RotationRadians * 2.1)
+		if shade < -0.45 then shadeIndex = 1 elseif shade > 0.45 then shadeIndex = 3 end
+		for _, part in ipairs(formation:GetDescendants()) do
+			if part:IsA("BasePart") and part.Transparency < 1 then
+				if part.Color == ROCK_COLOR then
+					part.Color = PRODUCTION_ROCK_COLORS[shadeIndex]
+				elseif part.Color == GRASS_COLOR then
+					part.Color = PRODUCTION_GRASS_COLOR
+				end
+				part.Material = Enum.Material.Plastic
+				part.Reflectance = 0
+				part.TopSurface = Enum.SurfaceType.Smooth
+				part.BottomSurface = Enum.SurfaceType.Smooth
+				part.FrontSurface = Enum.SurfaceType.Smooth
+				part.BackSurface = Enum.SurfaceType.Smooth
+				part.LeftSurface = Enum.SurfaceType.Smooth
+				part.RightSurface = Enum.SurfaceType.Smooth
+			end
+		end
+		formation:SetAttribute("CliffTopDressingPartCount",
+			dressProductionCap(formation,capOutline,anchor,capTopY,config,productionOptions))
+	end
 	formation.Parent = parent
+	if isProduction and productionOptions.BackdropBatch then
+		table.insert(productionOptions.BackdropBatch,{
+			Model=formation, Base=baseOutline, Anchor=anchor,
+			FloorY=origin.Y, Height=capTopY-origin.Y, Phase=config.Phase,
+		})
+	end
 	return formation, capTopY
 end
 
@@ -1420,6 +1581,7 @@ function MesaShapeShowcase.CreateProductionMixedJunction(parent, configuration)
 	junction:SetAttribute("ConnectedTerminalCoreA", endpointA.Center)
 	junction:SetAttribute("ConnectedTerminalCoreB", endpointB.Center)
 
+	local backdropBatch = if CliffBackdrop.Enabled(origin) then {} else nil
 	local variationRandom = Random.new(getStableProductionSeed(configuration.Name .. "JunctionVariation"))
 	for _, source in ipairs(sources) do
 		local config = copyAndVary(source, variationRandom, source.ProfileKind)
@@ -1428,8 +1590,10 @@ function MesaShapeShowcase.CreateProductionMixedJunction(parent, configuration)
 			OrientationYaw = 0,
 			RunName = configuration.Name,
 			EnableCollision = true,
+			BackdropBatch = backdropBatch,
 		})
 	end
+	if backdropBatch then CliffBackdrop.Apply(junction,backdropBatch) end
 	junction.Parent = parent
 	return #sources, estimatedParts
 end
@@ -1595,6 +1759,9 @@ function MesaShapeShowcase.CreateProductionMixedRun(parent, configuration)
 
 		local random = Random.new(getStableProductionSeed(configuration.Name .. "TileVariation" .. tostring(tileIndex)))
 		local profileSequence = table.create(#forms)
+		local backdropBatch = if CliffBackdrop.Enabled(origin) then {} else nil
+		local dressingCount=0
+		local worldDressingCount=parent:GetAttribute("World1CliffTopDressingPartCount") or 0
 		for formationIndex, source in ipairs(forms) do
 			local config = copyAndVary(source, random, "Mixed")
 			config.CenterX *= crossScale
@@ -1604,14 +1771,34 @@ function MesaShapeShowcase.CreateProductionMixedRun(parent, configuration)
 			config.RotationRadians *= rotationScale
 			config.Name = string.format("Formation%02d_%s", formationIndex, source.Name)
 			profileSequence[formationIndex] = config.ProfileKind
-			createFormation(tile, origin, config, configuration.Name, {
+			-- Dress selected silhouettes only: near outcrop, high anchor,
+			-- and distant high outcrop. Leave other tops bare for variation.
+			local dressing
+			if source.Name=="MixedNearForegroundOutcrop" or source.Name=="MixedAnchor04"
+				or source.Name=="MixedFarBackgroundOutcrop" then
+				if dressingCount+6<=PRODUCTION_TILE_TOP_DRESSING_BUDGET
+					and worldDressingCount+dressingCount+6<=PRODUCTION_TOP_DRESSING_BUDGET then
+					dressing=if source.Name=="MixedAnchor04" and (tileIndex+tileSeedRoot)%3==0
+						then "Tree" else "Bush"
+				end
+			end
+			local side=configuration.InteriorSide or 0
+			if side==0 then side=if (formationIndex+tileIndex)%2==0 then 1 else -1 end
+			local formation=createFormation(tile, origin, config, configuration.Name, {
 				OrientationYaw = orientationYaw,
 				RunName = configuration.Name,
 				EnableCollision = true,
+				Dressing = dressing,
+				DressingSide = side,
+				BackdropBatch = backdropBatch,
 			})
+			dressingCount+=formation:GetAttribute("CliffTopDressingPartCount") or 0
 		end
 		tile:SetAttribute("FormationCount", #forms)
 		tile:SetAttribute("ProfileSequence", table.concat(profileSequence, ","))
+		tile:SetAttribute("CliffTopDressingPartCount",dressingCount)
+		parent:SetAttribute("World1CliffTopDressingPartCount",worldDressingCount+dressingCount)
+		if backdropBatch then CliffBackdrop.Apply(tile,backdropBatch) end
 		tile.Parent = parent
 	end
 

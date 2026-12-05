@@ -13,6 +13,7 @@ local MAX_CARRIED_LOGS = CarryLayout.MAX_CARRIED_LOGS
 local MAX_RECORDS_SCANNED = 160
 
 local latestRecordsByPlayer = {}
+local pickupAppearancesByPlayer = {}
 local buildSerialByPlayer = {}
 local modelByPlayer = {}
 local playerConnections = {}
@@ -71,7 +72,7 @@ local function clearCurrentCharacter(player, character)
 	end
 end
 
-local function snapshotRecords(logRecords)
+local function snapshotRecords(logRecords, appearances)
 	local normalLogs = {}
 	local rareLogs = {}
 	local seenUids = {}
@@ -92,8 +93,10 @@ local function snapshotRecords(logRecords)
 				UID = logRecord.UID,
 				ItemType = "Log",
 				SpeciesId = logRecord.SpeciesId,
-				CarryVisualScale = SpeciesVisuals.GetCarryVisualScale(logRecord.SpeciesId),
+				SizeScale = logRecord.SizeScale or 1,
+				CarryVisualScale = SpeciesVisuals.GetBackpackLayoutScale(logRecord),
 				IsRare = SpeciesVisuals.IsRareLog(logRecord),
+				HarvestedAppearance = appearances and appearances[logRecord.UID],
 			}
 			seenUids[logRecord.UID] = true
 			if snapshot.IsRare then
@@ -172,10 +175,12 @@ local function addLogVisual(model, anchor, logRecord, stackName, stackIndex, sta
 		return nil
 	end
 	local logCFrame = anchor.CFrame * slotCFrame
-	local body, caps = SpeciesVisuals.CreateCarryLogParts(logRecord)
-	local barkAccentOffsets = captureNestedPartOffsets(body)
-	body.CFrame = logCFrame
-	applyNestedPartOffsets(barkAccentOffsets, logCFrame)
+	local body, caps = SpeciesVisuals.CreateCarryLogParts(logRecord,logRecord.HarvestedAppearance,logCFrame)
+	if not body:GetAttribute("HarvestedAppearanceBuilt") then
+		local barkAccentOffsets = captureNestedPartOffsets(body)
+		body.CFrame = logCFrame
+		applyNestedPartOffsets(barkAccentOffsets, logCFrame)
+	end
 	body:SetAttribute("LogUID", logRecord.UID)
 	body:SetAttribute("CarryStack", stackName)
 	body:SetAttribute("CarryIndex", stackIndex)
@@ -543,6 +548,7 @@ local function scheduleCharacterBuild(player, character)
 end
 
 local function clearPlayerState(player)
+	pickupAppearancesByPlayer[player] = nil
 	clearCurrentCharacter(player, player.Character)
 	latestRecordsByPlayer[player] = nil
 	disconnect(deathConnectionByPlayer[player])
@@ -578,6 +584,27 @@ local function bindPlayer(player)
 	end
 end
 
+-- Session-local, bounded by the server-owned inventory; not profile data.
+function LogCarryVisualService.PrunePickupAppearances(player, ownedRecords)
+	local recipes=pickupAppearancesByPlayer[player]
+	if not recipes then return end
+	local owned={}
+	for _,record in ipairs(ownedRecords) do
+		if type(record)=="table" and type(record.UID)=="string" then owned[record.UID]=true end
+	end
+	for uid in pairs(recipes) do if not owned[uid] then recipes[uid]=nil end end
+end
+
+function LogCarryVisualService.RememberPickupAppearance(player,uid,recipe)
+	if not recipe then return end
+	local recipes=pickupAppearancesByPlayer[player]
+	if not recipes then
+		recipes={}
+		pickupAppearancesByPlayer[player]=recipes
+	end
+	recipes[uid]=recipe
+end
+
 function LogCarryVisualService.RebuildCarryVisuals(player, authoritativeLogRecords)
 	if not isPlayer(player) then
 		return false
@@ -588,7 +615,7 @@ function LogCarryVisualService.RebuildCarryVisuals(player, authoritativeLogRecor
 		if type(authoritativeLogRecords) ~= "table" then
 			return false
 		end
-		local normalLogs, rareLogs = snapshotRecords(authoritativeLogRecords)
+		local normalLogs, rareLogs = snapshotRecords(authoritativeLogRecords,pickupAppearancesByPlayer[player])
 		latestRecordsByPlayer[player] = {
 			Normal = normalLogs,
 			Rare = rareLogs,
